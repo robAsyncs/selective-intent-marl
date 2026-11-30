@@ -204,6 +204,89 @@ two statistics can disagree in size. See
 [learned-results.json](learned-results.json) for every pairwise comparison,
 both statistics and per-seed metrics.
 
+### Coordination
+
+The sweep also records completed orders, blocked moves and duplicate
+commitments per episode, as defined in [What happened](#what-happened). Each
+delivered soup is worth 20 reward, so orders are team reward divided by 20
+and follow the reward results above. The message cost does not enter these
+counts. Only the learned gate and its matched random gate change across
+costs, because they are refit or recalibrated at each one.
+
+The heuristic's episodes matched always-send's on all 48 held-out seeds,
+apart from the message count. It sends whenever a message could change the
+receiver's choice, and no other message changes behavior.
+
+| Layout | Condition | Messages | Orders | Blocked moves | Duplicate commitments |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Cramped Room | Silent | 0 | 10.29 | 78.33 | 34.54 |
+| Cramped Room | Always send | 400 | 10.42 | 67.42 | 30.46 |
+| Cramped Room | Heuristic | 42.50 | 10.42 | 67.42 | 30.46 |
+| Cramped Room | Learned, cost 0.00 | 12.29 | 10.46 | 71.75 | 33.42 |
+| Cramped Room | Learned, cost 0.10 | 12.29 | 10.38 | 72.71 | 36.88 |
+| Cramped Room | Learned, cost 0.25 | 10.25 | 10.38 | 74.17 | 40.58 |
+| Cramped Room | Learned, cost 0.50 | 8.17 | 10.38 | 75.12 | 40.54 |
+| Coordination Ring | Silent | 0 | 7.00 | 184.46 | 23.54 |
+| Coordination Ring | Always send | 400 | 7.58 | 192.54 | 11.29 |
+| Coordination Ring | Heuristic | 29.58 | 7.58 | 192.54 | 11.29 |
+| Coordination Ring | Learned, cost 0.00 | 6.08 | 7.42 | 191.04 | 20.54 |
+| Coordination Ring | Learned, cost 0.10 | 5.92 | 7.42 | 191.08 | 20.54 |
+| Coordination Ring | Learned, cost 0.25 | 5.33 | 7.46 | 188.00 | 20.79 |
+| Coordination Ring | Learned, cost 0.50 | 4.54 | 7.50 | 188.62 | 20.96 |
+
+Values are IQMs per episode. Paired differences in IQM, with bootstrap 95%
+intervals, follow. Negative values mean fewer events. The heuristic's
+differences from silence are the same at every cost:
+
+| Layout | Heuristic − silent: blocked moves | Heuristic − silent: duplicate commitments |
+| --- | ---: | ---: |
+| Cramped Room | −10.92 (−13.92 to −7.79) | −4.08 (−18.50 to +9.17) |
+| Coordination Ring | +8.08 (−10.29 to +25.29) | −12.25 (−14.46 to −10.04) |
+
+Blocked moves:
+
+| Layout | Cost | Learned − silent | Learned − heuristic | Learned − random |
+| --- | ---: | ---: | ---: | ---: |
+| Cramped Room | 0.00 | −6.58 (−9.75 to −3.17) | +4.33 (+0.62 to +8.08) | −2.71 (−5.18 to +0.11) |
+| Cramped Room | 0.10 | −5.62 (−8.75 to −2.29) | +5.29 (+1.50 to +9.04) | −2.18 (−4.44 to +0.24) |
+| Cramped Room | 0.25 | −4.17 (−7.12 to −1.17) | +6.75 (+3.33 to +9.96) | −1.52 (−3.54 to +0.49) |
+| Cramped Room | 0.50 | −3.21 (−6.12 to −0.33) | +7.71 (+4.29 to +10.83) | −0.89 (−3.13 to +1.36) |
+| Coordination Ring | 0.00 | +6.58 (−8.67 to +22.17) | −1.50 (−15.00 to +13.54) | −0.27 (−12.47 to +13.41) |
+| Coordination Ring | 0.10 | +6.62 (−8.62 to +22.17) | −1.46 (−14.96 to +13.54) | +0.65 (−11.59 to +14.35) |
+| Coordination Ring | 0.25 | +3.54 (−11.75 to +19.17) | −4.54 (−18.38 to +10.25) | −2.55 (−15.47 to +11.92) |
+| Coordination Ring | 0.50 | +4.17 (−11.50 to +20.83) | −3.92 (−17.21 to +11.25) | −1.99 (−15.09 to +13.24) |
+
+Duplicate commitments:
+
+| Layout | Cost | Learned − silent | Learned − heuristic | Learned − random |
+| --- | ---: | ---: | ---: | ---: |
+| Cramped Room | 0.00 | −1.12 (−12.83 to +10.92) | +2.96 (−7.38 to +12.96) | +0.61 (−8.18 to +10.16) |
+| Cramped Room | 0.10 | +2.33 (−9.54 to +14.33) | +6.42 (−5.04 to +17.13) | +4.12 (−5.67 to +13.80) |
+| Cramped Room | 0.25 | +6.04 (−5.42 to +17.08) | +10.13 (−1.50 to +20.83) | +8.48 (−1.67 to +19.12) |
+| Cramped Room | 0.50 | +6.00 (−5.58 to +17.29) | +10.08 (−1.38 to +20.92) | +7.82 (−2.25 to +18.64) |
+| Coordination Ring | 0.00 | −3.00 (−5.75 to −0.42) | +9.25 (+7.00 to +11.46) | +0.03 (−2.43 to +2.49) |
+| Coordination Ring | 0.10 | −3.00 (−5.75 to −0.42) | +9.25 (+7.00 to +11.46) | −0.12 (−2.65 to +2.38) |
+| Coordination Ring | 0.25 | −2.75 (−5.50 to −0.21) | +9.50 (+7.21 to +11.71) | −0.26 (−2.70 to +2.15) |
+| Coordination Ring | 0.50 | −2.58 (−5.25 to −0.08) | +9.67 (+7.71 to +11.54) | −0.39 (−2.86 to +1.92) |
+
+Messages fixed a different problem on each map. On Cramped Room, the
+heuristic cut blocked moves, and its interval for duplicate commitments
+includes zero. On Coordination Ring, it cut duplicate commitments, and its
+interval for blocked moves includes zero. Unlike the pilot seeds, these
+held-out seeds show no clear drop in blocked moves on Coordination Ring.
+
+The learned gate moved the same count as the heuristic on each map, by less.
+At every cost it had fewer blocked moves than silence on Cramped Room and
+fewer duplicate commitments on Coordination Ring, though the upper ends of
+the Coordination Ring intervals are close to zero. In both cases the
+heuristic removed more. The learned gate also sent far fewer messages: 4.5 to
+12.3 per episode, against the heuristic's 42.5 and 29.6. No interval for
+the learned gate against its matched random gate excludes zero on either
+count. So these counts do not show where its reward gain over random on
+Coordination Ring comes from. The `coordination` entry of each cost-sweep row
+in [learned-results.json](learned-results.json) holds both statistics and
+every pairwise comparison, including the random gates.
+
 ## Statistics
 
 Each condition is summarized by its interquartile mean (IQM) over evaluation

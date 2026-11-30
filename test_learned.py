@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from experiments import (
+    compare_metric,
     compare_rewards,
     eligible_random_policy,
     iqm,
@@ -98,6 +99,24 @@ class StatisticsTests(unittest.TestCase):
         self.assertEqual(compare_rewards(policy, reference, 1.0)["iqm_difference"], -2)
         with self.assertRaises(ValueError):
             compare_rewards(policy, condition([1], [0]))
+
+    def test_metric_comparison_pairs_counts_by_seed(self):
+        def condition(counts):
+            return {
+                "episodes": [
+                    {"seed": seed, "blocked_moves": count}
+                    for seed, count in enumerate(counts)
+                ]
+            }
+
+        # Every seed has one fewer blocked move, so every resample differs by -1.
+        result = compare_metric(condition([3, 5, 9, 4]), condition([4, 6, 10, 5]), "blocked_moves")
+        self.assertEqual(result["iqm_difference"], -1)
+        self.assertEqual(result["iqm_difference_95_percent_interval"], [-1, -1])
+        self.assertEqual(result["mean_difference"], -1)
+        repeated = {"episodes": [{"seed": 0, "blocked_moves": 1}] * 2}
+        with self.assertRaises(ValueError):
+            compare_metric(repeated, repeated, "blocked_moves")
 
 
 if __name__ == "__main__":

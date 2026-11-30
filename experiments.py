@@ -53,6 +53,9 @@ SWEEP_COMPARISONS = (
     ("conflict_rule", "random_matched"),
     ("always_send", "silent"),
 )
+# Per-episode counts summarized and compared at every message cost, with the
+# same pairs as SWEEP_COMPARISONS.
+COORDINATION_METRICS = ("completed_orders", "blocked_moves", "duplicate_commitments")
 
 
 def iqm(values):
@@ -157,22 +160,43 @@ def evaluate(controller, seeds, make_policy, repeats=1):
     }
 
 
+def metric_by_seed(condition, metric):
+    """Per-seed values of one episode metric, such as blocked moves."""
+    return {episode["seed"]: episode[metric] for episode in condition["episodes"]}
+
+
+def require_one_episode_per_seed(*conditions):
+    """Reject conditions that repeat a seed, which per-seed dicts would hide."""
+    for condition in conditions:
+        seeds = [episode["seed"] for episode in condition["episodes"]]
+        if len(set(seeds)) != len(seeds):
+            raise ValueError("Paired comparisons require one episode per seed per condition")
+
+
 def compare_rewards(policy, reference, message_cost=0):
-    """Compare communication-adjusted reward between two conditions, paired by seed.
+    """Compare communication-adjusted reward between two conditions, paired by seed."""
+    require_one_episode_per_seed(policy, reference)
+    return compare_paired(
+        adjusted_returns(policy, message_cost), adjusted_returns(reference, message_cost)
+    )
+
+
+def compare_metric(policy, reference, metric):
+    """Compare an episode metric between two conditions, paired by seed."""
+    require_one_episode_per_seed(policy, reference)
+    return compare_paired(metric_by_seed(policy, metric), metric_by_seed(reference, metric))
+
+
+def compare_paired(trial, baseline):
+    """Compare two conditions' per-seed values, ``trial`` minus ``baseline``.
 
     The headline statistic is the difference in IQM between the two
     conditions. Each bootstrap resample draws seeds with replacement and uses
     the same seeds for both conditions, so the interval keeps the pairing.
     The mean of the per-seed differences is kept for comparison.
     """
-    for condition in (policy, reference):
-        seeds = [episode["seed"] for episode in condition["episodes"]]
-        if len(set(seeds)) != len(seeds):
-            raise ValueError("Reward comparisons require one episode per seed per condition")
-    trial = adjusted_returns(policy, message_cost)
-    baseline = adjusted_returns(reference, message_cost)
     if not trial or trial.keys() != baseline.keys():
-        raise ValueError("Reward comparisons require the same nonempty set of seeds")
+        raise ValueError("Paired comparisons require the same nonempty set of seeds")
 
     def iqm_difference(sample):
         return iqm(trial[seed] for seed in sample) - iqm(baseline[seed] for seed in sample)
@@ -341,6 +365,23 @@ def run_learned(costs=DEFAULT_COSTS):
                             conditions[policy], conditions[reference], cost
                         )
                         for policy, reference in SWEEP_COMPARISONS
+                    },
+                    # Coordination counts do not depend on the message cost,
+                    # but the learned and matched random gates change with it.
+                    "coordination": {
+                        metric: {
+                            "summaries": {
+                                name: summarize(metric_by_seed(condition, metric))
+                                for name, condition in conditions.items()
+                            },
+                            "comparisons": {
+                                f"{policy}_vs_{reference}": compare_metric(
+                                    conditions[policy], conditions[reference], metric
+                                )
+                                for policy, reference in SWEEP_COMPARISONS
+                            },
+                        }
+                        for metric in COORDINATION_METRICS
                     },
                 }
             )
