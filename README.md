@@ -301,6 +301,25 @@ also keep the mean and the bootstrap interval of the per-seed mean
 difference. Random baselines average eight runs per seed before the
 summary.
 
+## Watch the agents
+
+```sh
+.venv/bin/python viewer.py
+```
+
+This opens a page at http://127.0.0.1:8000 that plays two send policies side
+by side on the same seed: silent, always-send, the heuristic, the learned gate
+or random sending. Each panel shows the chefs, each one's private target, the
+sender's announced target and running totals for reward, adjusted reward,
+messages, blocked moves and duplicate commitments. You can change the layout,
+seed, message cost and random send rate, and play, step or scrub through the
+400 ticks. The learned gate is refit whenever the message cost changes.
+
+The first time a layout uses the learned gate, the server collects that
+layout's training replays, which takes about 30 seconds. They are cached in
+`.viewer-cache/`. Starting settings can be put in the URL, for example
+`?layout=cramped_room&seed=2000&left=heuristic&right=learned&cost=0.5&tick=120`.
+
 ## Code
 
 | File | What it does |
@@ -310,6 +329,8 @@ summary.
 | [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, and the heuristic and cost-sweep experiments. |
 | [`plots.py`](plots.py) | Draws the cost-sweep figure from `learned-results.json`. |
 | [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching and the statistics. |
+| [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
+| [`test_viewer.py`](test_viewer.py) | Tests that the viewer's per-tick frames match the episode metrics. |
 
 ## Run it locally
 

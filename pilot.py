@@ -59,6 +59,24 @@ class Metrics:
     duplicate_commitments: int = 0
 
 
+@dataclass(frozen=True)
+class Tick:
+    """One tick as seen by ``run_episode``'s ``observe_tick`` callback."""
+
+    # State before both actions were applied.
+    state: OvercookedState
+    sender: int
+    # Each player's private intent this tick, indexed by player. None while
+    # stepping aside after a collision or when no task is available.
+    intents: tuple[Intent | None, Intent | None]
+    # The sender's announced intent, or None if the gate stayed silent.
+    message: Intent | None
+    # Per player, the floor tile a collision stopped them entering, or None.
+    blocked: tuple[tuple[int, int] | None, tuple[int, int] | None]
+    duplicate: bool
+    reward: int
+
+
 class Controller:
     """Scripted task choice and shortest-path movement, shared by every condition.
 
@@ -277,13 +295,15 @@ def run_episode(
     *,
     capture_trace: bool = False,
     observe_reward: Callable[[int], None] | None = None,
+    observe_tick: Callable[["Tick"], None] | None = None,
 ):
     """Run an episode with optional reward observation and first-message tracing.
 
     Each tick, the sender picks its intent, the gate decides whether to send
     it, and then the receiver picks its intent with or without the message.
     Both actions are applied together. ``observe_reward`` receives the team
-    reward from every tick, in order.
+    reward from every tick, in order. ``observe_tick`` receives a ``Tick``
+    describing every tick, for the viewer. Neither changes the episode.
 
     Every random draw comes from ``seed`` and is made the same way whatever
     the send policy does. Two conditions run with the same seed therefore
@@ -379,6 +399,28 @@ def run_episode(
         metrics.team_return += reward
         if observe_reward is not None:
             observe_reward(reward)
+        if observe_tick is not None:
+            intents = [None, None]
+            intents[sender], intents[receiver] = sender_intent, receiver_intent
+            observe_tick(
+                Tick(
+                    state=state,
+                    sender=sender,
+                    intents=tuple(intents),
+                    message=message,
+                    blocked=tuple(
+                        proposed
+                        if collision and old != proposed and new.position == old
+                        else None
+                        for old, proposed, new in zip(
+                            old_positions, attempted, next_state.players
+                        )
+                    ),
+                    duplicate=sender_intent is not None
+                    and sender_intent.conflicts_with(receiver_intent),
+                    reward=reward,
+                )
+            )
         metrics.completed_orders += sum(info["event_infos"]["soup_delivery"])
         state = next_state
     return metrics, trace
