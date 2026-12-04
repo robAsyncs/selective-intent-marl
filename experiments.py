@@ -2,9 +2,11 @@
 
 import argparse
 import json
+import sys
 from dataclasses import asdict
 from functools import cache
 from math import isfinite
+from multiprocessing import Pool
 from pathlib import Path
 from random import Random
 from statistics import mean
@@ -32,15 +34,26 @@ from pilot import (
     silent,
 )
 
-# Seed ranges never overlap: calibration 100-123, training 1000-1511 (see
-# learned.py), held-out evaluation 2000-2047. The heuristic experiment
+# Seed ranges never overlap: calibration 100-199, training 1000-1999 (see
+# learned.py), held-out evaluation 2000-2499. The heuristic experiment
 # evaluates on the pilot seeds 0-23.
-CALIBRATION_SEEDS = range(100, 124)
+CALIBRATION_SEEDS = range(100, 200)
 # Random gates are averaged over this many runs per seed to reduce their noise.
 RANDOM_REPEATS = 8
 # Bisection steps when matching a random gate's message budget.
 CALIBRATION_STEPS = 8
-HELD_OUT_SEEDS = range(2000, 2048)
+HELD_OUT_SEEDS = range(2000, 2500)
+# Layouts for the heuristic and learned experiments. The pilot keeps
+# pilot.LAYOUTS, so adding a layout here leaves pilot-results.json unchanged.
+# Forced Coordination splits the kitchen, so its agents pass items over a
+# counter (see Controller.handoffs). On Asymmetric Advantages and Cramped
+# Corridor, sending lowers reward, which leaves room for a gate that learns
+# to stay silent.
+EXPERIMENT_LAYOUTS = LAYOUTS + (
+    "forced_coordination",
+    "asymmetric_advantages",
+    "cramped_corridor",
+)
 BOOTSTRAP_RESAMPLES = 2000
 # Paired adjusted-reward comparisons reported at every message cost.
 SWEEP_COMPARISONS = (
@@ -271,7 +284,7 @@ def run_heuristic():
         "random_repeats_per_seed": RANDOM_REPEATS,
         "layouts": {},
     }
-    for layout in LAYOUTS:
+    for layout in EXPERIMENT_LAYOUTS:
         controller = Controller(OvercookedGridworld.from_layout_name(layout))
         rate, conditions = evaluate_baselines(controller, range(SCENARIOS))
         rule = conditions["conflict_rule"]
@@ -291,13 +304,57 @@ def run_heuristic():
     return results
 
 
-def run_learned(costs=DEFAULT_COSTS):
+# Named checks reported for every layout of the learned experiment.
+# Held-out message counts of the learned gate and its matched random gate
+# should agree within this fraction of the learned gate's count.
+MESSAGE_BUDGET_TOLERANCE = 0.05
+
+
+def learned_checks(sweep):
+    """Sanity checks on one layout's cost sweep.
+
+    At cost 0 sending is free, so the learned gate can do anything the
+    heuristic does and should not trail it. The matched random gate is only
+    a fair comparison when it sends about as many messages as the learned
+    gate on the held-out seeds, not just on the calibration seeds.
+    """
+    checks = {}
+    free = [row for row in sweep if row["message_cost"] == 0]
+    if free:
+        comparison = free[0]["comparisons"]["learned_vs_conflict_rule"]
+        checks["cost_zero_learned_minus_conflict_rule"] = {
+            "iqm_difference": comparison["iqm_difference"],
+            "iqm_difference_95_percent_interval": comparison[
+                "iqm_difference_95_percent_interval"
+            ],
+            "passes": comparison["iqm_difference"] >= 0,
+        }
+    budgets = []
+    for row in sweep:
+        learned = row["learned"]["means"]["messages_sent"]
+        random = row["random_matched_to_learned"]["means"]["messages_sent"]
+        gap = abs(random - learned) / learned if learned else float(random != 0)
+        budgets.append(
+            {
+                "message_cost": row["message_cost"],
+                "learned_messages": learned,
+                "random_messages": random,
+                "relative_gap": gap,
+                "passes": gap <= MESSAGE_BUDGET_TOLERANCE,
+            }
+        )
+    checks["held_out_message_budget"] = budgets
+    return checks
+
+
+def run_learned(costs=DEFAULT_COSTS, workers=1):
     """Fit the learned gate at each cost and score every condition on held-out seeds.
 
     For each layout: collect paired training transitions once, evaluate the
     fixed baselines once, then for each cost fit a policy, match a random gate
     to its message budget on the calibration seeds, and compare all
-    conditions on the held-out seeds.
+    conditions on the held-out seeds. Layouts are independent and every
+    random draw is seeded, so ``workers`` processes give identical results.
     """
     results = {
         "horizon": HORIZON,
@@ -311,87 +368,104 @@ def run_learned(costs=DEFAULT_COSTS):
         "random_matched_to_learned_eligibility": "same_as_learned",
         "layouts": {},
     }
-    for layout in LAYOUTS:
-        controller = Controller(OvercookedGridworld.from_layout_name(layout))
-        probes = collect_send_probes(controller)
-        baseline_rate, baselines = evaluate_baselines(controller, HELD_OUT_SEEDS)
+    jobs = [(layout, tuple(costs)) for layout in EXPERIMENT_LAYOUTS]
+    if workers > 1:
+        with Pool(workers) as pool:
+            layouts = pool.starmap(learned_layout, jobs)
+    else:
+        layouts = [learned_layout(*job) for job in jobs]
+    for layout, result in zip(EXPERIMENT_LAYOUTS, layouts):
+        results["layouts"][layout] = result
+        for name, check in result["checks"].items():
+            failed = check if isinstance(check, list) else [check]
+            if not all(entry["passes"] for entry in failed):
+                print(f"check failed: {layout} {name}", file=sys.stderr)
+    return results
 
-        # Cached per layout: bisection revisits rates across costs.
-        @cache
-        def messages_at_rate(rate):
-            return evaluate(
-                controller,
-                CALIBRATION_SEEDS,
-                eligible_random_policy(rate),
-                repeats=RANDOM_REPEATS,
-            )["means"]["messages_sent"]
 
-        sweep = []
-        for cost in costs:
-            policy = fit_send_policy(probes, cost)
-            # Calibration seeds set the random gate's budget, so the held-out
-            # comparison is not tuned on the seeds it reports.
-            calibration = evaluate(controller, CALIBRATION_SEEDS, lambda *_: policy)
-            target_messages = calibration["means"]["messages_sent"]
-            rate, matched_messages = match_message_budget(messages_at_rate, target_messages)
-            learned = evaluate(controller, HELD_OUT_SEEDS, lambda *_: policy)
-            random_matched = evaluate(
-                controller,
-                HELD_OUT_SEEDS,
-                eligible_random_policy(rate),
-                repeats=RANDOM_REPEATS,
-            )
-            conditions = {
-                **baselines,
+def learned_layout(layout, costs):
+    """Run the learned experiment on one layout. See run_learned."""
+    controller = Controller(OvercookedGridworld.from_layout_name(layout))
+    probes = collect_send_probes(controller)
+    baseline_rate, baselines = evaluate_baselines(controller, HELD_OUT_SEEDS)
+
+    # Cached per layout: bisection revisits rates across costs.
+    @cache
+    def messages_at_rate(rate):
+        return evaluate(
+            controller,
+            CALIBRATION_SEEDS,
+            eligible_random_policy(rate),
+            repeats=RANDOM_REPEATS,
+        )["means"]["messages_sent"]
+
+    sweep = []
+    for cost in costs:
+        policy = fit_send_policy(probes, cost)
+        # Calibration seeds set the random gate's budget, so the held-out
+        # comparison is not tuned on the seeds it reports.
+        calibration = evaluate(controller, CALIBRATION_SEEDS, lambda *_: policy)
+        target_messages = calibration["means"]["messages_sent"]
+        rate, matched_messages = match_message_budget(messages_at_rate, target_messages)
+        learned = evaluate(controller, HELD_OUT_SEEDS, lambda *_: policy)
+        random_matched = evaluate(
+            controller,
+            HELD_OUT_SEEDS,
+            eligible_random_policy(rate),
+            repeats=RANDOM_REPEATS,
+        )
+        conditions = {
+            **baselines,
+            "learned": learned,
+            "random_matched_to_learned": random_matched,
+        }
+        sweep.append(
+            {
+                "message_cost": cost,
+                "fit": policy.fit_stats,
+                "calibrated_random_rate": rate,
+                "calibration_learned_messages": target_messages,
+                "calibration_random_messages": matched_messages,
                 "learned": learned,
                 "random_matched_to_learned": random_matched,
+                # All conditions share the held-out seeds, so every row
+                # of the sweep compares them on the same episodes.
+                "adjusted_return": {
+                    name: summarize(adjusted_returns(condition, cost))
+                    for name, condition in conditions.items()
+                },
+                "comparisons": {
+                    f"{policy}_vs_{reference}": compare_rewards(
+                        conditions[policy], conditions[reference], cost
+                    )
+                    for policy, reference in SWEEP_COMPARISONS
+                },
+                # Coordination counts do not depend on the message cost,
+                # but the learned and matched random gates change with it.
+                "coordination": {
+                    metric: {
+                        "summaries": {
+                            name: summarize(metric_by_seed(condition, metric))
+                            for name, condition in conditions.items()
+                        },
+                        "comparisons": {
+                            f"{policy}_vs_{reference}": compare_metric(
+                                conditions[policy], conditions[reference], metric
+                            )
+                            for policy, reference in SWEEP_COMPARISONS
+                        },
+                    }
+                    for metric in COORDINATION_METRICS
+                },
             }
-            sweep.append(
-                {
-                    "message_cost": cost,
-                    "calibrated_random_rate": rate,
-                    "calibration_learned_messages": target_messages,
-                    "calibration_random_messages": matched_messages,
-                    "learned": learned,
-                    "random_matched_to_learned": random_matched,
-                    # All conditions share the held-out seeds, so every row
-                    # of the sweep compares them on the same episodes.
-                    "adjusted_return": {
-                        name: summarize(adjusted_returns(condition, cost))
-                        for name, condition in conditions.items()
-                    },
-                    "comparisons": {
-                        f"{policy}_vs_{reference}": compare_rewards(
-                            conditions[policy], conditions[reference], cost
-                        )
-                        for policy, reference in SWEEP_COMPARISONS
-                    },
-                    # Coordination counts do not depend on the message cost,
-                    # but the learned and matched random gates change with it.
-                    "coordination": {
-                        metric: {
-                            "summaries": {
-                                name: summarize(metric_by_seed(condition, metric))
-                                for name, condition in conditions.items()
-                            },
-                            "comparisons": {
-                                f"{policy}_vs_{reference}": compare_metric(
-                                    conditions[policy], conditions[reference], metric
-                                )
-                                for policy, reference in SWEEP_COMPARISONS
-                            },
-                        }
-                        for metric in COORDINATION_METRICS
-                    },
-                }
-            )
-        results["layouts"][layout] = {
-            "training_probes": sum(len(samples) for samples in probes.values()),
-            "conflict_rule_random_rate": baseline_rate,
-            "baselines": baselines,
-            "cost_sweep": sweep,
-        }
-    return results
+        )
+    return {
+        "training_probes": sum(len(samples) for samples in probes.values()),
+        "conflict_rule_random_rate": baseline_rate,
+        "baselines": baselines,
+        "cost_sweep": sweep,
+        "checks": learned_checks(sweep),
+    }
 
 
 def main():
@@ -400,6 +474,10 @@ def main():
     parser.add_argument("--output", type=Path, help="Write JSON to this file.")
     parser.add_argument(
         "--costs", type=float, nargs="+", help="Message costs for the learned sweep."
+    )
+    parser.add_argument(
+        "--workers", type=int, default=1,
+        help="Processes for the learned sweep, one layout each. Results do not change.",
     )
     args = parser.parse_args()
     if args.costs is not None and (
@@ -410,7 +488,9 @@ def main():
     results = (
         run_heuristic()
         if args.experiment == "heuristic"
-        else run_learned(DEFAULT_COSTS if args.costs is None else args.costs)
+        else run_learned(
+            DEFAULT_COSTS if args.costs is None else args.costs, workers=args.workers
+        )
     )
     output = json.dumps(results, indent=2) + "\n"
     if args.output:

@@ -29,6 +29,7 @@ from urllib.parse import parse_qs, urlparse
 from overcooked_ai_py.mdp.overcooked_mdp import OvercookedGridworld
 
 from experiments import random_policy
+import learned
 from learned import collect_send_probes, fit_send_policy
 from pilot import HORIZON, LAYOUTS, Controller, Tick, always_send, conflict_rule, run_episode, silent
 
@@ -54,7 +55,13 @@ class Viewer:
         return layout in self.probes or self._probe_file(layout).exists()
 
     def _probe_file(self, layout: str) -> Path:
-        return self.cache_dir / f"probes-{layout}.pickle"
+        # The name records how the replays were collected, so a cache built
+        # with other training seeds or probe counts is never loaded.
+        seeds = learned.TRAINING_SEEDS
+        return self.cache_dir / (
+            f"probes-{layout}-seeds{seeds.start}-{seeds.stop}"
+            f"-probes{learned.PROBES_PER_EPISODE}.pickle"
+        )
 
     def learned_policy(self, layout: str, cost: float):
         # One lock: two requests must not collect the same layout's probes twice.

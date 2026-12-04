@@ -50,12 +50,88 @@
     120,
     121,
     122,
-    123
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199
   ],
   "random_repeats_per_seed": 8,
   "layouts": {
     "cramped_room": {
-      "calibrated_random_rate": 0.11791666666666666,
+      "calibrated_random_rate": 0.108425,
       "conditions": {
         "silent": {
           "means": {
@@ -691,55 +767,55 @@
           "means": {
             "team_return": 200.52083333333334,
             "completed_orders": 10.026041666666666,
-            "messages_sent": 47.078125,
-            "blocked_moves": 78.63541666666667,
-            "duplicate_commitments": 45.380208333333336
+            "messages_sent": 43.177083333333336,
+            "blocked_moves": 78.72916666666667,
+            "duplicate_commitments": 45.395833333333336
           },
           "iqms": {
             "team_return": 201.875,
             "completed_orders": 10.09375,
-            "messages_sent": 46.854166666666664,
-            "blocked_moves": 77.89583333333333,
-            "duplicate_commitments": 38.177083333333336
+            "messages_sent": 42.895833333333336,
+            "blocked_moves": 77.82291666666667,
+            "duplicate_commitments": 37.90625
           },
           "episodes": [
             {
               "seed": 0,
               "team_return": 180,
               "completed_orders": 9,
-              "messages_sent": 46.75,
-              "blocked_moves": 71.25,
-              "duplicate_commitments": 99
+              "messages_sent": 42.375,
+              "blocked_moves": 72.5,
+              "duplicate_commitments": 99.875
             },
             {
               "seed": 1,
               "team_return": 210,
               "completed_orders": 10.5,
-              "messages_sent": 47.25,
-              "blocked_moves": 84.625,
-              "duplicate_commitments": 54.375
+              "messages_sent": 43.875,
+              "blocked_moves": 84.75,
+              "duplicate_commitments": 55
             },
             {
               "seed": 2,
               "team_return": 180,
               "completed_orders": 9,
-              "messages_sent": 46.5,
-              "blocked_moves": 72.75,
-              "duplicate_commitments": 103
+              "messages_sent": 41.625,
+              "blocked_moves": 73.625,
+              "duplicate_commitments": 105
             },
             {
               "seed": 3,
               "team_return": 202.5,
               "completed_orders": 10.125,
-              "messages_sent": 45.625,
-              "blocked_moves": 80.875,
-              "duplicate_commitments": 16.5
+              "messages_sent": 41.5,
+              "blocked_moves": 81.25,
+              "duplicate_commitments": 16.875
             },
             {
               "seed": 4,
               "team_return": 217.5,
               "completed_orders": 10.875,
-              "messages_sent": 49,
+              "messages_sent": 45.625,
               "blocked_moves": 61,
               "duplicate_commitments": 29.5
             },
@@ -747,15 +823,15 @@
               "seed": 5,
               "team_return": 215,
               "completed_orders": 10.75,
-              "messages_sent": 45.625,
-              "blocked_moves": 88.5,
-              "duplicate_commitments": 18.25
+              "messages_sent": 41.625,
+              "blocked_moves": 90.625,
+              "duplicate_commitments": 18.375
             },
             {
               "seed": 6,
               "team_return": 207.5,
               "completed_orders": 10.375,
-              "messages_sent": 48,
+              "messages_sent": 44.5,
               "blocked_moves": 73.375,
               "duplicate_commitments": 15.25
             },
@@ -763,31 +839,31 @@
               "seed": 7,
               "team_return": 220,
               "completed_orders": 11,
-              "messages_sent": 45.875,
-              "blocked_moves": 68.625,
-              "duplicate_commitments": 15.5
+              "messages_sent": 42.625,
+              "blocked_moves": 68.75,
+              "duplicate_commitments": 15.875
             },
             {
               "seed": 8,
-              "team_return": 195,
-              "completed_orders": 9.75,
-              "messages_sent": 49.75,
+              "team_return": 197.5,
+              "completed_orders": 9.875,
+              "messages_sent": 46.875,
               "blocked_moves": 78,
-              "duplicate_commitments": 42.5
+              "duplicate_commitments": 43.25
             },
             {
               "seed": 9,
-              "team_return": 207.5,
-              "completed_orders": 10.375,
-              "messages_sent": 51.25,
-              "blocked_moves": 83.625,
-              "duplicate_commitments": 21.5
+              "team_return": 205,
+              "completed_orders": 10.25,
+              "messages_sent": 47.75,
+              "blocked_moves": 84.5,
+              "duplicate_commitments": 15.375
             },
             {
               "seed": 10,
               "team_return": 200,
               "completed_orders": 10,
-              "messages_sent": 49,
+              "messages_sent": 44.875,
               "blocked_moves": 80.25,
               "duplicate_commitments": 32.125
             },
@@ -795,87 +871,87 @@
               "seed": 11,
               "team_return": 202.5,
               "completed_orders": 10.125,
-              "messages_sent": 47.5,
-              "blocked_moves": 90.25,
-              "duplicate_commitments": 22.25
+              "messages_sent": 42.875,
+              "blocked_moves": 90.125,
+              "duplicate_commitments": 22.375
             },
             {
               "seed": 12,
               "team_return": 180,
               "completed_orders": 9,
-              "messages_sent": 46,
+              "messages_sent": 42.375,
               "blocked_moves": 77.25,
-              "duplicate_commitments": 99.75
+              "duplicate_commitments": 100.125
             },
             {
               "seed": 13,
               "team_return": 200,
               "completed_orders": 10,
-              "messages_sent": 44.875,
-              "blocked_moves": 69.625,
-              "duplicate_commitments": 57.125
+              "messages_sent": 41.25,
+              "blocked_moves": 68.625,
+              "duplicate_commitments": 55
             },
             {
               "seed": 14,
               "team_return": 220,
               "completed_orders": 11,
-              "messages_sent": 51.5,
-              "blocked_moves": 79.375,
-              "duplicate_commitments": 17.625
+              "messages_sent": 46.875,
+              "blocked_moves": 79.25,
+              "duplicate_commitments": 17.75
             },
             {
               "seed": 15,
               "team_return": 207.5,
               "completed_orders": 10.375,
-              "messages_sent": 45.375,
-              "blocked_moves": 75.75,
-              "duplicate_commitments": 33
+              "messages_sent": 40.875,
+              "blocked_moves": 74.125,
+              "duplicate_commitments": 33.375
             },
             {
               "seed": 16,
               "team_return": 192.5,
               "completed_orders": 9.625,
-              "messages_sent": 47,
-              "blocked_moves": 80.5,
-              "duplicate_commitments": 53.5
+              "messages_sent": 43.5,
+              "blocked_moves": 80.75,
+              "duplicate_commitments": 53.375
             },
             {
               "seed": 17,
               "team_return": 200,
               "completed_orders": 10,
-              "messages_sent": 44.75,
-              "blocked_moves": 90.625,
-              "duplicate_commitments": 33
+              "messages_sent": 40.625,
+              "blocked_moves": 90.75,
+              "duplicate_commitments": 33.125
             },
             {
               "seed": 18,
               "team_return": 175,
               "completed_orders": 8.75,
-              "messages_sent": 48.25,
-              "blocked_moves": 77.125,
-              "duplicate_commitments": 97.75
+              "messages_sent": 44.625,
+              "blocked_moves": 77.25,
+              "duplicate_commitments": 97.375
             },
             {
               "seed": 19,
               "team_return": 192.5,
               "completed_orders": 9.625,
-              "messages_sent": 47,
-              "blocked_moves": 79.875,
-              "duplicate_commitments": 59.5
+              "messages_sent": 43.375,
+              "blocked_moves": 80.125,
+              "duplicate_commitments": 59.625
             },
             {
               "seed": 20,
               "team_return": 200,
               "completed_orders": 10,
-              "messages_sent": 48.125,
-              "blocked_moves": 79.625,
-              "duplicate_commitments": 68.625
+              "messages_sent": 43.25,
+              "blocked_moves": 78.625,
+              "duplicate_commitments": 69
             },
             {
               "seed": 21,
               "team_return": 205,
               "completed_orders": 10.25,
-              "messages_sent": 46.375,
+              "messages_sent": 42.75,
               "blocked_moves": 72.125,
               "duplicate_commitments": 17
             },
@@ -883,7 +959,7 @@
               "seed": 22,
               "team_return": 200,
               "completed_orders": 10,
-              "messages_sent": 42.625,
+              "messages_sent": 39,
               "blocked_moves": 100.875,
               "duplicate_commitments": 19.75
             },
@@ -891,9 +967,9 @@
               "seed": 23,
               "team_return": 202.5,
               "completed_orders": 10.125,
-              "messages_sent": 45.875,
-              "blocked_moves": 71.375,
-              "duplicate_commitments": 62.75
+              "messages_sent": 41.625,
+              "blocked_moves": 71,
+              "duplicate_commitments": 65.125
             }
           ]
         }
@@ -927,8 +1003,8 @@
         "random_matched": {
           "iqm": 201.875,
           "iqm_95_percent_interval": [
-            196.45833333333334,
-            206.04166666666666
+            196.66666666666666,
+            205.83333333333334
           ],
           "mean": 200.52083333333334
         }
@@ -941,13 +1017,13 @@
         ],
         "mean_difference": 4.479166666666667,
         "mean_difference_95_percent_interval": [
-          -0.20833333333333334,
+          -0.3125,
           9.6875
         ]
       }
     },
     "coordination_ring": {
-      "calibrated_random_rate": 0.06770833333333333,
+      "calibrated_random_rate": 0.067125,
       "conditions": {
         "silent": {
           "means": {
@@ -1583,16 +1659,16 @@
           "means": {
             "team_return": 139.27083333333334,
             "completed_orders": 6.963541666666667,
-            "messages_sent": 27.041666666666668,
+            "messages_sent": 26.84375,
             "blocked_moves": 196.72916666666666,
-            "duplicate_commitments": 24.546875
+            "duplicate_commitments": 24.552083333333332
           },
           "iqms": {
             "team_return": 139.375,
             "completed_orders": 6.96875,
-            "messages_sent": 26.979166666666668,
+            "messages_sent": 26.78125,
             "blocked_moves": 189.875,
-            "duplicate_commitments": 24.989583333333332
+            "duplicate_commitments": 25.0
           },
           "episodes": [
             {
@@ -1607,7 +1683,7 @@
               "seed": 1,
               "team_return": 140,
               "completed_orders": 7,
-              "messages_sent": 27,
+              "messages_sent": 26.875,
               "blocked_moves": 266,
               "duplicate_commitments": 21.875
             },
@@ -1615,7 +1691,7 @@
               "seed": 2,
               "team_return": 120,
               "completed_orders": 6,
-              "messages_sent": 25.5,
+              "messages_sent": 25.25,
               "blocked_moves": 177.625,
               "duplicate_commitments": 27.875
             },
@@ -1631,7 +1707,7 @@
               "seed": 4,
               "team_return": 142.5,
               "completed_orders": 7.125,
-              "messages_sent": 28.5,
+              "messages_sent": 28.25,
               "blocked_moves": 194.5,
               "duplicate_commitments": 28.75
             },
@@ -1639,7 +1715,7 @@
               "seed": 5,
               "team_return": 145,
               "completed_orders": 7.25,
-              "messages_sent": 25.625,
+              "messages_sent": 25.375,
               "blocked_moves": 226.5,
               "duplicate_commitments": 17.125
             },
@@ -1647,15 +1723,15 @@
               "seed": 6,
               "team_return": 122.5,
               "completed_orders": 6.125,
-              "messages_sent": 30.5,
+              "messages_sent": 30.25,
               "blocked_moves": 187.125,
-              "duplicate_commitments": 25.75
+              "duplicate_commitments": 25.875
             },
             {
               "seed": 7,
               "team_return": 132.5,
               "completed_orders": 6.625,
-              "messages_sent": 26.25,
+              "messages_sent": 26,
               "blocked_moves": 157.625,
               "duplicate_commitments": 38.375
             },
@@ -1671,7 +1747,7 @@
               "seed": 9,
               "team_return": 142.5,
               "completed_orders": 7.125,
-              "messages_sent": 30,
+              "messages_sent": 29.75,
               "blocked_moves": 169.125,
               "duplicate_commitments": 24
             },
@@ -1679,7 +1755,7 @@
               "seed": 10,
               "team_return": 122.5,
               "completed_orders": 6.125,
-              "messages_sent": 28.5,
+              "messages_sent": 28.375,
               "blocked_moves": 128.625,
               "duplicate_commitments": 30.125
             },
@@ -1687,7 +1763,7 @@
               "seed": 11,
               "team_return": 122.5,
               "completed_orders": 6.125,
-              "messages_sent": 28.375,
+              "messages_sent": 28.125,
               "blocked_moves": 141.25,
               "duplicate_commitments": 27.5
             },
@@ -1695,7 +1771,7 @@
               "seed": 12,
               "team_return": 105,
               "completed_orders": 5.25,
-              "messages_sent": 26.125,
+              "messages_sent": 26,
               "blocked_moves": 208.75,
               "duplicate_commitments": 21.5
             },
@@ -1703,7 +1779,7 @@
               "seed": 13,
               "team_return": 137.5,
               "completed_orders": 6.875,
-              "messages_sent": 24.5,
+              "messages_sent": 24.25,
               "blocked_moves": 173.125,
               "duplicate_commitments": 27.125
             },
@@ -1711,7 +1787,7 @@
               "seed": 14,
               "team_return": 150,
               "completed_orders": 7.5,
-              "messages_sent": 27.125,
+              "messages_sent": 26.875,
               "blocked_moves": 182.5,
               "duplicate_commitments": 30.5
             },
@@ -1719,7 +1795,7 @@
               "seed": 15,
               "team_return": 160,
               "completed_orders": 8,
-              "messages_sent": 25.625,
+              "messages_sent": 25.5,
               "blocked_moves": 192.5,
               "duplicate_commitments": 27.75
             },
@@ -1727,7 +1803,7 @@
               "seed": 16,
               "team_return": 160,
               "completed_orders": 8,
-              "messages_sent": 25.125,
+              "messages_sent": 25,
               "blocked_moves": 183.25,
               "duplicate_commitments": 26.75
             },
@@ -1735,7 +1811,7 @@
               "seed": 17,
               "team_return": 165,
               "completed_orders": 8.25,
-              "messages_sent": 26.5,
+              "messages_sent": 26.25,
               "blocked_moves": 223.75,
               "duplicate_commitments": 17.875
             },
@@ -1743,7 +1819,7 @@
               "seed": 18,
               "team_return": 170,
               "completed_orders": 8.5,
-              "messages_sent": 28.75,
+              "messages_sent": 28.25,
               "blocked_moves": 169.125,
               "duplicate_commitments": 22.875
             },
@@ -1751,7 +1827,7 @@
               "seed": 19,
               "team_return": 120,
               "completed_orders": 6,
-              "messages_sent": 28.5,
+              "messages_sent": 28.25,
               "blocked_moves": 273,
               "duplicate_commitments": 16.875
             },
@@ -1759,7 +1835,7 @@
               "seed": 20,
               "team_return": 140,
               "completed_orders": 7,
-              "messages_sent": 29.625,
+              "messages_sent": 29.5,
               "blocked_moves": 209.625,
               "duplicate_commitments": 31
             },
@@ -1767,7 +1843,7 @@
               "seed": 21,
               "team_return": 120,
               "completed_orders": 6,
-              "messages_sent": 27.5,
+              "messages_sent": 27.125,
               "blocked_moves": 259,
               "duplicate_commitments": 16.25
             },
@@ -1775,7 +1851,7 @@
               "seed": 22,
               "team_return": 152.5,
               "completed_orders": 7.625,
-              "messages_sent": 25.625,
+              "messages_sent": 25.375,
               "blocked_moves": 181.625,
               "duplicate_commitments": 28.625
             },
@@ -1783,7 +1859,7 @@
               "seed": 23,
               "team_return": 137.5,
               "completed_orders": 6.875,
-              "messages_sent": 25.75,
+              "messages_sent": 25.625,
               "blocked_moves": 175.125,
               "duplicate_commitments": 18.5
             }
@@ -1835,6 +1911,2682 @@
         "mean_difference_95_percent_interval": [
           5.104166666666667,
           25.3125
+        ]
+      }
+    },
+    "forced_coordination": {
+      "calibrated_random_rate": 0.0,
+      "conditions": {
+        "silent": {
+          "means": {
+            "team_return": 280,
+            "completed_orders": 14,
+            "messages_sent": 0,
+            "blocked_moves": 0,
+            "duplicate_commitments": 0
+          },
+          "iqms": {
+            "team_return": 280,
+            "completed_orders": 14,
+            "messages_sent": 0,
+            "blocked_moves": 0,
+            "duplicate_commitments": 0
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 1,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 2,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 3,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 4,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 5,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 6,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 7,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 8,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 9,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 10,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 11,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 12,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 13,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 14,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 15,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 16,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 17,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 18,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 19,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 20,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 21,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 22,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 23,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            }
+          ]
+        },
+        "always_send": {
+          "means": {
+            "team_return": 280,
+            "completed_orders": 14,
+            "messages_sent": 400,
+            "blocked_moves": 0,
+            "duplicate_commitments": 0
+          },
+          "iqms": {
+            "team_return": 280,
+            "completed_orders": 14,
+            "messages_sent": 400,
+            "blocked_moves": 0,
+            "duplicate_commitments": 0
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 1,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 2,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 3,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 4,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 5,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 6,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 7,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 8,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 9,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 10,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 11,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 12,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 13,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 14,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 15,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 16,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 17,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 18,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 19,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 20,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 21,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 22,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 23,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            }
+          ]
+        },
+        "conflict_rule": {
+          "means": {
+            "team_return": 280,
+            "completed_orders": 14,
+            "messages_sent": 0,
+            "blocked_moves": 0,
+            "duplicate_commitments": 0
+          },
+          "iqms": {
+            "team_return": 280,
+            "completed_orders": 14,
+            "messages_sent": 0,
+            "blocked_moves": 0,
+            "duplicate_commitments": 0
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 1,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 2,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 3,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 4,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 5,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 6,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 7,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 8,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 9,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 10,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 11,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 12,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 13,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 14,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 15,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 16,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 17,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 18,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 19,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 20,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 21,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 22,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 23,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            }
+          ]
+        },
+        "random_matched": {
+          "means": {
+            "team_return": 280,
+            "completed_orders": 14,
+            "messages_sent": 0,
+            "blocked_moves": 0,
+            "duplicate_commitments": 0
+          },
+          "iqms": {
+            "team_return": 280,
+            "completed_orders": 14,
+            "messages_sent": 0,
+            "blocked_moves": 0,
+            "duplicate_commitments": 0
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 1,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 2,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 3,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 4,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 5,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 6,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 7,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 8,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 9,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 10,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 11,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 12,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 13,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 14,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 15,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 16,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 17,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 18,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 19,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 20,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 21,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 22,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            },
+            {
+              "seed": 23,
+              "team_return": 280,
+              "completed_orders": 14,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 0
+            }
+          ]
+        }
+      },
+      "always_send_reward_retained": 1.0,
+      "team_return": {
+        "silent": {
+          "iqm": 280,
+          "iqm_95_percent_interval": [
+            280,
+            280
+          ],
+          "mean": 280
+        },
+        "always_send": {
+          "iqm": 280,
+          "iqm_95_percent_interval": [
+            280,
+            280
+          ],
+          "mean": 280
+        },
+        "conflict_rule": {
+          "iqm": 280,
+          "iqm_95_percent_interval": [
+            280,
+            280
+          ],
+          "mean": 280
+        },
+        "random_matched": {
+          "iqm": 280,
+          "iqm_95_percent_interval": [
+            280,
+            280
+          ],
+          "mean": 280
+        }
+      },
+      "rule_vs_random_reward": {
+        "iqm_difference": 0,
+        "iqm_difference_95_percent_interval": [
+          0,
+          0
+        ],
+        "mean_difference": 0,
+        "mean_difference_95_percent_interval": [
+          0,
+          0
+        ]
+      }
+    },
+    "asymmetric_advantages": {
+      "calibrated_random_rate": 0.31125,
+      "conditions": {
+        "silent": {
+          "means": {
+            "team_return": 180,
+            "completed_orders": 9,
+            "messages_sent": 0,
+            "blocked_moves": 0,
+            "duplicate_commitments": 181
+          },
+          "iqms": {
+            "team_return": 180,
+            "completed_orders": 9,
+            "messages_sent": 0,
+            "blocked_moves": 0,
+            "duplicate_commitments": 181
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 1,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 2,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 3,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 4,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 5,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 6,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 7,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 8,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 9,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 10,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 11,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 12,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 13,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 14,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 15,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 16,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 17,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 18,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 19,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 20,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 21,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 22,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            },
+            {
+              "seed": 23,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 0,
+              "blocked_moves": 0,
+              "duplicate_commitments": 181
+            }
+          ]
+        },
+        "always_send": {
+          "means": {
+            "team_return": 160,
+            "completed_orders": 8,
+            "messages_sent": 400,
+            "blocked_moves": 0,
+            "duplicate_commitments": 16.5
+          },
+          "iqms": {
+            "team_return": 160,
+            "completed_orders": 8,
+            "messages_sent": 400,
+            "blocked_moves": 0,
+            "duplicate_commitments": 16.5
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 1,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 2,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 3,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 4,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 5,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 6,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 7,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 8,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 9,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 10,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 11,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 12,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 13,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 14,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 15,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 16,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 17,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 18,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 19,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 20,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 21,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 22,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 23,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 400,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            }
+          ]
+        },
+        "conflict_rule": {
+          "means": {
+            "team_return": 160,
+            "completed_orders": 8,
+            "messages_sent": 124.5,
+            "blocked_moves": 0,
+            "duplicate_commitments": 16.5
+          },
+          "iqms": {
+            "team_return": 160,
+            "completed_orders": 8,
+            "messages_sent": 124.5,
+            "blocked_moves": 0,
+            "duplicate_commitments": 16.5
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 1,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 2,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 3,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 4,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 5,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 6,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 7,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 8,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 9,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 10,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 11,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 12,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 13,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 14,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 15,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 16,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 17,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 18,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 19,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 20,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 21,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            },
+            {
+              "seed": 22,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 128,
+              "blocked_moves": 0,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 23,
+              "team_return": 160,
+              "completed_orders": 8,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 16
+            }
+          ]
+        },
+        "random_matched": {
+          "means": {
+            "team_return": 179.58333333333334,
+            "completed_orders": 8.979166666666666,
+            "messages_sent": 124.02604166666667,
+            "blocked_moves": 0,
+            "duplicate_commitments": 119.42708333333333
+          },
+          "iqms": {
+            "team_return": 180,
+            "completed_orders": 9,
+            "messages_sent": 123.65625,
+            "blocked_moves": 0,
+            "duplicate_commitments": 119.71875
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 123.75,
+              "blocked_moves": 0,
+              "duplicate_commitments": 120.75
+            },
+            {
+              "seed": 1,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 121.75,
+              "blocked_moves": 0,
+              "duplicate_commitments": 115.75
+            },
+            {
+              "seed": 2,
+              "team_return": 177.5,
+              "completed_orders": 8.875,
+              "messages_sent": 121.25,
+              "blocked_moves": 0,
+              "duplicate_commitments": 120.5
+            },
+            {
+              "seed": 3,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 123.375,
+              "blocked_moves": 0,
+              "duplicate_commitments": 117.875
+            },
+            {
+              "seed": 4,
+              "team_return": 177.5,
+              "completed_orders": 8.875,
+              "messages_sent": 124.5,
+              "blocked_moves": 0,
+              "duplicate_commitments": 119.25
+            },
+            {
+              "seed": 5,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 132.125,
+              "blocked_moves": 0,
+              "duplicate_commitments": 115.75
+            },
+            {
+              "seed": 6,
+              "team_return": 177.5,
+              "completed_orders": 8.875,
+              "messages_sent": 125.75,
+              "blocked_moves": 0,
+              "duplicate_commitments": 119.25
+            },
+            {
+              "seed": 7,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 119.75,
+              "blocked_moves": 0,
+              "duplicate_commitments": 119.25
+            },
+            {
+              "seed": 8,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 128.125,
+              "blocked_moves": 0,
+              "duplicate_commitments": 119
+            },
+            {
+              "seed": 9,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 122.375,
+              "blocked_moves": 0,
+              "duplicate_commitments": 122.625
+            },
+            {
+              "seed": 10,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 128.125,
+              "blocked_moves": 0,
+              "duplicate_commitments": 119.125
+            },
+            {
+              "seed": 11,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 124,
+              "blocked_moves": 0,
+              "duplicate_commitments": 115.5
+            },
+            {
+              "seed": 12,
+              "team_return": 177.5,
+              "completed_orders": 8.875,
+              "messages_sent": 125.875,
+              "blocked_moves": 0,
+              "duplicate_commitments": 120.125
+            },
+            {
+              "seed": 13,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 120.625,
+              "blocked_moves": 0,
+              "duplicate_commitments": 120.5
+            },
+            {
+              "seed": 14,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 130.75,
+              "blocked_moves": 0,
+              "duplicate_commitments": 116.625
+            },
+            {
+              "seed": 15,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 121,
+              "blocked_moves": 0,
+              "duplicate_commitments": 120.75
+            },
+            {
+              "seed": 16,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 124.375,
+              "blocked_moves": 0,
+              "duplicate_commitments": 120.5
+            },
+            {
+              "seed": 17,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 118.25,
+              "blocked_moves": 0,
+              "duplicate_commitments": 123.125
+            },
+            {
+              "seed": 18,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 125.5,
+              "blocked_moves": 0,
+              "duplicate_commitments": 118
+            },
+            {
+              "seed": 19,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 122.875,
+              "blocked_moves": 0,
+              "duplicate_commitments": 120.25
+            },
+            {
+              "seed": 20,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 124,
+              "blocked_moves": 0,
+              "duplicate_commitments": 118.375
+            },
+            {
+              "seed": 21,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 125.5,
+              "blocked_moves": 0,
+              "duplicate_commitments": 120.5
+            },
+            {
+              "seed": 22,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 121.125,
+              "blocked_moves": 0,
+              "duplicate_commitments": 121.75
+            },
+            {
+              "seed": 23,
+              "team_return": 180,
+              "completed_orders": 9,
+              "messages_sent": 121.875,
+              "blocked_moves": 0,
+              "duplicate_commitments": 121.125
+            }
+          ]
+        }
+      },
+      "always_send_reward_retained": 1.0,
+      "team_return": {
+        "silent": {
+          "iqm": 180,
+          "iqm_95_percent_interval": [
+            180,
+            180
+          ],
+          "mean": 180
+        },
+        "always_send": {
+          "iqm": 160,
+          "iqm_95_percent_interval": [
+            160,
+            160
+          ],
+          "mean": 160
+        },
+        "conflict_rule": {
+          "iqm": 160,
+          "iqm_95_percent_interval": [
+            160,
+            160
+          ],
+          "mean": 160
+        },
+        "random_matched": {
+          "iqm": 180.0,
+          "iqm_95_percent_interval": [
+            179.58333333333334,
+            180.0
+          ],
+          "mean": 179.58333333333334
+        }
+      },
+      "rule_vs_random_reward": {
+        "iqm_difference": -20.0,
+        "iqm_difference_95_percent_interval": [
+          -20.0,
+          -19.583333333333343
+        ],
+        "mean_difference": -19.583333333333332,
+        "mean_difference_95_percent_interval": [
+          -19.895833333333332,
+          -19.166666666666668
+        ]
+      }
+    },
+    "cramped_corridor": {
+      "calibrated_random_rate": 0.071875,
+      "conditions": {
+        "silent": {
+          "means": {
+            "team_return": 183.75,
+            "completed_orders": 2.9166666666666665,
+            "messages_sent": 0,
+            "blocked_moves": 327.9583333333333,
+            "duplicate_commitments": 43.333333333333336
+          },
+          "iqms": {
+            "team_return": 189,
+            "completed_orders": 3,
+            "messages_sent": 0,
+            "blocked_moves": 325.25,
+            "duplicate_commitments": 43.583333333333336
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 324,
+              "duplicate_commitments": 44
+            },
+            {
+              "seed": 1,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 349,
+              "duplicate_commitments": 42
+            },
+            {
+              "seed": 2,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 322,
+              "duplicate_commitments": 45
+            },
+            {
+              "seed": 3,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 0,
+              "blocked_moves": 361,
+              "duplicate_commitments": 35
+            },
+            {
+              "seed": 4,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 296,
+              "duplicate_commitments": 45
+            },
+            {
+              "seed": 5,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 306,
+              "duplicate_commitments": 62
+            },
+            {
+              "seed": 6,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 341,
+              "duplicate_commitments": 42
+            },
+            {
+              "seed": 7,
+              "team_return": 252,
+              "completed_orders": 4,
+              "messages_sent": 0,
+              "blocked_moves": 273,
+              "duplicate_commitments": 52
+            },
+            {
+              "seed": 8,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 0,
+              "blocked_moves": 379,
+              "duplicate_commitments": 35
+            },
+            {
+              "seed": 9,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 335,
+              "duplicate_commitments": 43
+            },
+            {
+              "seed": 10,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 293,
+              "duplicate_commitments": 46
+            },
+            {
+              "seed": 11,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 350,
+              "duplicate_commitments": 41
+            },
+            {
+              "seed": 12,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 361,
+              "duplicate_commitments": 38
+            },
+            {
+              "seed": 13,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 0,
+              "blocked_moves": 372,
+              "duplicate_commitments": 33
+            },
+            {
+              "seed": 14,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 307,
+              "duplicate_commitments": 45
+            },
+            {
+              "seed": 15,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 326,
+              "duplicate_commitments": 45
+            },
+            {
+              "seed": 16,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 302,
+              "duplicate_commitments": 47
+            },
+            {
+              "seed": 17,
+              "team_return": 252,
+              "completed_orders": 4,
+              "messages_sent": 0,
+              "blocked_moves": 301,
+              "duplicate_commitments": 52
+            },
+            {
+              "seed": 18,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 324,
+              "duplicate_commitments": 45
+            },
+            {
+              "seed": 19,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 0,
+              "blocked_moves": 378,
+              "duplicate_commitments": 35
+            },
+            {
+              "seed": 20,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 341,
+              "duplicate_commitments": 37
+            },
+            {
+              "seed": 21,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 309,
+              "duplicate_commitments": 45
+            },
+            {
+              "seed": 22,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 319,
+              "duplicate_commitments": 41
+            },
+            {
+              "seed": 23,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 0,
+              "blocked_moves": 302,
+              "duplicate_commitments": 45
+            }
+          ]
+        },
+        "always_send": {
+          "means": {
+            "team_return": 139.125,
+            "completed_orders": 2.2083333333333335,
+            "messages_sent": 400,
+            "blocked_moves": 252.04166666666666,
+            "duplicate_commitments": 24
+          },
+          "iqms": {
+            "team_return": 147,
+            "completed_orders": 2.3333333333333335,
+            "messages_sent": 400,
+            "blocked_moves": 250,
+            "duplicate_commitments": 21.916666666666668
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 400,
+              "blocked_moves": 162,
+              "duplicate_commitments": 38
+            },
+            {
+              "seed": 1,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 400,
+              "blocked_moves": 269,
+              "duplicate_commitments": 9
+            },
+            {
+              "seed": 2,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 400,
+              "blocked_moves": 162,
+              "duplicate_commitments": 37
+            },
+            {
+              "seed": 3,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 400,
+              "blocked_moves": 158,
+              "duplicate_commitments": 45
+            },
+            {
+              "seed": 4,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 400,
+              "blocked_moves": 255,
+              "duplicate_commitments": 13
+            },
+            {
+              "seed": 5,
+              "team_return": 63,
+              "completed_orders": 1,
+              "messages_sent": 400,
+              "blocked_moves": 185,
+              "duplicate_commitments": 21
+            },
+            {
+              "seed": 6,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 400,
+              "blocked_moves": 339,
+              "duplicate_commitments": 23
+            },
+            {
+              "seed": 7,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 400,
+              "blocked_moves": 166,
+              "duplicate_commitments": 37
+            },
+            {
+              "seed": 8,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 400,
+              "blocked_moves": 317,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 9,
+              "team_return": 63,
+              "completed_orders": 1,
+              "messages_sent": 400,
+              "blocked_moves": 163,
+              "duplicate_commitments": 33
+            },
+            {
+              "seed": 10,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 400,
+              "blocked_moves": 302,
+              "duplicate_commitments": 18
+            },
+            {
+              "seed": 11,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 400,
+              "blocked_moves": 363,
+              "duplicate_commitments": 18
+            },
+            {
+              "seed": 12,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 400,
+              "blocked_moves": 352,
+              "duplicate_commitments": 21
+            },
+            {
+              "seed": 13,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 400,
+              "blocked_moves": 151,
+              "duplicate_commitments": 52
+            },
+            {
+              "seed": 14,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 400,
+              "blocked_moves": 256,
+              "duplicate_commitments": 28
+            },
+            {
+              "seed": 15,
+              "team_return": 63,
+              "completed_orders": 1,
+              "messages_sent": 400,
+              "blocked_moves": 231,
+              "duplicate_commitments": 6
+            },
+            {
+              "seed": 16,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 400,
+              "blocked_moves": 202,
+              "duplicate_commitments": 25
+            },
+            {
+              "seed": 17,
+              "team_return": 252,
+              "completed_orders": 4,
+              "messages_sent": 400,
+              "blocked_moves": 298,
+              "duplicate_commitments": 22
+            },
+            {
+              "seed": 18,
+              "team_return": 63,
+              "completed_orders": 1,
+              "messages_sent": 400,
+              "blocked_moves": 196,
+              "duplicate_commitments": 15
+            },
+            {
+              "seed": 19,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 400,
+              "blocked_moves": 377,
+              "duplicate_commitments": 18
+            },
+            {
+              "seed": 20,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 400,
+              "blocked_moves": 281,
+              "duplicate_commitments": 25
+            },
+            {
+              "seed": 21,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 400,
+              "blocked_moves": 314,
+              "duplicate_commitments": 24
+            },
+            {
+              "seed": 22,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 400,
+              "blocked_moves": 339,
+              "duplicate_commitments": 20
+            },
+            {
+              "seed": 23,
+              "team_return": 0,
+              "completed_orders": 0,
+              "messages_sent": 400,
+              "blocked_moves": 211,
+              "duplicate_commitments": 11
+            }
+          ]
+        },
+        "conflict_rule": {
+          "means": {
+            "team_return": 139.125,
+            "completed_orders": 2.2083333333333335,
+            "messages_sent": 26.583333333333332,
+            "blocked_moves": 252.04166666666666,
+            "duplicate_commitments": 24
+          },
+          "iqms": {
+            "team_return": 147,
+            "completed_orders": 2.3333333333333335,
+            "messages_sent": 23.916666666666668,
+            "blocked_moves": 250,
+            "duplicate_commitments": 21.916666666666668
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 39,
+              "blocked_moves": 162,
+              "duplicate_commitments": 38
+            },
+            {
+              "seed": 1,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 15,
+              "blocked_moves": 269,
+              "duplicate_commitments": 9
+            },
+            {
+              "seed": 2,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 41,
+              "blocked_moves": 162,
+              "duplicate_commitments": 37
+            },
+            {
+              "seed": 3,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 51,
+              "blocked_moves": 158,
+              "duplicate_commitments": 45
+            },
+            {
+              "seed": 4,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 20,
+              "blocked_moves": 255,
+              "duplicate_commitments": 13
+            },
+            {
+              "seed": 5,
+              "team_return": 63,
+              "completed_orders": 1,
+              "messages_sent": 23,
+              "blocked_moves": 185,
+              "duplicate_commitments": 21
+            },
+            {
+              "seed": 6,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 21,
+              "blocked_moves": 339,
+              "duplicate_commitments": 23
+            },
+            {
+              "seed": 7,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 41,
+              "blocked_moves": 166,
+              "duplicate_commitments": 37
+            },
+            {
+              "seed": 8,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 20,
+              "blocked_moves": 317,
+              "duplicate_commitments": 17
+            },
+            {
+              "seed": 9,
+              "team_return": 63,
+              "completed_orders": 1,
+              "messages_sent": 37,
+              "blocked_moves": 163,
+              "duplicate_commitments": 33
+            },
+            {
+              "seed": 10,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 17,
+              "blocked_moves": 302,
+              "duplicate_commitments": 18
+            },
+            {
+              "seed": 11,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 14,
+              "blocked_moves": 363,
+              "duplicate_commitments": 18
+            },
+            {
+              "seed": 12,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 22,
+              "blocked_moves": 352,
+              "duplicate_commitments": 21
+            },
+            {
+              "seed": 13,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 56,
+              "blocked_moves": 151,
+              "duplicate_commitments": 52
+            },
+            {
+              "seed": 14,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 35,
+              "blocked_moves": 256,
+              "duplicate_commitments": 28
+            },
+            {
+              "seed": 15,
+              "team_return": 63,
+              "completed_orders": 1,
+              "messages_sent": 10,
+              "blocked_moves": 231,
+              "duplicate_commitments": 6
+            },
+            {
+              "seed": 16,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 29,
+              "blocked_moves": 202,
+              "duplicate_commitments": 25
+            },
+            {
+              "seed": 17,
+              "team_return": 252,
+              "completed_orders": 4,
+              "messages_sent": 28,
+              "blocked_moves": 298,
+              "duplicate_commitments": 22
+            },
+            {
+              "seed": 18,
+              "team_return": 63,
+              "completed_orders": 1,
+              "messages_sent": 18,
+              "blocked_moves": 196,
+              "duplicate_commitments": 15
+            },
+            {
+              "seed": 19,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 16,
+              "blocked_moves": 377,
+              "duplicate_commitments": 18
+            },
+            {
+              "seed": 20,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 24,
+              "blocked_moves": 281,
+              "duplicate_commitments": 25
+            },
+            {
+              "seed": 21,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 22,
+              "blocked_moves": 314,
+              "duplicate_commitments": 24
+            },
+            {
+              "seed": 22,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 25,
+              "blocked_moves": 339,
+              "duplicate_commitments": 20
+            },
+            {
+              "seed": 23,
+              "team_return": 0,
+              "completed_orders": 0,
+              "messages_sent": 14,
+              "blocked_moves": 211,
+              "duplicate_commitments": 11
+            }
+          ]
+        },
+        "random_matched": {
+          "means": {
+            "team_return": 183.421875,
+            "completed_orders": 2.9114583333333335,
+            "messages_sent": 28.713541666666668,
+            "blocked_moves": 321.3072916666667,
+            "duplicate_commitments": 42.958333333333336
+          },
+          "iqms": {
+            "team_return": 187.03125,
+            "completed_orders": 2.96875,
+            "messages_sent": 28.625,
+            "blocked_moves": 317.2083333333333,
+            "duplicate_commitments": 43.010416666666664
+          },
+          "episodes": [
+            {
+              "seed": 0,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 28.5,
+              "blocked_moves": 325.625,
+              "duplicate_commitments": 42.5
+            },
+            {
+              "seed": 1,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 28.5,
+              "blocked_moves": 347.75,
+              "duplicate_commitments": 41.125
+            },
+            {
+              "seed": 2,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 26.5,
+              "blocked_moves": 286.125,
+              "duplicate_commitments": 46.25
+            },
+            {
+              "seed": 3,
+              "team_return": 141.75,
+              "completed_orders": 2.25,
+              "messages_sent": 24.875,
+              "blocked_moves": 352.125,
+              "duplicate_commitments": 36.25
+            },
+            {
+              "seed": 4,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 29.875,
+              "blocked_moves": 296.125,
+              "duplicate_commitments": 44.375
+            },
+            {
+              "seed": 5,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 26.75,
+              "blocked_moves": 306.375,
+              "duplicate_commitments": 61.25
+            },
+            {
+              "seed": 6,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 32,
+              "blocked_moves": 328.5,
+              "duplicate_commitments": 41.375
+            },
+            {
+              "seed": 7,
+              "team_return": 252,
+              "completed_orders": 4,
+              "messages_sent": 27.75,
+              "blocked_moves": 272,
+              "duplicate_commitments": 49.375
+            },
+            {
+              "seed": 8,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 30.375,
+              "blocked_moves": 379.875,
+              "duplicate_commitments": 33.25
+            },
+            {
+              "seed": 9,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 32,
+              "blocked_moves": 314.625,
+              "duplicate_commitments": 46.875
+            },
+            {
+              "seed": 10,
+              "team_return": 181.125,
+              "completed_orders": 2.875,
+              "messages_sent": 29.625,
+              "blocked_moves": 299.5,
+              "duplicate_commitments": 43.25
+            },
+            {
+              "seed": 11,
+              "team_return": 181.125,
+              "completed_orders": 2.875,
+              "messages_sent": 30,
+              "blocked_moves": 343,
+              "duplicate_commitments": 42.25
+            },
+            {
+              "seed": 12,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 27.75,
+              "blocked_moves": 361.25,
+              "duplicate_commitments": 37.5
+            },
+            {
+              "seed": 13,
+              "team_return": 126,
+              "completed_orders": 2,
+              "messages_sent": 26.25,
+              "blocked_moves": 371.375,
+              "duplicate_commitments": 31.875
+            },
+            {
+              "seed": 14,
+              "team_return": 196.875,
+              "completed_orders": 3.125,
+              "messages_sent": 29.625,
+              "blocked_moves": 300.75,
+              "duplicate_commitments": 45.25
+            },
+            {
+              "seed": 15,
+              "team_return": 181.125,
+              "completed_orders": 2.875,
+              "messages_sent": 27.125,
+              "blocked_moves": 321.75,
+              "duplicate_commitments": 44.25
+            },
+            {
+              "seed": 16,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 27.125,
+              "blocked_moves": 296,
+              "duplicate_commitments": 43.75
+            },
+            {
+              "seed": 17,
+              "team_return": 252,
+              "completed_orders": 4,
+              "messages_sent": 27.625,
+              "blocked_moves": 299.625,
+              "duplicate_commitments": 49.875
+            },
+            {
+              "seed": 18,
+              "team_return": 173.25,
+              "completed_orders": 2.75,
+              "messages_sent": 31,
+              "blocked_moves": 288.75,
+              "duplicate_commitments": 46
+            },
+            {
+              "seed": 19,
+              "team_return": 141.75,
+              "completed_orders": 2.25,
+              "messages_sent": 30,
+              "blocked_moves": 354,
+              "duplicate_commitments": 40.625
+            },
+            {
+              "seed": 20,
+              "team_return": 181.125,
+              "completed_orders": 2.875,
+              "messages_sent": 31.625,
+              "blocked_moves": 332.875,
+              "duplicate_commitments": 36.875
+            },
+            {
+              "seed": 21,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 29.375,
+              "blocked_moves": 308.625,
+              "duplicate_commitments": 43.75
+            },
+            {
+              "seed": 22,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 27.625,
+              "blocked_moves": 322.5,
+              "duplicate_commitments": 39.5
+            },
+            {
+              "seed": 23,
+              "team_return": 189,
+              "completed_orders": 3,
+              "messages_sent": 27.25,
+              "blocked_moves": 302.25,
+              "duplicate_commitments": 43.625
+            }
+          ]
+        }
+      },
+      "always_send_reward_retained": 1.0,
+      "team_return": {
+        "silent": {
+          "iqm": 189,
+          "iqm_95_percent_interval": [
+            178.5,
+            189
+          ],
+          "mean": 183.75
+        },
+        "always_send": {
+          "iqm": 147,
+          "iqm_95_percent_interval": [
+            115.5,
+            173.25
+          ],
+          "mean": 139.125
+        },
+        "conflict_rule": {
+          "iqm": 147,
+          "iqm_95_percent_interval": [
+            115.5,
+            173.25
+          ],
+          "mean": 139.125
+        },
+        "random_matched": {
+          "iqm": 187.03125,
+          "iqm_95_percent_interval": [
+            176.53125,
+            189.0
+          ],
+          "mean": 183.421875
+        }
+      },
+      "rule_vs_random_reward": {
+        "iqm_difference": -40.03125,
+        "iqm_difference_95_percent_interval": [
+          -72.1875,
+          -13.78125
+        ],
+        "mean_difference": -44.296875,
+        "mean_difference_95_percent_interval": [
+          -70.875,
+          -19.359375
         ]
       }
     }

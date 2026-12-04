@@ -20,6 +20,9 @@ CONDITIONS = (
 LAYOUT_NAMES = {
     "cramped_room": "Cramped Room",
     "coordination_ring": "Coordination Ring",
+    "forced_coordination": "Forced Coordination",
+    "asymmetric_advantages": "Asymmetric Advantages",
+    "cramped_corridor": "Cramped Corridor",
 }
 # Always-send pays for 400 messages per episode and falls far below the others.
 # It is drawn but left off scale so the selective conditions stay readable.
@@ -46,10 +49,17 @@ def plot_cost_sweep(results, output):
     OFF_SCALE are drawn anyway and labeled where they leave the panel.
     """
     layouts = list(results["layouts"])
-    figure, axes = plt.subplots(
-        1, len(layouts), figsize=(5.2 * len(layouts), 4.2), constrained_layout=True
+    # At most three panels per row, so five layouts fit on a page.
+    columns = min(3, len(layouts))
+    rows = -(-len(layouts) // columns)
+    figure, grid = plt.subplots(
+        rows, columns, figsize=(5.2 * columns, 4.2 * rows),
+        constrained_layout=True, squeeze=False,
     )
-    axes = [axes] if len(layouts) == 1 else list(axes)
+    axes = [axis for row in grid for axis in row]
+    for unused in axes[len(layouts):]:
+        unused.set_visible(False)
+    axes = axes[: len(layouts)]
     for axis, layout in zip(axes, layouts):
         sweep = results["layouts"][layout]["cost_sweep"]
         costs = [row["message_cost"] for row in sweep]
@@ -64,7 +74,9 @@ def plot_cost_sweep(results, output):
         on_scale = [values for key, values in series.items() if key not in OFF_SCALE]
         bottom = min(min(low) for _, low, _ in on_scale)
         top = max(max(high) for _, _, high in on_scale)
-        margin = 0.1 * (top - bottom)
+        # A floor on the margin keeps a flat panel (every selective condition
+        # at the same reward, as on Forced Coordination) from collapsing.
+        margin = max(0.1 * (top - bottom), 5.0)
         bottom, top = bottom - margin, top + margin
 
         end_labels = []
@@ -90,6 +102,16 @@ def plot_cost_sweep(results, output):
                     end_labels.append((iqms[-1], label))
             else:
                 end_labels.append((iqms[-1], label))
+        # Lines that end at the same value share one label instead of overlapping.
+        merged = {}
+        for height, label in end_labels:
+            merged.setdefault(round(height, 6), []).append(label)
+        end_labels = [
+            (height, labels[0] if len(labels) == 1 else ", ".join(
+                [labels[0]] + [name.lower() for name in labels[1:]]
+            ))
+            for height, labels in merged.items()
+        ]
         heights = spread_labels([height for height, _ in end_labels], 0.06 * (top - bottom))
         for height, (_, label) in zip(heights, end_labels):
             axis.annotate(
@@ -108,7 +130,8 @@ def plot_cost_sweep(results, output):
             axis.spines[side].set_color(GRID)
         axis.tick_params(colors=MUTED, labelsize=9)
         axis.set_xlim(costs[0], costs[-1] + 0.3 * (costs[-1] - costs[0]))
-    axes[0].set_ylabel("Adjusted reward (IQM, 95% interval)", color=MUTED)
+    for axis in axes[::columns]:
+        axis.set_ylabel("Adjusted reward (IQM, 95% interval)", color=MUTED)
     handles, labels = axes[0].get_legend_handles_labels()
     figure.legend(
         handles, labels, frameon=False, fontsize=9, loc="outside upper left",

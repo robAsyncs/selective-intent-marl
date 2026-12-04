@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from experiments import (
     compare_metric,
+    learned_checks,
     compare_rewards,
     eligible_random_policy,
     iqm,
@@ -69,6 +70,61 @@ class SendPolicyTests(unittest.TestCase):
         self.assertEqual(match_message_budget(lambda rate: 40 * rate, 0), (0.0, 0.0))
 
 
+class LearnedCheckTests(unittest.TestCase):
+    def test_flags_cost_zero_shortfall_and_budget_drift(self):
+        def row(cost, difference, learned, random):
+            return {
+                "message_cost": cost,
+                "comparisons": {
+                    "learned_vs_conflict_rule": {
+                        "iqm_difference": difference,
+                        "iqm_difference_95_percent_interval": [difference, difference],
+                    }
+                },
+                "learned": {"means": {"messages_sent": learned}},
+                "random_matched_to_learned": {"means": {"messages_sent": random}},
+            }
+
+        checks = learned_checks([row(0, -1.0, 10, 10.4), row(0.5, 3.0, 4, 5)])
+        self.assertFalse(checks["cost_zero_learned_minus_conflict_rule"]["passes"])
+        budgets = checks["held_out_message_budget"]
+        self.assertTrue(budgets[0]["passes"])
+        self.assertFalse(budgets[1]["passes"])
+        self.assertTrue(learned_checks([row(0, 0.0, 0, 0)])[
+            "cost_zero_learned_minus_conflict_rule"
+        ]["passes"])
+
+
+class UnseenSuccessorTests(unittest.TestCase):
+    @patch("learned.competition_distances", return_value=(1, 1))
+    def test_unseen_successor_bootstraps_from_time_baseline(self, _):
+        intent = Intent("fetch_dish", (0, 0))
+        start = (intent.task, 1, 0)
+        other = ("plate_soup", 1, 0)
+        never_fitted = ("start_soup", 1, 0)
+        probes = {
+            # Sending leads to a successor that no probe ever fits.
+            (time_bin(3), start): [
+                Probe(3, Outcome(3, None, ()), Outcome(1, never_fitted, ()))
+            ],
+            # Another state at t = 2 earns 5 if silent.
+            (time_bin(2), other): [
+                Probe(2, Outcome(2, None, ((0, 5),)), Outcome(2, None, ()))
+            ],
+        }
+        # At t = 2 the silent targets are 0 (start) and 5 (other), so the
+        # baseline is 2.5. The send branch at t = 3 bootstraps from it
+        # instead of 0, so Q(send) = 2.5 - cost against Q(silent) = 0.
+        early = SimpleNamespace(timestep=HORIZON - 3)
+        cheap = fit_send_policy(probes, 1.0)
+        self.assertTrue(cheap(None, early, 0, intent))
+        self.assertFalse(fit_send_policy(probes, 3.0)(None, early, 0, intent))
+        self.assertEqual(
+            cheap.fit_stats,
+            {"bootstraps_unseen": 1, "bootstraps_unseen_without_baseline": 0},
+        )
+
+
 class StatisticsTests(unittest.TestCase):
     def test_iqm_trims_a_quarter_from_each_end(self):
         self.assertEqual(iqm([100, 1, 2, 3, 4, 5, 6, -100]), 3.5)
@@ -117,6 +173,65 @@ class StatisticsTests(unittest.TestCase):
         repeated = {"episodes": [{"seed": 0, "blocked_moves": 1}] * 2}
         with self.assertRaises(ValueError):
             compare_metric(repeated, repeated, "blocked_moves")
+
+
+class CounterHandoffTests(unittest.TestCase):
+    """Split kitchens need counter handoffs; shared kitchens must not use them."""
+
+    @classmethod
+    def setUpClass(cls):
+        from overcooked_ai_py.mdp.overcooked_mdp import OvercookedGridworld
+
+        from pilot import Controller
+
+        cls.forced = Controller(OvercookedGridworld.from_layout_name("forced_coordination"))
+        cls.cramped = Controller(OvercookedGridworld.from_layout_name("cramped_room"))
+
+    def test_forced_coordination_delivers_through_counter(self):
+        from pilot import always_send, conflict_rule, run_episode, silent
+
+        quiet, _ = run_episode(self.forced, 0, silent)
+        self.assertGreater(quiet.completed_orders, 0)
+        # The two halves never compete for a target, so the conflict rule
+        # stays silent and messages cannot change the outcome.
+        rule, _ = run_episode(self.forced, 0, conflict_rule)
+        loud, _ = run_episode(self.forced, 0, always_send)
+        self.assertEqual(rule.messages_sent, 0)
+        self.assertEqual(loud.team_return, quiet.team_return)
+
+    def test_handoffs_unused_when_every_target_is_reachable(self):
+        from pilot import run_episode, silent
+
+        seen = []
+        original = self.cramped.handoffs
+
+        def record(*args):
+            options = list(original(*args))
+            seen.extend(options)
+            return iter(options)
+
+        with patch.object(self.cramped, "handoffs", side_effect=record):
+            run_episode(self.cramped, 0, silent)
+        self.assertEqual(seen, [])
+
+
+class ControllerVariantTests(unittest.TestCase):
+    """The set_down and fetch_limit options close the freezes when enabled."""
+
+    def test_options_remove_dish_freezes(self):
+        from overcooked_ai_py.mdp.overcooked_mdp import OvercookedGridworld
+
+        from diagnostics import frozen_with_item
+        from pilot import Controller, silent
+
+        mdp = OvercookedGridworld.from_layout_name("asymmetric_advantages")
+        seeds = range(2000, 2004)
+        default = frozen_with_item(Controller(mdp), seeds, silent)
+        fixed = frozen_with_item(
+            Controller(mdp, set_down=True, fetch_limit=True), seeds, silent
+        )
+        self.assertGreater(default["frozen_share"]["dish"], 0.1)
+        self.assertEqual(fixed["frozen_share"]["dish"], 0)
 
 
 if __name__ == "__main__":
