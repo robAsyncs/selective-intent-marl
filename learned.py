@@ -12,9 +12,11 @@ For each branch of a paired replay, the Bellman target is
            + max_a' Q(t - elapsed, x', a')
 
 where ``x'`` is the next eligible conflict. The bootstrap term is zero when
-the episode ended first, when ``t - elapsed <= 1`` (the gate is silent on the
-final tick) or when ``(t - elapsed, x')`` was never fitted. The update
-averages targets over the transitions pooled for ``(t, x)``:
+the episode ended first or when ``t - elapsed <= 1`` (the gate is silent on
+the final tick). When ``(t - elapsed, x')`` was never fitted, it is the
+baseline ``B(t - elapsed)``, the mean silent-branch target over every probe
+fitted at that time. The update averages targets over the transitions pooled
+for ``(t, x)``:
 
     Q(t, x, silent) = mean(y_silent)
     Q(t, x, send)   = mean(y_send) - cost
@@ -30,8 +32,8 @@ from random import Random
 
 from pilot import HORIZON, SendPolicy, competition_distances, run_episode
 
-TRAINING_SEEDS = range(1000, 1512)
-PROBES_PER_EPISODE = 4
+TRAINING_SEEDS = range(1000, 2000)
+PROBES_PER_EPISODE = 20
 EXPLORATION_RATES = (0.0, 0.5, 1.0)
 DEFAULT_COSTS = (0.0, 0.1, 0.25, 0.5)
 TIME_BIN_WIDTH = 25
@@ -71,12 +73,18 @@ class Outcome:
     # tick's own transition.
     rewards: tuple[tuple[int, int], ...]
 
-    def target(self, values, remaining):
+    def target(self, values, remaining, baseline=None, unseen=None):
         """Return the Bellman target y(t) for this branch with t = remaining.
 
         ``remaining`` can differ from the time left when the branch was
         recorded, because probes are pooled across a time band. The target is
         re-evaluated as if the decision happened with ``remaining`` ticks left.
+
+        ``baseline[t']`` is the fallback value for a successor with no fitted
+        Q at ``t'`` (see fit_send_policy). Without it, an unseen successor
+        counts as 0. ``unseen`` is a list that collects one entry per unseen
+        bootstrap: True when a baseline covered it, False when it fell back
+        to 0.
         """
         # Rewards at offsets >= remaining would fall after the episode ends.
         reward = sum(amount for offset, amount in self.rewards if offset < remaining)
@@ -87,8 +95,16 @@ class Outcome:
             return reward
         # Greedy (off-policy) bootstrap: max over Q(t', x', silent) and
         # Q(t', x', send). Q(send) already has its message cost subtracted.
-        # Unseen states count as (0, 0), the same value the gate acts on.
-        return reward + max(values[next_remaining].get(self.successor, (0.0, 0.0)))
+        fitted = values[next_remaining].get(self.successor)
+        if fitted is not None:
+            return reward + max(fitted)
+        # Unseen successor. Its true reward-to-go is often 100 or more, so a
+        # 0 here would skew one branch of the pair by that much. Use the
+        # baseline value at t' instead when one exists.
+        fallback = None if baseline is None else baseline[next_remaining]
+        if unseen is not None:
+            unseen.append(fallback is not None)
+        return reward + (0.0 if fallback is None else fallback)
 
 
 @dataclass(frozen=True)
@@ -208,9 +224,14 @@ def fit_send_policy(probes, cost: float) -> SendPolicy:
     (the final tick) stays empty because the gate never sends there.
     """
     values = [{} for _ in range(HORIZON + 1)]
+    # baseline[t]: mean silent-branch target over every probe fitted at t,
+    # whatever its features. It stands in for Q at an unseen successor.
+    baseline = [None] * (HORIZON + 1)
+    unseen = []
     # Backward induction: a target at t bootstraps from t - elapsed < t, which
-    # was already fitted earlier in this loop.
+    # was already fitted earlier in this loop, and so was baseline[t - elapsed].
     for remaining in range(2, HORIZON + 1):
+        silent_targets = []
         for (band, features), samples in probes.items():
             # Pool probes from the same band, then re-target each one at the
             # exact remaining time.
@@ -218,14 +239,23 @@ def fit_send_policy(probes, cost: float) -> SendPolicy:
                 continue
             usable = [probe for probe in samples if probe.covers(remaining)]
             if usable:
+                silence = [
+                    probe.silence.target(values, remaining, baseline, unseen)
+                    for probe in usable
+                ]
+                send = [
+                    probe.send.target(values, remaining, baseline, unseen)
+                    for probe in usable
+                ]
+                silent_targets.extend(silence)
                 # Silence is forced between eligible decisions. Only the send
                 # branch pays for the message at the current decision.
                 values[remaining][features] = (
-                    sum(probe.silence.target(values, remaining) for probe in usable)
-                    / len(usable),
-                    sum(probe.send.target(values, remaining) for probe in usable)
-                    / len(usable) - cost,
+                    sum(silence) / len(silence),
+                    sum(send) / len(send) - cost,
                 )
+        if silent_targets:
+            baseline[remaining] = sum(silent_targets) / len(silent_targets)
 
     def send(controller, state, sender, intent):
         features = send_features(controller, state, sender, intent)
@@ -235,4 +265,10 @@ def fit_send_policy(probes, cost: float) -> SendPolicy:
         # Greedy action. Ties and unseen states stay silent.
         return q_send > q_silence
 
+    # Fit diagnostics, reported with the results: how many bootstraps read
+    # an unseen successor, and how many of those had no baseline either.
+    send.fit_stats = {
+        "bootstraps_unseen": len(unseen),
+        "bootstraps_unseen_without_baseline": unseen.count(False),
+    }
     return send

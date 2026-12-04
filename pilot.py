@@ -27,6 +27,16 @@ EXCLUSIVE_TASKS = {
     "start_soup",
     "plate_soup",
     "finish_filling",
+    # Counter handoffs (split kitchens such as Forced Coordination). One
+    # counter tile holds one object, so only one agent can drop onto or pick
+    # up from it.
+    "drop_onion",
+    "drop_dish",
+    "pickup_onion",
+    "pickup_dish",
+    # Setting a spare item down on a counter (Controller set_down option).
+    "set_down_onion",
+    "set_down_dish",
 }
 
 
@@ -84,8 +94,28 @@ class Controller:
     comes from whether a message was sent.
     """
 
-    def __init__(self, mdp):
+    # Fixed expansion order for reachability checks that only need to know
+    # whether a route exists, not which shortest route is taken.
+    ROUTE_DIRECTIONS = tuple(Direction.ALL_DIRECTIONS)
+
+    def __init__(self, mdp, *, set_down=False, fetch_limit=False):
+        """Build the controller for one layout.
+
+        Both options default to off, which is the controller every committed
+        result uses. Without them, an agent holding an item it cannot use has
+        no task and stands still (see diagnostics.py).
+
+        ``set_down``: an agent holding an onion or dish it cannot use puts it
+        on the nearest empty counter, and agents pick such items up again
+        when they can use them.
+        ``fetch_limit``: an agent fetches an onion or dish only while the
+        items already held or on counters fall short of what the pots need.
+        This reads the teammate's held item, so it overlaps with what a
+        message tells the receiver.
+        """
         self.mdp = mdp
+        self.set_down = set_down
+        self.fetch_limit = fetch_limit
         self.floor = frozenset(mdp.get_valid_player_positions())
 
         # Per-instance cache: every argument is hashable, and routes depend only
@@ -138,17 +168,30 @@ class Controller:
         # an INTERACT ("start_soup") before it cooks.
         open_pots = pots["empty"] + pots["1_items"] + pots["2_items"]
         if not player.has_object():
-            if pots["ready"] or pots["cooking"]:
+            if (pots["ready"] or pots["cooking"]) and not (
+                self.fetch_limit and self.handoff_supply_met(state, "dish")
+            ):
                 yield from (
                     Intent("fetch_dish", tile)
                     for tile in self.mdp.get_dish_dispenser_locations()
                 )
             yield from (Intent("start_soup", tile) for tile in pots["3_items"])
-            if open_pots:
+            if open_pots and not (
+                self.fetch_limit and self.handoff_supply_met(state, "onion")
+            ):
                 yield from (
                     Intent("fetch_onion", tile)
                     for tile in self.mdp.get_onion_dispenser_locations()
                 )
+            if self.set_down:
+                # Reuse items set down on a counter, but only items this
+                # agent can take to a pot itself. Otherwise an agent in a
+                # split kitchen would pick up what it just handed over.
+                for tile, item in sorted(self.counter_objects(state).items()):
+                    if item in ("onion", "dish") and self.can_use(
+                        state, player, item, self.ROUTE_DIRECTIONS
+                    ):
+                        yield Intent(f"pickup_{item}", tile)
         elif player.get_object().name == "onion":
             for tile in open_pots:
                 task = "finish_filling" if tile in pots["2_items"] else "add_onion"
@@ -178,8 +221,113 @@ class Controller:
             if tile in self.floor and tile != teammate.position:
                 return None, direction
 
+        candidates = list(self.candidates(state, player))
+        options = self._options(state, index, directions, message, candidates)
+        if not options and not self._options(state, index, directions, None, candidates):
+            # Only reached when no direct task is reachable even without a
+            # message, as in a split kitchen. A receiver that gives way still
+            # waits, as before. Layouts where every target is reachable never
+            # get here.
+            options = self._options(
+                state, index, directions, message, self.handoffs(state, index, directions)
+            )
+            if not options and self.set_down and player.has_object():
+                # An agent holding an item it cannot use sets it down on the
+                # nearest empty counter instead of standing still.
+                item = player.get_object().name
+                if item in ("onion", "dish"):
+                    on_counters = self.counter_objects(state)
+                    options = self._options(
+                        state, index, directions, message,
+                        (
+                            Intent(f"set_down_{item}", tile)
+                            for tile in self.mdp.get_counter_locations()
+                            if tile not in on_counters
+                        ),
+                    )
+        if options:
+            # Equal distances keep the order from candidates().
+            _, intent, action = min(options, key=lambda option: option[0])
+            return intent, action
+        return None, Action.STAY
+
+    def counter_objects(self, state):
+        """Map each counter tile holding an object to that object's name."""
+        pots = set(self.mdp.get_pot_locations())
+        return {
+            tile: obj.name for tile, obj in state.objects.items() if tile not in pots
+        }
+
+    def use_targets(self, state, item):
+        """Pot tiles where an onion or a dish can be used right now."""
+        pots = self.mdp.get_pot_states(state)
+        if item == "onion":
+            return pots["empty"] + pots["1_items"] + pots["2_items"]
+        return pots["ready"] + pots["cooking"]
+
+    def can_use(self, state, player, item, directions):
+        """True when ``player`` can reach a pot that takes ``item``."""
+        return any(
+            self.route(player.position, player.orientation, tile, None, directions)
+            is not None
+            for tile in self.use_targets(state, item)
+        )
+
+    def handoff_supply_met(self, state, item):
+        """True when counters and hands already hold every ``item`` the pots need."""
+        pots = self.mdp.get_pot_states(state)
+        if item == "onion":
+            demand = 3 * len(pots["empty"]) + 2 * len(pots["1_items"]) + len(
+                pots["2_items"]
+            )
+        else:
+            demand = len(pots["ready"]) + len(pots["cooking"])
+        supply = sum(name == item for name in self.counter_objects(state).values())
+        supply += sum(
+            p.has_object() and p.get_object().name == item for p in state.players
+        )
+        return supply >= demand
+
+    def handoffs(self, state, index, directions):
+        """Counter drops and pickups for an agent that cannot reach a pot itself."""
+        player = state.players[index]
+        teammate = state.players[1 - index]
+        on_counters = self.counter_objects(state)
+        if player.has_object():
+            item = player.get_object().name
+            if item not in ("onion", "dish") or not self.can_use(
+                state, teammate, item, directions
+            ):
+                return
+            for tile in self.mdp.get_counter_locations():
+                # The teammate must be able to collect from this counter.
+                if tile not in on_counters and self.route(
+                    teammate.position, teammate.orientation, tile, None, directions
+                ):
+                    yield Intent(f"drop_{item}", tile)
+        else:
+            for tile, item in sorted(on_counters.items()):
+                if item in ("onion", "dish") and self.can_use(
+                    state, player, item, directions
+                ):
+                    yield Intent(f"pickup_{item}", tile)
+
+    def _options(self, state, index, directions, message, intents):
+        """Score each reachable intent as (steps, intent, first action)."""
+        player = state.players[index]
+        teammate = state.players[1 - index]
         options = []
-        for intent in self.candidates(state, player):
+        for intent in intents:
+            if intent.task in ("fetch_onion", "fetch_dish"):
+                item = intent.task.removeprefix("fetch_")
+                # Fetching for a teammate across a counter: stop once enough
+                # items are already waiting. Never triggers when this agent
+                # can use the item itself.
+                if not self.can_use(state, player, item, directions) and (
+                    not self.can_use(state, teammate, item, directions)
+                    or self.handoff_supply_met(state, item)
+                ):
+                    continue
             # Plan as if the teammate were absent. Collisions are resolved by
             # the simulator and the back-off step above.
             route = self.route(
@@ -208,12 +356,7 @@ class Controller:
             ):
                 action = Action.STAY
             options.append((distance, intent, action))
-
-        if options:
-            # Equal distances keep the order from candidates().
-            _, intent, action = min(options, key=lambda option: option[0])
-            return intent, action
-        return None, Action.STAY
+        return options
 
     def attempted_position(self, player, action):
         """Return the destination before the simulator resolves player collisions.
