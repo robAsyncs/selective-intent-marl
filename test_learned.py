@@ -50,8 +50,13 @@ class SendPolicyTests(unittest.TestCase):
     def test_replay_stops_before_the_next_eligible_action(self):
         start = ("fetch_dish", 1, 0)
         successor = ("plate_soup", 1, 0)
-        rollout = Rollout({1: (start, True), 3: (successor, False)}, [8, 2, 3, 5, 7])
-        self.assertEqual(rollout.outcome(1), Outcome(2, successor, ((0, 2), (1, 3))))
+        rollout = Rollout(
+            {1: (start, True, (0.1,)), 3: (successor, False, (0.3,))}, [8, 2, 3, 5, 7]
+        )
+        # The successor's linear-gate inputs travel with it.
+        self.assertEqual(
+            rollout.outcome(1), Outcome(2, successor, ((0, 2), (1, 3)), (0.3,))
+        )
         self.assertEqual(rollout.outcome(3), Outcome(2, None, ((0, 5), (1, 7))))
 
     @patch("learned.competition_distances", side_effect=[(1, 1), None])
@@ -68,6 +73,71 @@ class SendPolicyTests(unittest.TestCase):
         self.assertEqual(match_message_budget(lambda rate: 40 * rate, 15), (0.375, 15))
         self.assertEqual(match_message_budget(lambda rate: 40 * rate, 40), (1.0, 40))
         self.assertEqual(match_message_budget(lambda rate: 40 * rate, 0), (0.0, 0.0))
+
+
+class LinearGateTests(unittest.TestCase):
+    """Approximate Q-learning gate (fit_linear_send_policy)."""
+
+    @staticmethod
+    def inputs(**set_to_one):
+        from learned import LINEAR_INPUTS
+
+        return tuple(float(name in set_to_one) for name in LINEAR_INPUTS)
+
+    def test_learns_from_inputs_when_sending_pays(self):
+        from learned import fit_linear_send_policy
+
+        crossing = self.inputs(**{"task=fetch_dish": 1, "path_through_teammate": 1})
+        clear = self.inputs(**{"task=fetch_dish": 1})
+        # Sending earns 10 when the paths cross and nothing otherwise.
+        probes = {
+            "crossing": [
+                Probe(100, Outcome(1, None, ()), Outcome(1, None, ((0, 10),)), crossing)
+            ]
+            * 200,
+            "clear": [Probe(100, Outcome(1, None, ()), Outcome(1, None, ()), clear)]
+            * 200,
+        }
+        policy = fit_linear_send_policy(probes, 1.0)
+        self.assertTrue(policy.fit_stats["converged"])
+        state = SimpleNamespace(timestep=HORIZON - 100)
+        with patch("learned.linear_inputs", return_value=crossing):
+            self.assertTrue(policy(None, state, 0, Intent("fetch_dish", (0, 0))))
+        with patch("learned.linear_inputs", return_value=clear):
+            self.assertFalse(policy(None, state, 0, Intent("fetch_dish", (0, 0))))
+
+    def test_bootstraps_value_from_the_next_decision(self):
+        from learned import fit_linear_send_policy, linear_row
+
+        first = self.inputs(**{"task=fetch_dish": 1})
+        later = self.inputs(**{"task=plate_soup": 1})
+        probes = {
+            # Staying silent leads to a later decision where silence earns 5.
+            # Sending earns nothing and ends the chain.
+            "first": [
+                Probe(10, Outcome(2, ("x",), (), later), Outcome(2, None, ()), first)
+            ]
+            * 200,
+            "later": [Probe(8, Outcome(1, None, ((0, 5),)), Outcome(1, None, ()), later)]
+            * 200,
+        }
+        policy = fit_linear_send_policy(probes, 0.0)
+        row = linear_row(first, 10)
+        weights = policy.weights
+        q_silent = sum(
+            value * weights["silent"][name]
+            for value, name in zip(row, weights["silent"])
+        )
+        self.assertAlmostEqual(q_silent, 5.0, delta=0.5)
+        state = SimpleNamespace(timestep=HORIZON - 10)
+        with patch("learned.linear_inputs", return_value=first):
+            self.assertFalse(policy(None, state, 0, Intent("fetch_dish", (0, 0))))
+
+    def test_no_probes_never_sends(self):
+        from learned import fit_linear_send_policy
+
+        policy = fit_linear_send_policy({}, 0.0)
+        self.assertFalse(policy(None, SimpleNamespace(timestep=0), 0, None))
 
 
 class LearnedCheckTests(unittest.TestCase):

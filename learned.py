@@ -26,11 +26,13 @@ Every bootstrap reads a smaller ``t``, so one sweep from ``t = 2`` up to
 "Q update" section of README.md.
 """
 
-from collections import defaultdict
+from collections import defaultdict, deque
 from dataclasses import dataclass
 from random import Random
 
-from pilot import HORIZON, SendPolicy, competition_distances, run_episode
+import numpy as np
+
+from pilot import EXCLUSIVE_TASKS, HORIZON, SendPolicy, competition_distances, run_episode
 
 TRAINING_SEEDS = range(1000, 2000)
 PROBES_PER_EPISODE = 20
@@ -57,6 +59,103 @@ def send_features(controller, state, sender, intent) -> Features | None:
     return intent.task, min(sender_steps, 4), min(teammate_steps - sender_steps, 3)
 
 
+# Inputs for the linear gate, in this order. Distances are in steps divided
+# by 10, so most inputs fall in [0, 1]. The time inputs and a bias are added
+# when the gate is fitted or used, because probes are re-timed (see
+# linear_row).
+LINEAR_TASKS = tuple(sorted(EXCLUSIVE_TASKS))
+HELD_ITEMS = ("nothing", "onion", "dish", "soup")
+LINEAR_INPUTS = (
+    *(f"task={task}" for task in LINEAR_TASKS),
+    "sender_steps",
+    "lead",
+    "teammate_distance",
+    "path_overlap",
+    "path_through_teammate",
+    *(f"teammate_holds={item}" for item in HELD_ITEMS),
+)
+LinearInputs = tuple[float, ...]
+
+
+def shortest_path(controller, start, target):
+    """Floor tiles on one shortest walk from ``start`` to beside ``target``.
+
+    Breadth-first search over floor tiles, ignoring the other agent. The walk
+    ends on a floor tile next to ``target``, where an agent can face it and
+    interact. Returns a tuple of tiles excluding ``start``, or None when no
+    such tile is reachable. Cached per controller.
+    """
+    cache = controller.__dict__.setdefault("_linear_paths", {})
+    key = start, target
+    if key not in cache:
+        terrain = controller.mdp.terrain_mtx
+        floor = {
+            (x, y)
+            for y, row in enumerate(terrain)
+            for x, tile in enumerate(row)
+            if tile == " "
+        }
+        tx, ty = target
+        goals = {(tx + dx, ty + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))}
+        previous = {start: None}
+        queue = deque([start])
+        end = None
+        while queue:
+            tile = queue.popleft()
+            if tile in goals:
+                end = tile
+                break
+            x, y = tile
+            for step in ((x, y - 1), (x, y + 1), (x - 1, y), (x + 1, y)):
+                if step in floor and step not in previous:
+                    previous[step] = tile
+                    queue.append(step)
+        path = None
+        if end is not None:
+            path = []
+            while end != start:
+                path.append(end)
+                end = previous[end]
+            path = tuple(reversed(path))
+        cache[key] = path
+    return cache[key]
+
+
+def linear_inputs(controller, state, sender, intent) -> LinearInputs | None:
+    """Inputs for the linear gate at an eligible decision, else None.
+
+    Eligibility is the same as send_features, so both gates act at the same
+    conflicts. Beyond the table gate's task, steps and lead, the inputs
+    include the proposal's distance to the teammate and projected trajectory
+    intersections: how many tiles the sender's and teammate's shortest walks
+    to the target share, and whether the sender's walk passes through the
+    teammate's tile.
+    """
+    if intent is None or state.timestep >= HORIZON - 1:
+        return None
+    distances = competition_distances(controller, state, sender, intent)
+    if distances is None:
+        return None
+    sender_steps, teammate_steps = distances
+    player, teammate = state.players[sender], state.players[1 - sender]
+    mine = shortest_path(controller, player.position, intent.target) or ()
+    theirs = shortest_path(controller, teammate.position, intent.target) or ()
+    held = teammate.get_object().name if teammate.has_object() else "nothing"
+    return (
+        *(float(intent.task == task) for task in LINEAR_TASKS),
+        sender_steps / 10,
+        (teammate_steps - sender_steps) / 10,
+        (
+            abs(player.position[0] - teammate.position[0])
+            + abs(player.position[1] - teammate.position[1])
+        )
+        / 10,
+        len(set(mine) & set(theirs)) / 10,
+        float(teammate.position in mine),
+        *(float(held == item) for item in HELD_ITEMS),
+    )
+
+
 @dataclass(frozen=True)
 class Outcome:
     """Rewards and state observed up to the next eligible send decision.
@@ -72,6 +171,9 @@ class Outcome:
     # Sparse (offset, reward) pairs. Offset 0 is the reward from the probed
     # tick's own transition.
     rewards: tuple[tuple[int, int], ...]
+    # Linear-gate inputs at the next eligible decision, or None with
+    # ``successor``. The table gate never reads this.
+    successor_inputs: LinearInputs | None = None
 
     def target(self, values, remaining, baseline=None, unseen=None):
         """Return the Bellman target y(t) for this branch with t = remaining.
@@ -115,6 +217,9 @@ class Probe:
     remaining: int
     silence: Outcome
     send: Outcome
+    # Linear-gate inputs at the probed decision. The table gate keys probes
+    # by Features instead and never reads this.
+    inputs: LinearInputs | None = None
 
     def covers(self, remaining):
         """Whether this probe can supply a target for ``remaining`` ticks left.
@@ -134,9 +239,9 @@ class Probe:
 class Rollout:
     """One training episode's eligible decisions and per-tick team rewards."""
 
-    # tick -> (features, whether the gate sent). One sender per tick, so a
-    # tick holds at most one decision.
-    decisions: dict[int, tuple[Features, bool]]
+    # tick -> (features, whether the gate sent, linear-gate inputs). One
+    # sender per tick, so a tick holds at most one decision.
+    decisions: dict[int, tuple[Features, bool, LinearInputs]]
     # rewards[tick] is the team reward from that tick's transition.
     rewards: list[int]
 
@@ -144,16 +249,16 @@ class Rollout:
         """Cut the episode at the next eligible decision after ``tick``."""
         for end in range(tick + 1, len(self.rewards)):
             if end in self.decisions:
-                successor, _ = self.decisions[end]
+                successor, _, successor_inputs = self.decisions[end]
                 break
         else:
-            end, successor = len(self.rewards), None
+            end, successor, successor_inputs = len(self.rewards), None, None
         rewards = tuple(
             (offset, reward)
             for offset, reward in enumerate(self.rewards[tick:end])
             if reward
         )
-        return Outcome(end - tick, successor, rewards)
+        return Outcome(end - tick, successor, rewards, successor_inputs)
 
 
 def rollout(controller, seed, rate, override: tuple[int, bool] | None = None):
@@ -178,7 +283,11 @@ def rollout(controller, seed, rate, override: tuple[int, bool] | None = None):
         decision = draw < rate
         if override is not None and tick == override[0]:
             decision = override[1]
-        trajectory.decisions[tick] = features, decision
+        trajectory.decisions[tick] = (
+            features,
+            decision,
+            linear_inputs(controller, state, sender, intent),
+        )
         return decision
 
     run_episode(controller, seed, send, observe_reward=trajectory.rewards.append)
@@ -205,14 +314,14 @@ def collect_send_probes(controller):
         for tick in rng.sample(
             list(original.decisions), min(PROBES_PER_EPISODE, len(original.decisions))
         ):
-            features, sent = original.decisions[tick]
+            features, sent, inputs = original.decisions[tick]
             # Same seed and gate stream, opposite action at this tick only.
             # Later decisions still follow the exploration rate.
             alternate = rollout(controller, seed, rate, override=(tick, not sent))
             silence, send = (alternate, original) if sent else (original, alternate)
             remaining = HORIZON - tick
             probes[time_bin(remaining), features].append(
-                Probe(remaining, silence.outcome(tick), send.outcome(tick))
+                Probe(remaining, silence.outcome(tick), send.outcome(tick), inputs)
             )
     return probes
 
@@ -270,5 +379,117 @@ def fit_send_policy(probes, cost: float) -> SendPolicy:
     send.fit_stats = {
         "bootstraps_unseen": len(unseen),
         "bootstraps_unseen_without_baseline": unseen.count(False),
+    }
+    return send
+
+
+# Fitted Q-iteration for the linear gate.
+LINEAR_RIDGE = 1.0
+LINEAR_MAX_ITERATIONS = 500
+LINEAR_TOLERANCE = 1e-3
+
+
+def linear_row(inputs: LinearInputs, remaining: int) -> np.ndarray:
+    """Design row: the recorded inputs, time left (linear and squared), bias.
+
+    Reward-to-go shrinks as the episode runs out, so time enters as two
+    inputs rather than as a table index.
+    """
+    left = remaining / HORIZON
+    return np.array([*inputs, left, left * left, 1.0])
+
+
+def fit_linear_send_policy(probes, cost: float) -> SendPolicy:
+    """Approximate Q-learning: Q(t, x, a) = w_a . phi(t, x), by fitted Q-iteration.
+
+    Uses the same paired probes as fit_send_policy, each at the time it was
+    recorded. Each iteration computes every branch's Bellman target
+
+        y = rewards up to the next eligible decision
+            + max(Q(t', x', silent), Q(t', x', send) - cost)
+
+    from the current weights, then refits w_silent and w_send by ridge
+    regression on those targets. It stops when no fitted Q moves by more than
+    LINEAR_TOLERANCE, or after LINEAR_MAX_ITERATIONS. Unlike the table, the
+    weights give a value for any successor, so nothing falls back to a
+    baseline. The gate sends when Q(send) - cost > Q(silent).
+    """
+    samples = [probe for group in probes.values() for probe in group]
+    if not samples:
+        def never(controller, state, sender, intent):
+            return False
+
+        never.fit_stats = {"probes": 0, "iterations": 0, "converged": True}
+        never.weights = None
+        return never
+
+    rows = np.array([linear_row(p.inputs, p.remaining) for p in samples])
+    width = rows.shape[1]
+    # Normal equations with a ridge penalty, solved once per iteration.
+    gram = rows.T @ rows + LINEAR_RIDGE * np.eye(width)
+
+    def branch_terms(outcomes):
+        """Rewards, successor rows and a mask of which branches bootstrap."""
+        rewards = np.array(
+            [
+                sum(amount for offset, amount in o.rewards if offset < p.remaining)
+                for p, o in zip(samples, outcomes)
+            ],
+            dtype=float,
+        )
+        successors = np.zeros((len(samples), width))
+        bootstrap = np.zeros(len(samples), dtype=bool)
+        for i, (p, o) in enumerate(zip(samples, outcomes)):
+            next_remaining = p.remaining - o.elapsed
+            # Same rule as the table: no bootstrap after the horizon or on the
+            # final tick, where the gate never sends.
+            if o.successor_inputs is not None and next_remaining > 1:
+                successors[i] = linear_row(o.successor_inputs, next_remaining)
+                bootstrap[i] = True
+        return rewards, successors, bootstrap
+
+    silent_terms = branch_terms([p.silence for p in samples])
+    send_terms = branch_terms([p.send for p in samples])
+
+    weights_silent = np.zeros(width)
+    weights_send = np.zeros(width)
+    previous = np.zeros((len(samples), 2))
+    converged = False
+    for iteration in range(1, LINEAR_MAX_ITERATIONS + 1):
+        targets = []
+        for rewards, successors, bootstrap in (silent_terms, send_terms):
+            # Greedy (off-policy) bootstrap over both actions at x'.
+            future = np.maximum(
+                successors @ weights_silent, successors @ weights_send - cost
+            )
+            targets.append(rewards + np.where(bootstrap, future, 0.0))
+        weights_silent = np.linalg.solve(gram, rows.T @ targets[0])
+        weights_send = np.linalg.solve(gram, rows.T @ targets[1])
+        current = np.column_stack([rows @ weights_silent, rows @ weights_send])
+        change = float(np.max(np.abs(current - previous)))
+        previous = current
+        if change < LINEAR_TOLERANCE:
+            converged = True
+            break
+
+    def send(controller, state, sender, intent):
+        inputs = linear_inputs(controller, state, sender, intent)
+        if inputs is None:
+            return False
+        row = linear_row(inputs, HORIZON - state.timestep)
+        # Greedy action. Ties stay silent.
+        return float(row @ weights_send) - cost > float(row @ weights_silent)
+
+    send.fit_stats = {
+        "probes": len(samples),
+        "iterations": iteration,
+        "converged": converged,
+        "last_change": change,
+    }
+    # Named weights for inspection: which inputs favor sending.
+    names = (*LINEAR_INPUTS, "time_left", "time_left_squared", "bias")
+    send.weights = {
+        "silent": dict(zip(names, map(float, weights_silent))),
+        "send": dict(zip(names, map(float, weights_send))),
     }
     return send

@@ -15,7 +15,8 @@ CONDITIONS = (
     ("silent", "Silent", "#257de0"),
     ("always_send", "Always send", "#f47230"),
     ("conflict_rule", "Heuristic", "#00b894"),
-    ("learned", "Learned", "#f2a600"),
+    ("learned", "Learned (table)", "#f2a600"),
+    ("learned_linear", "Learned (linear)", "#8b5cf6"),
 )
 LAYOUT_NAMES = {
     "cramped_room": "Cramped Room",
