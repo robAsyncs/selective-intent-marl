@@ -21,19 +21,19 @@ from pilot import (
     silent,
 )
 
-EAST, WEST = (1, 0), (-1, 0)
-UPPER_POT, LOWER_POT = (3, 2), (3, 3)
+SOUTH, NORTH = (0, 1), (0, -1)
+LEFT_POT, RIGHT_POT = (2, 2), (4, 2)
 
 
 def kitchen_state(controller, held=(None, None), pots=None):
-    """Start state with players either side of the upper pot, facing it.
+    """Start state with players above and below the left pot, facing it.
 
     ``held`` gives each player's item name or None. ``pots`` maps a pot tile
     to (onions, tomatoes).
     """
     state = controller.mdp.get_standard_start_state()
     for player, position, facing, item in zip(
-        state.players, ((2, 2), (4, 2)), (EAST, WEST), held
+        state.players, ((2, 1), (2, 3)), (SOUTH, NORTH), held
     ):
         player.update_pos_and_or(position, facing)
         if item is not None:
@@ -46,9 +46,10 @@ def kitchen_state(controller, held=(None, None), pots=None):
 class TwoRecipeLayoutTests(unittest.TestCase):
     def test_layout_loads_from_grid(self):
         mdp = load_layout("two_recipe")
-        self.assertEqual(mdp.get_pot_locations(), [UPPER_POT, LOWER_POT])
-        self.assertEqual(mdp.get_onion_dispenser_locations(), [(0, 1)])
-        self.assertEqual(mdp.get_tomato_dispenser_locations(), [(6, 1)])
+        self.assertEqual(mdp.get_pot_locations(), [LEFT_POT, RIGHT_POT])
+        # Both ingredients are the same distance from each pot.
+        self.assertEqual(mdp.get_onion_dispenser_locations(), [(3, 0)])
+        self.assertEqual(mdp.get_tomato_dispenser_locations(), [(3, 4)])
         orders = mdp.get_standard_start_state().all_orders
         self.assertEqual(
             sorted(order.ingredients for order in orders),
@@ -61,41 +62,41 @@ class TwoRecipeLayoutTests(unittest.TestCase):
 
 class RecipeConflictTests(unittest.TestCase):
     def test_different_ingredients_for_the_same_pot_conflict(self):
-        onion = Intent("add_onion", UPPER_POT, "onion")
-        self.assertTrue(onion.conflicts_with(Intent("add_tomato", UPPER_POT, "tomato")))
-        self.assertTrue(onion.conflicts_with(Intent("finish_filling", UPPER_POT, "tomato")))
-        self.assertFalse(onion.conflicts_with(Intent("add_onion", UPPER_POT, "onion")))
-        self.assertFalse(onion.conflicts_with(Intent("add_tomato", LOWER_POT, "tomato")))
+        onion = Intent("add_onion", LEFT_POT, "onion")
+        self.assertTrue(onion.conflicts_with(Intent("add_tomato", LEFT_POT, "tomato")))
+        self.assertTrue(onion.conflicts_with(Intent("finish_filling", LEFT_POT, "tomato")))
+        self.assertFalse(onion.conflicts_with(Intent("add_onion", LEFT_POT, "onion")))
+        self.assertFalse(onion.conflicts_with(Intent("add_tomato", RIGHT_POT, "tomato")))
         # Onion-only kitchens carry no recipe, so add_onion never conflicts.
         self.assertFalse(
-            Intent("add_onion", UPPER_POT).conflicts_with(Intent("add_onion", UPPER_POT))
+            Intent("add_onion", LEFT_POT).conflicts_with(Intent("add_onion", LEFT_POT))
         )
 
     def test_trace_form_omits_a_missing_recipe(self):
         self.assertEqual(Intent("fetch_dish", (0, 3)).to_dict(), {"task": "fetch_dish", "target": (0, 3)})
         self.assertEqual(
-            Intent("add_tomato", UPPER_POT, "tomato").to_dict()["recipe"], "tomato"
+            Intent("add_tomato", LEFT_POT, "tomato").to_dict()["recipe"], "tomato"
         )
 
     def test_ingredient_goes_only_to_an_empty_or_matching_pot(self):
         controller = make_controller("two_recipe")
-        state = kitchen_state(controller, ("onion", "tomato"), {UPPER_POT: (1, 0)})
+        state = kitchen_state(controller, ("onion", "tomato"), {LEFT_POT: (1, 0)})
         onion = list(controller.candidates(state, state.players[0]))
         tomato = list(controller.candidates(state, state.players[1]))
         self.assertEqual(
             onion,
-            [Intent("add_onion", LOWER_POT, "onion"), Intent("add_onion", UPPER_POT, "onion")],
+            [Intent("add_onion", RIGHT_POT, "onion"), Intent("add_onion", LEFT_POT, "onion")],
         )
-        self.assertEqual(tomato, [Intent("add_tomato", LOWER_POT, "tomato")])
+        self.assertEqual(tomato, [Intent("add_tomato", RIGHT_POT, "tomato")])
 
     def test_mixed_pot_is_started_to_clear_it(self):
         controller = make_controller("two_recipe")
-        state = kitchen_state(controller, pots={UPPER_POT: (1, 1)})
+        state = kitchen_state(controller, pots={LEFT_POT: (1, 1)})
         tasks = list(controller.candidates(state, state.players[0]))
-        self.assertIn(Intent("start_soup", UPPER_POT), tasks)
+        self.assertIn(Intent("start_soup", LEFT_POT), tasks)
         # Nobody fetches an ingredient for the mixed pot.
-        self.assertNotIn(UPPER_POT, controller.use_targets(state, "onion"))
-        self.assertNotIn(UPPER_POT, controller.use_targets(state, "tomato"))
+        self.assertNotIn(LEFT_POT, controller.use_targets(state, "onion"))
+        self.assertNotIn(LEFT_POT, controller.use_targets(state, "tomato"))
 
     def test_onion_only_controller_ignores_tomato_dispensers(self):
         controller = Controller(load_layout("cramped_corridor"))
@@ -109,28 +110,28 @@ class RecipeHeuristicTests(unittest.TestCase):
     def test_sends_when_teammate_could_add_a_different_ingredient(self):
         controller = make_controller("two_recipe")
         state = kitchen_state(controller, ("onion", "tomato"))
-        intent = Intent("add_onion", UPPER_POT, "onion")
+        intent = Intent("add_onion", LEFT_POT, "onion")
         self.assertEqual(competition_distances(controller, state, 0, intent), (1, 1))
 
     def test_silent_when_teammate_carries_the_same_ingredient(self):
         controller = make_controller("two_recipe")
         state = kitchen_state(controller, ("onion", "onion"))
-        intent = Intent("add_onion", UPPER_POT, "onion")
+        intent = Intent("add_onion", LEFT_POT, "onion")
         self.assertIsNone(competition_distances(controller, state, 0, intent))
 
     def test_silent_when_the_pot_already_holds_the_senders_ingredient(self):
         controller = make_controller("two_recipe")
-        state = kitchen_state(controller, ("onion", "tomato"), {UPPER_POT: (1, 0)})
-        intent = Intent("add_onion", UPPER_POT, "onion")
+        state = kitchen_state(controller, ("onion", "tomato"), {LEFT_POT: (1, 0)})
+        intent = Intent("add_onion", LEFT_POT, "onion")
         self.assertIsNone(competition_distances(controller, state, 0, intent))
 
 
 class RecipeMetricTests(unittest.TestCase):
     def test_counts_a_mixed_soup_when_it_starts_cooking(self):
         controller = make_controller("two_recipe")
-        before = kitchen_state(controller, pots={UPPER_POT: (1, 1), LOWER_POT: (3, 0)})
+        before = kitchen_state(controller, pots={LEFT_POT: (1, 1), RIGHT_POT: (3, 0)})
         after = before.deepcopy()
-        for tile in (UPPER_POT, LOWER_POT):
+        for tile in (LEFT_POT, RIGHT_POT):
             after.get_object(tile).begin_cooking()
         # Only the mixed soup is ruined. A soup already cooking is not new.
         self.assertEqual(controller.ruined_starts(before, after), [2])
@@ -138,9 +139,9 @@ class RecipeMetricTests(unittest.TestCase):
 
     def test_episode_counts_ruined_soups_and_only_paid_orders(self):
         controller = make_controller("two_recipe")
-        quiet, _ = run_episode(controller, 2000, silent)
-        loud, _ = run_episode(controller, 2000, always_send)
-        self.assertEqual((quiet.ruined_soups, quiet.wasted_ingredients), (1, 2))
+        quiet, _ = run_episode(controller, 101, silent)
+        loud, _ = run_episode(controller, 101, always_send)
+        self.assertEqual((quiet.ruined_soups, quiet.wasted_ingredients), (2, 4))
         self.assertEqual((loud.ruined_soups, loud.wasted_ingredients), (0, 0))
         # Ruined soups are delivered for 0 and are not completed orders.
         for metrics in (quiet, loud):
@@ -171,8 +172,13 @@ class RandomStartTests(unittest.TestCase):
             self.assertIn(second, drawn.floor)
         self.assertGreater(len(set(tiles)), 10)
 
+    def test_two_recipe_kitchen_draws_start_tiles(self):
+        self.assertTrue(make_controller("two_recipe").random_starts)
+        self.assertFalse(make_controller("two_recipe", random_starts=False).random_starts)
+        self.assertFalse(make_controller("cramped_room").random_starts)
+
     def test_paired_runs_start_identically(self):
-        controller = make_controller("two_recipe", random_starts=True)
+        controller = make_controller("two_recipe")
         starts = []
         for policy in (silent, always_send):
             seen = []

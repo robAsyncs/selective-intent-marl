@@ -155,13 +155,18 @@ def load_layout(name):
 
 
 def make_controller(layout, **options):
-    """Controller for a layout by name, cooking tomatoes too in two-recipe kitchens.
+    """Controller for a layout by name.
+
+    Two-recipe kitchens cook tomatoes too and draw per-seed start tiles, so
+    the race for an empty pot does not replay the same opening on every
+    seed. ``options`` can override either.
 
     Building a kitchen rewrites the simulator's class-level recipe values and
     cook times, so run a kitchen's episodes before building the next one.
     """
-    ingredients = TWO_RECIPES if layout in TWO_RECIPE_LAYOUTS else ONION_ONLY
-    return Controller(load_layout(layout), ingredients=ingredients, **options)
+    if layout in TWO_RECIPE_LAYOUTS:
+        options = {"ingredients": TWO_RECIPES, "random_starts": True, **options}
+    return Controller(load_layout(layout), **options)
 
 
 class Controller:

@@ -1,9 +1,9 @@
 {
-    "grid":  """XXXXXXX
-                O     T
-                X1 P 2X
-                D  P  S
-                XXXXXXX""",
+    "grid":  """XXXOXXX
+                X1    D
+                X P P X
+                X    2S
+                XXXTXXX""",
     "start_bonus_orders": [],
     "start_all_orders" : [
         { "ingredients" : ["onion", "onion", "onion"]},

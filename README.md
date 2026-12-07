@@ -541,18 +541,22 @@ held item does not say which pot the agent wants
 ([`layouts/two_recipe.layout`](layouts/two_recipe.layout)):
 
 ```
-XXXXXXX
-O     T
-X1 P 2X
-D  P  S
-XXXXXXX
+XXXOXXX
+X     D
+X P P X
+X     S
+XXXTXXX
 ```
 
-Onions are on the left, tomatoes on the right, and two pots sit in the
-middle. Each pot can be reached from both sides. The only orders are three
-onions or three tomatoes, each worth 20. An onion carrier and a tomato
-carrier can both head for the same empty pot. If both add on the same tick,
-the pot holds a mixed soup that no order accepts, and delivering it pays 0.
+Onions are at the top and tomatoes at the bottom, the same distance from
+both pots. Each pot stands on its own and can be reached from four sides.
+The only orders are three onions or three tomatoes, each worth 20, with the
+default cook time. Which ingredient an agent fetches depends on where it
+stands, so an onion carrier and a tomato carrier can both head for the same
+empty pot. If both add on the same tick, the pot holds a mixed soup that no
+order accepts, and delivering it pays 0. Each seed draws both agents' start
+tiles from the empty floor (`Controller(random_starts=True)`), from a stream
+seeded only by the seed, so paired conditions start identically.
 
 In this kitchen (`make_controller("two_recipe")`), the controller also
 fetches and adds tomatoes. An agent adds only to a pot that is empty or
@@ -561,7 +565,8 @@ blocked for the rest of the episode. Each pot-filling intent names its
 ingredient, so two agents adding different ingredients to the same pot
 count as a conflict. The heuristic sends when the teammate could reach the
 same empty pot with a different ingredient. Other layouts keep the
-onion-only controller, so every result above is unchanged.
+onion-only controller and their fixed start tiles, so every result above is
+unchanged.
 
 Two counts are added for this kitchen. Ruined soups are mixed soups that
 start cooking. Wasted ingredients are the ingredients in them. Completed
@@ -572,53 +577,48 @@ orders count only deliveries that pay, because the simulator also logs the
 and the script with `set_down` and `fetch_limit`. (a) Always-send beats
 silence by at least one soup (+20 IQM team reward), with a paired bootstrap
 95% interval that excludes zero. (b) A gate that sends every tick only
-after tick 10 keeps at least half of that gain, with an interval that
-excludes zero, so the gain does not come from the opening alone (see
-below). All conditions ran on the 500 held-out seeds (2000–2499).
+from tick 10 on keeps at least half of that gain, with an interval that
+excludes zero, so the gain does not come from the opening alone. A first
+version of this kitchen, with fixed start tiles and onions and tomatoes on
+opposite walls, mixed exactly one soup per seed at the opening and failed
+(b). We chose this layout from 60 candidates on the calibration seeds
+(100–199). Everything below uses the 500 held-out seeds (2000–2499).
 
 | Script | Condition | Team reward IQM (95% interval) | Mean | Orders | Ruined soups | Wasted ingredients | Messages |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Default | Silent | 200.40 (197.52 to 203.36) | 200.60 | 10.02 | 1.00 | 2.00 | 0.00 |
-| Default | Always send | 226.88 (224.32 to 229.44) | 226.92 | 11.34 | 0.00 | 0.00 | 400.00 |
-| Default | Heuristic | 226.88 (224.32 to 229.44) | 226.92 | 11.34 | 0.00 | 0.00 | 42.50 |
-| Both options | Silent | 260.00 (260.00 to 260.72) | 261.64 | 13.00 | 1.00 | 2.00 | 0.00 |
-| Both options | Always send | 280.00 (280.00 to 280.00) | 282.08 | 14.00 | 0.00 | 0.00 | 400.00 |
-| Both options | Heuristic | 280.00 (280.00 to 280.00) | 282.08 | 14.00 | 0.00 | 0.00 | 63.44 |
+| Default | Silent | 245.04 (241.92 to 248.40) | 246.52 | 12.25 | 0.44 | 0.87 | 0.00 |
+| Default | Always send | 261.44 (258.40 to 264.32) | 261.40 | 13.07 | 0.00 | 0.00 | 400.00 |
+| Default | Heuristic | 261.44 (258.40 to 264.32) | 261.40 | 13.07 | 0.00 | 0.00 | 61.80 |
+| Both options | Silent | 251.44 (249.68 to 253.68) | 252.88 | 12.57 | 0.26 | 0.53 | 0.00 |
+| Both options | Always send | 280.80 (280.00 to 282.32) | 283.36 | 14.04 | 0.00 | 0.00 | 400.00 |
+| Both options | Heuristic | 280.80 (280.00 to 282.32) | 283.36 | 14.04 | 0.00 | 0.00 | 92.85 |
 
 Orders, ruined soups, wasted ingredients and messages are IQMs per episode.
-Always-send minus silent, paired by seed:
+By mean, silence ruins 0.68 soups per episode with the default script and
+0.51 with both options. Paired differences from silence in IQM team reward,
+with bootstrap 95% intervals:
 
-| Script | IQM reward gain (95% interval) | Mean reward gain (95% interval) | Orders | Blocked moves | Duplicate commitments | GO |
+| Script | Always send | Mean gain | First 10 ticks only | From tick 10 only | Late share | GO |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Default | +26.48 (+22.64 to +30.08) | +26.32 (+23.52 to +29.12) | +1.32 | −15.39 | −28.37 | no |
-| Both options | +20.00 (+19.28 to +20.00) | +20.44 (+18.96 to +21.76) | +1.00 | −15.46 | −28.63 | no |
+| Default | +16.40 (+12.56 to +19.92) | +14.88 (+11.60 to +18.08) | +3.28 (+0.32 to +6.40) | +13.04 (+9.28 to +16.40) | 80% | no: (a) fails |
+| Both options | +29.36 (+26.88 to +31.60) | +30.48 (+27.96 to +32.88) | +3.20 (+0.72 to +5.44) | +28.16 (+25.60 to +30.56) | 96% | yes |
 
-Both settings pass (a), with both options exactly at the threshold of one
-soup, but both fail (b), so the check says NO-GO. The heuristic matched
-always-send on every seed again.
+The check says NO-GO. With both options the kitchen passes both conditions.
+With the default script, most of the gain now comes after the opening, so
+(b) holds, but always-send gains 16.40, less than one soup, so (a) fails. On
+the calibration seeds this layout gained +26.4 with the default script; it
+was the best of 60 candidates there, so some of that was selection luck.
 
-**Most of the gain comes from one event at the start.** Silence ruins
-exactly one soup on every seed, and always-send ruins none. On all 500
-seeds the ruined soup starts cooking on tick 6. In the traces we checked,
-both agents hold their nearer ingredient by tick 3, both pick the upper
-pot, and both add on tick 5, leaving one onion and one tomato. After
-that the two pots are filled at different times, and on these seeds no
-later race ends in a mixed pot. Two diagnostic gates make this concrete.
-One sends every tick only during the first 10 ticks, and the other only
-after them:
-
-| Script | First 10 ticks only − silent | After tick 10 only − silent |
-| --- | ---: | ---: |
-| Default | +28.80 (+25.44 to +32.16) | +4.24 (+0.32 to +7.92) |
-| Both options | +20.00 (+19.28 to +20.00) | +2.96 (+1.28 to +4.56) |
-
-Ten messages at the opening recover the whole gain. The other 390 add
-less than a quarter of a soup. They also cut
-duplicate commitments by about 23 per episode, but those later races never
-mix a pot. A gate that only looks at the opening would do as well as
-always-send here, so this layout tests timing less than it seems to. Gate E
-(approximate Q) has not been run on this kitchen, and neither has the
-learned gate.
+Mixing now recurs. On seeds 2000–2099, 33 ruined soups started in the first
+100 ticks and 20 or 21 in each later 100-tick block with the default script.
+Messages also cut duplicate commitments by 39.30 (default) and 61.30 (both
+options) per episode. With the default script they did not cut blocked
+moves (+1.83, −0.84 to +4.66) and raised the decisions in which an agent
+stands holding an ingredient with no task from 130 to 157 per episode on
+seeds 2000–2099. A receiver that gives way at an empty pot often has no
+other pot that takes its ingredient, and the default script has no way to
+put it down. The heuristic matched always-send on every seed again. Gate E
+(approximate Q) and the learned gate have not been run on this kitchen.
 See [two-recipe-results.json](two-recipe-results.json) for per-seed metrics
 and every paired comparison (`experiments.py two-recipe`).
 
