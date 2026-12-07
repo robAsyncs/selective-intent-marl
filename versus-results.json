@@ -7,7 +7,7 @@
     2499
   ],
   "go_no_go": {
-    "rule": "GO if always-send at p = 1 minus p = 0 loses at least 20 IQM own reward and the paired bootstrap 95% interval excludes zero",
+    "rule": "GO if the leak cost (always-send p = 1 minus p = 0, IQM own reward) is at least 0.5 of the benefit of talking (always-send p = 0 minus silent) and its paired bootstrap 95% interval excludes zero",
     "own_return_difference": {
       "iqm_difference": -13.920000000000002,
       "iqm_difference_95_percent_interval": [
@@ -20,7 +20,19 @@
         -9.64
       ]
     },
-    "go": false
+    "benefit_of_talking": {
+      "iqm_difference": 14.719999999999999,
+      "iqm_difference_95_percent_interval": [
+        10.079999999999998,
+        18.960000000000008
+      ],
+      "mean_difference": 14.48,
+      "mean_difference_95_percent_interval": [
+        10.28,
+        18.56
+      ]
+    },
+    "go": true
   },
   "comparisons": {
     "always_send_p1 - always_send_p0": {

@@ -8,6 +8,7 @@ from versus import (
     PLAYERS,
     choose_sniper,
     contested_pots,
+    go_decision,
     load_layout,
     resolve_collisions,
     run_versus_episode,
@@ -160,6 +161,16 @@ class VersusTests(unittest.TestCase):
             run_versus_episode(self.controller, 2000, silent, 1.0, horizon=60),
         )
 
+
+    def test_go_needs_half_the_benefit_and_an_interval_clear_of_zero(self):
+        def leak(iqm, low, high):
+            return {"iqm_difference": iqm, "iqm_difference_95_percent_interval": [low, high]}
+
+        benefit = {"iqm_difference": 14.72}
+        self.assertTrue(go_decision(leak(-13.92, -18.0, -9.6), benefit))
+        self.assertTrue(go_decision(leak(-7.36, -10.0, -4.0), benefit))
+        self.assertFalse(go_decision(leak(-7.0, -10.0, -4.0), benefit))
+        self.assertFalse(go_decision(leak(-13.92, -18.0, 0.5), benefit))
 
 if __name__ == "__main__":
     unittest.main()

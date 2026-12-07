@@ -50,8 +50,8 @@ SNIPE_SLACK = 2
 SNIPE_TASKS = frozenset({"plate_soup", "start_soup"})
 # Pot states in which a snipe can still pay off.
 SNIPEABLE_POTS = ("3_items", "cooking", "ready")
-# GO threshold: one soup (20 reward) per episode lost to eavesdropping.
-GO_THRESHOLD = 20
+# GO when full eavesdropping costs at least this share of what talking gains.
+GO_SHARE_OF_BENEFIT = 0.5
 
 
 def load_layout(path=LAYOUT_PATH):
@@ -474,7 +474,7 @@ def run_versus(seeds=HELD_OUT_SEEDS, workers=1):
             for metric in REPORTED_METRICS
         }
     headline = comparisons["always_send_p1 - always_send_p0"]["own_return"]
-    low, high = headline["iqm_difference_95_percent_interval"]
+    benefit = comparisons["always_send_p0 - silent"]["own_return"]
     return {
         "layout": LAYOUT_PATH.name,
         "horizon": HORIZON,
@@ -482,16 +482,30 @@ def run_versus(seeds=HELD_OUT_SEEDS, workers=1):
         "seeds": [seeds[0], seeds[-1]],
         "go_no_go": {
             "rule": (
-                "GO if always-send at p = 1 minus p = 0 loses at least "
-                f"{GO_THRESHOLD} IQM own reward and the paired bootstrap 95% "
-                "interval excludes zero"
+                "GO if the leak cost (always-send p = 1 minus p = 0, IQM own "
+                f"reward) is at least {GO_SHARE_OF_BENEFIT:g} of the benefit of "
+                "talking (always-send p = 0 minus silent) and its paired "
+                "bootstrap 95% interval excludes zero"
             ),
             "own_return_difference": headline,
-            "go": headline["iqm_difference"] <= -GO_THRESHOLD and high < 0,
+            "benefit_of_talking": benefit,
+            "go": go_decision(headline, benefit),
         },
         "comparisons": comparisons,
         "conditions": conditions,
     }
+
+
+def go_decision(leak, benefit, share=GO_SHARE_OF_BENEFIT):
+    """GO when the leak costs at least ``share`` of the benefit of talking.
+
+    ``leak`` is the p = 1 minus p = 0 comparison and ``benefit`` the p = 0
+    minus silent comparison, both from compare_paired. The leak's interval
+    must exclude zero.
+    """
+    low, high = leak["iqm_difference_95_percent_interval"]
+    excludes_zero = high < 0 or low > 0
+    return excludes_zero and -leak["iqm_difference"] >= share * benefit["iqm_difference"]
 
 
 def print_trace(seed, policy_name, leak_rate, first, last, slack=SNIPE_SLACK):

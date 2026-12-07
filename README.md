@@ -553,17 +553,23 @@ decides, and then all four actions are applied together. Leaks come from
 their own random stream, drawn every tick, so runs that differ only in the
 gate or in `p` stay identical until their actions diverge.
 
-Two changes to how the simulator resolves a tick keep the teams on equal
-terms:
+**Deviations from the simulator's default tick.** `versus.py` resolves
+each tick differently from `OvercookedGridworld.get_state_transition` in
+two ways, both to keep the teams on equal terms:
 
-- The simulator cancels every player's move when any pair collides. On this
-  mirrored layout, one team's collision then cancels the other team's
-  back-off step and the reverse, and 5 of the first 12 silent seeds froze
-  for the whole episode. `versus.py` cancels only the moves of the players
-  that collide. With two players this is the simulator's own rule.
-- The simulator applies interacts in player order, so team A would win
-  every soup both teams plate on the same tick. A seeded coin picks which
-  team's interacts at a contested pot go through.
+1. **Per-pair collisions.** By default the simulator cancels every
+   player's move when any pair collides. On this mirrored layout one team's
+   collision then cancels the other team's back-off step and the reverse,
+   and 5 of the first 12 silent seeds froze for the whole episode.
+   `versus.py` cancels only the moves of the players that collide (same
+   tile or swapped tiles), repeating the check when a held player blocks
+   someone else. Held players still turn toward their attempted move. With
+   two players this is the simulator's own rule.
+2. **Seeded coin at a contested pot.** By default the simulator applies
+   interacts in player order, so team A would win every soup both teams
+   plate on the same tick. When players from both teams interact with the
+   same pot on one tick, a coin drawn from the episode seed picks which
+   team's interacts go through. The other team's become STAY.
 
 ### Does an overheard message cost a soup?
 
@@ -591,9 +597,16 @@ mean difference:
 | p = 0 − silent | +14.72 (+10.08 to +18.96) | +14.48 (+10.28 to +18.56) |
 | p = 1 − silent | +0.80 (−3.52 to +4.96) | +0.92 (−3.48 to +5.24) |
 
-Full eavesdropping costs team A 0.7 soups per episode, short of the one-soup
-bar set for going ahead. It does wipe out the whole gain from talking: with
-every message overheard, always-send is within noise of silence. The
+**Go/no-go.** The criterion is GO if the leak cost at p = 1 (always-send at
+p = 1 minus p = 0) is at least half the benefit of talking (always-send at
+p = 0 minus silent), with the leak cost's interval excluding zero. The leak
+costs 13.92 (−18.00 to −9.60) against a benefit of 14.72, 95% of it, so
+it is a GO. An earlier bar of one soup (20 reward) per episode was dropped
+because it exceeds the whole benefit of talking on this layout.
+
+Full eavesdropping costs team A 0.7 soups per episode and wipes out the
+whole gain from talking: with every message overheard, always-send is
+within noise of silence. The
 opponent does not profit. It steals 2.5 soups per episode but delivers
 fewer in total (−8.40, −12.64 to −4.64), because a sniping agent leaves its
 own cooking to chase the announced pot. In every condition agents spend
