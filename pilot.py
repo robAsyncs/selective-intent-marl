@@ -107,6 +107,20 @@ class Metrics:
     duplicate_commitments: int = 0
 
 
+@dataclass
+class RecipeMetrics(Metrics):
+    """Metrics for two-recipe kitchens, where a pot can mix ingredients.
+
+    Onion-only kitchens keep ``Metrics``, so their results files are unchanged.
+    """
+
+    # Soups that started cooking with a recipe no order accepts. Delivering
+    # one pays 0, and completed_orders does not count it.
+    ruined_soups: int = 0
+    # Ingredients cooked into ruined soups.
+    wasted_ingredients: int = 0
+
+
 @dataclass(frozen=True)
 class Tick:
     """One tick as seen by ``run_episode``'s ``observe_tick`` callback."""
@@ -484,6 +498,26 @@ class Controller:
             options.append((distance, intent, action))
         return options
 
+    def ruined_starts(self, state, next_state):
+        """Ingredient counts of soups that began cooking with no matching order.
+
+        A pot that was empty or idle in ``state`` and is cooking in
+        ``next_state`` started this tick. Its soup is ruined when no order
+        accepts its recipe, as with a mix of onions and tomatoes.
+        """
+        ruined = []
+        for tile in self.mdp.get_pot_locations():
+            soup = next_state.objects.get(tile)
+            before = state.objects.get(tile)
+            if (
+                soup is not None
+                and not soup.is_idle
+                and (before is None or before.is_idle)
+                and soup.recipe not in next_state.all_orders
+            ):
+                ruined.append(len(soup.ingredients))
+        return ruined
+
     def attempted_position(self, player, action):
         """Return the destination before the simulator resolves player collisions.
 
@@ -590,7 +624,7 @@ def run_episode(
     for player, order in zip(state.players, directions):
         player.update_pos_and_or(player.position, order[0])
 
-    metrics = Metrics()
+    metrics = RecipeMetrics() if controller.two_recipe else Metrics()
     trace = None
     collision = False
     for tick in range(HORIZON):
@@ -694,7 +728,19 @@ def run_episode(
                     reward=reward,
                 )
             )
-        metrics.completed_orders += sum(info["event_infos"]["soup_delivery"])
+        # Count only deliveries that pay. The simulator also logs a delivery
+        # for a soup no order accepts, which pays 0 (only possible in
+        # two-recipe kitchens).
+        metrics.completed_orders += sum(
+            delivered and paid > 0
+            for delivered, paid in zip(
+                info["event_infos"]["soup_delivery"], info["sparse_reward_by_agent"]
+            )
+        )
+        if controller.two_recipe:
+            for ingredients in controller.ruined_starts(state, next_state):
+                metrics.ruined_soups += 1
+                metrics.wasted_ingredients += ingredients
         state = next_state
     return metrics, trace
 

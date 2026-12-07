@@ -12,9 +12,13 @@ from overcooked_ai_py.mdp.overcooked_mdp import ObjectState, SoupState
 from pilot import (
     Controller,
     Intent,
+    Metrics,
+    always_send,
     competition_distances,
     load_layout,
     make_controller,
+    run_episode,
+    silent,
 )
 
 EAST, WEST = (1, 0), (-1, 0)
@@ -119,6 +123,33 @@ class RecipeHeuristicTests(unittest.TestCase):
         state = kitchen_state(controller, ("onion", "tomato"), {UPPER_POT: (1, 0)})
         intent = Intent("add_onion", UPPER_POT, "onion")
         self.assertIsNone(competition_distances(controller, state, 0, intent))
+
+
+class RecipeMetricTests(unittest.TestCase):
+    def test_counts_a_mixed_soup_when_it_starts_cooking(self):
+        controller = make_controller("two_recipe")
+        before = kitchen_state(controller, pots={UPPER_POT: (1, 1), LOWER_POT: (3, 0)})
+        after = before.deepcopy()
+        for tile in (UPPER_POT, LOWER_POT):
+            after.get_object(tile).begin_cooking()
+        # Only the mixed soup is ruined. A soup already cooking is not new.
+        self.assertEqual(controller.ruined_starts(before, after), [2])
+        self.assertEqual(controller.ruined_starts(after, after), [])
+
+    def test_episode_counts_ruined_soups_and_only_paid_orders(self):
+        controller = make_controller("two_recipe")
+        quiet, _ = run_episode(controller, 2000, silent)
+        loud, _ = run_episode(controller, 2000, always_send)
+        self.assertEqual((quiet.ruined_soups, quiet.wasted_ingredients), (1, 2))
+        self.assertEqual((loud.ruined_soups, loud.wasted_ingredients), (0, 0))
+        # Ruined soups are delivered for 0 and are not completed orders.
+        for metrics in (quiet, loud):
+            self.assertEqual(metrics.team_return, 20 * metrics.completed_orders)
+
+    def test_onion_only_kitchens_keep_the_original_metrics(self):
+        controller = make_controller("cramped_room")
+        metrics, _ = run_episode(controller, 0, silent)
+        self.assertIs(type(metrics), Metrics)
 
 
 if __name__ == "__main__":
