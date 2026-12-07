@@ -175,7 +175,15 @@ class Controller:
     # whether a route exists, not which shortest route is taken.
     ROUTE_DIRECTIONS = tuple(Direction.ALL_DIRECTIONS)
 
-    def __init__(self, mdp, *, set_down=False, fetch_limit=False, ingredients=ONION_ONLY):
+    def __init__(
+        self,
+        mdp,
+        *,
+        set_down=False,
+        fetch_limit=False,
+        ingredients=ONION_ONLY,
+        random_starts=False,
+    ):
         """Build the controller for one layout.
 
         Both options default to off, which is the controller every committed
@@ -194,12 +202,16 @@ class Controller:
         pot that is empty or holds its ingredient alone, names that
         ingredient in its intent, and starts any pot whose ingredients are
         mixed so the pot is not blocked for the rest of the episode.
+        ``random_starts``: each seed draws both players' start tiles from
+        the empty floor instead of using the layout's fixed tiles (see
+        start_state).
         """
         self.mdp = mdp
         self.set_down = set_down
         self.fetch_limit = fetch_limit
         self.ingredients = tuple(ingredients)
         self.two_recipe = len(self.ingredients) > 1
+        self.random_starts = random_starts
         self.floor = frozenset(mdp.get_valid_player_positions())
 
         # Per-instance cache: every argument is hashable, and routes depend only
@@ -518,6 +530,21 @@ class Controller:
                 ruined.append(len(soup.ingredients))
         return ruined
 
+    def start_state(self, seed):
+        """The episode's start state for ``seed``.
+
+        By default the layout's fixed start tiles. With ``random_starts``,
+        two distinct floor tiles drawn from their own seeded stream, so the
+        draw depends only on the seed and leaves run_episode's random
+        numbers unchanged. Paired conditions of a seed start identically.
+        """
+        state = self.mdp.get_standard_start_state()
+        if self.random_starts:
+            tiles = Random(f"start-tiles:{seed}").sample(sorted(self.floor), 2)
+            for player, tile in zip(state.players, tiles):
+                player.update_pos_and_or(tile, player.orientation)
+        return state
+
     def attempted_position(self, player, action):
         """Return the destination before the simulator resolves player collisions.
 
@@ -620,7 +647,7 @@ def run_episode(
     directions = tuple(
         tuple(rng.sample(list(Direction.ALL_DIRECTIONS), 4)) for _ in range(2)
     )
-    state = controller.mdp.get_standard_start_state()
+    state = controller.start_state(seed)
     for player, order in zip(state.players, directions):
         player.update_pos_and_or(player.position, order[0])
 

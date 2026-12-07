@@ -152,6 +152,35 @@ class RecipeMetricTests(unittest.TestCase):
         self.assertIs(type(metrics), Metrics)
 
 
+class RandomStartTests(unittest.TestCase):
+    def test_start_tiles_depend_only_on_the_seed(self):
+        mdp = load_layout("two_recipe")
+        fixed = Controller(mdp)
+        drawn = Controller(mdp, random_starts=True)
+        self.assertEqual(
+            [p.position for p in fixed.start_state(5).players],
+            list(mdp.start_player_positions),
+        )
+        tiles = [tuple(p.position for p in drawn.start_state(seed).players) for seed in range(40)]
+        self.assertEqual(tiles[:5], [
+            tuple(p.position for p in drawn.start_state(seed).players) for seed in range(5)
+        ])
+        for first, second in tiles:
+            self.assertNotEqual(first, second)
+            self.assertIn(first, drawn.floor)
+            self.assertIn(second, drawn.floor)
+        self.assertGreater(len(set(tiles)), 10)
+
+    def test_paired_runs_start_identically(self):
+        controller = make_controller("two_recipe", random_starts=True)
+        starts = []
+        for policy in (silent, always_send):
+            seen = []
+            run_episode(controller, 7, policy, observe_tick=seen.append)
+            starts.append([(p.position, p.orientation) for p in seen[0].state.players])
+        self.assertEqual(starts[0], starts[1])
+
+
 class GoDecisionTests(unittest.TestCase):
     def test_go_needs_one_soup_of_gain_and_an_interval_above_zero(self):
         from experiments import go_decision
