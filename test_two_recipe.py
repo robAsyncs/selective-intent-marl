@@ -152,5 +152,28 @@ class RecipeMetricTests(unittest.TestCase):
         self.assertIs(type(metrics), Metrics)
 
 
+class GoDecisionTests(unittest.TestCase):
+    def test_go_needs_one_soup_of_gain_and_an_interval_above_zero(self):
+        from experiments import go_decision
+
+        def gain(iqm, low, high):
+            return {"iqm_difference": iqm, "iqm_difference_95_percent_interval": [low, high]}
+
+        self.assertTrue(go_decision(gain(20, 19.28, 20)))
+        self.assertFalse(go_decision(gain(19.9, 5, 30)))
+        self.assertFalse(go_decision(gain(25, 0, 40)))
+
+    def test_opening_gates_split_the_episode_at_the_same_tick(self):
+        from types import SimpleNamespace
+
+        from experiments import opening_gate
+
+        before, after = SimpleNamespace(timestep=9), SimpleNamespace(timestep=10)
+        self.assertTrue(opening_gate(10)(None, before, 0, None))
+        self.assertFalse(opening_gate(10)(None, after, 0, None))
+        self.assertFalse(opening_gate(10, opening=False)(None, before, 0, None))
+        self.assertTrue(opening_gate(10, opening=False)(None, after, 0, None))
+
+
 if __name__ == "__main__":
     unittest.main()

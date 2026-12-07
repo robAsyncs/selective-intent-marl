@@ -65,6 +65,30 @@ LAYOUT_SETS = {
     "two_recipe": TWO_RECIPE_EXPERIMENT_LAYOUTS,
 }
 BOOTSTRAP_RESAMPLES = 2000
+# Go/no-go check for the two-recipe kitchen: always-send must beat silence by
+# at least one soup of IQM team reward under every script setting, with a
+# paired bootstrap 95% interval that excludes zero.
+GO_MIN_IQM_GAIN = 20
+# Script settings for the go/no-go check: the default controller and the one
+# with both freeze fixes (see controller_variants.py).
+SCRIPT_SETTINGS = {
+    "default": {},
+    "set_down_fetch_limit": {"set_down": True, "fetch_limit": True},
+}
+# Diagnostic gates for the two-recipe kitchen send every tick before or from
+# this tick, to separate the opening race for the first pot from later play.
+OPENING_TICKS = 10
+# Per-episode counts summarized in the two-recipe experiment. completed_orders
+# counts only paid deliveries, so it is the headline count there.
+TWO_RECIPE_METRICS = (
+    "team_return",
+    "completed_orders",
+    "ruined_soups",
+    "wasted_ingredients",
+    "messages_sent",
+    "blocked_moves",
+    "duplicate_commitments",
+)
 # Paired adjusted-reward comparisons reported at every message cost.
 SWEEP_COMPARISONS = (
     ("learned", "silent"),
@@ -478,9 +502,87 @@ def learned_layout(layout, costs):
     }
 
 
+def opening_gate(ticks=OPENING_TICKS, *, opening=True):
+    """Always-send during the first ``ticks`` ticks only, or only after them."""
+
+    def send(controller, state, sender, intent):
+        return (state.timestep < ticks) == opening
+
+    return send
+
+
+def go_decision(comparison, threshold=GO_MIN_IQM_GAIN):
+    """GO when the paired IQM gain reaches ``threshold`` and its interval excludes zero."""
+    low, _ = comparison["iqm_difference_95_percent_interval"]
+    return comparison["iqm_difference"] >= threshold and low > 0
+
+
+def run_two_recipe(layouts=TWO_RECIPE_EXPERIMENT_LAYOUTS):
+    """Go/no-go check: always-send against silence in the two-recipe kitchen.
+
+    Runs silent, always-send and the heuristic on the held-out seeds under
+    each script setting, summarizes every two-recipe metric, and compares
+    always-send and the heuristic with silence, paired by seed. Two
+    diagnostic gates send every tick only before or only from tick
+    OPENING_TICKS. The learned gates are not run. Gate E (approximate Q)
+    results are still pending.
+    """
+    results = {
+        "horizon": HORIZON,
+        "evaluation_seeds": list(HELD_OUT_SEEDS),
+        "bootstrap_resamples": BOOTSTRAP_RESAMPLES,
+        "go_min_iqm_gain": GO_MIN_IQM_GAIN,
+        "opening_ticks": OPENING_TICKS,
+        "layouts": {},
+    }
+    for layout in layouts:
+        settings = {}
+        for name, options in SCRIPT_SETTINGS.items():
+            controller = make_controller(layout, **options)
+            conditions = {
+                "silent": evaluate(controller, HELD_OUT_SEEDS, lambda *_: silent),
+                "always_send": evaluate(controller, HELD_OUT_SEEDS, lambda *_: always_send),
+                "conflict_rule": evaluate(
+                    controller, HELD_OUT_SEEDS, lambda *_: conflict_rule
+                ),
+                "opening_only": evaluate(
+                    controller, HELD_OUT_SEEDS, lambda *_: opening_gate()
+                ),
+                "after_opening": evaluate(
+                    controller, HELD_OUT_SEEDS, lambda *_: opening_gate(opening=False)
+                ),
+            }
+            comparisons = {
+                f"{policy}_vs_silent": {
+                    metric: compare_metric(conditions[policy], conditions["silent"], metric)
+                    for metric in TWO_RECIPE_METRICS
+                }
+                for policy in conditions
+                if policy != "silent"
+            }
+            settings[name] = {
+                "controller_options": options,
+                "summaries": {
+                    metric: {
+                        label: summarize(metric_by_seed(condition, metric))
+                        for label, condition in conditions.items()
+                    }
+                    for metric in TWO_RECIPE_METRICS
+                },
+                "comparisons": comparisons,
+                "go": go_decision(comparisons["always_send_vs_silent"]["team_return"]),
+                "conditions": conditions,
+            }
+        results["layouts"][layout] = {
+            "go": all(setting["go"] for setting in settings.values()),
+            "script_settings": settings,
+        }
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment", choices=("heuristic", "learned"))
+    parser.add_argument("experiment", choices=("heuristic", "learned", "two-recipe"))
     parser.add_argument(
         "--layout-set", choices=tuple(LAYOUT_SETS), default="standard",
         help="Layouts to run. The default reproduces the committed results.",
@@ -500,7 +602,10 @@ def main():
     ):
         parser.error("--costs requires the learned experiment and finite nonnegative values")
     layouts = LAYOUT_SETS[args.layout_set]
-    if args.experiment == "heuristic":
+    if args.experiment == "two-recipe":
+        # Always the two-recipe kitchen, whatever --layout-set says.
+        results = run_two_recipe()
+    elif args.experiment == "heuristic":
         results = run_heuristic(layouts)
     else:
         results = run_learned(

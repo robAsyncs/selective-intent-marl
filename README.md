@@ -533,6 +533,92 @@ Whether sending helps, hurts or barely matters therefore depends on the
 controller. These comparisons use the 500 held-out seeds. The committed
 default keeps the original controller.
 
+## Two-recipe kitchen (go/no-go)
+
+On the bundled layouts, what an agent holds gives away most of its plan: an
+agent carrying an onion is heading for a pot. We built a kitchen where the
+held item does not say which pot the agent wants
+([`layouts/two_recipe.layout`](layouts/two_recipe.layout)):
+
+```
+XXXXXXX
+O     T
+X1 P 2X
+D  P  S
+XXXXXXX
+```
+
+Onions are on the left, tomatoes on the right, and two pots sit in the
+middle. Each pot can be reached from both sides. The only orders are three
+onions or three tomatoes, each worth 20. An onion carrier and a tomato
+carrier can both head for the same empty pot. If both add on the same tick,
+the pot holds a mixed soup that no order accepts, and delivering it pays 0.
+
+In this kitchen (`make_controller("two_recipe")`), the controller also
+fetches and adds tomatoes. An agent adds only to a pot that is empty or
+holds its own ingredient, and starts a mixed pot at once so the pot is not
+blocked for the rest of the episode. Each pot-filling intent names its
+ingredient, so two agents adding different ingredients to the same pot
+count as a conflict. The heuristic sends when the teammate could reach the
+same empty pot with a different ingredient. Other layouts keep the
+onion-only controller, so every result above is unchanged.
+
+Two counts are added for this kitchen. Ruined soups are mixed soups that
+start cooking. Wasted ingredients are the ingredients in them. Completed
+orders count only deliveries that pay, because the simulator also logs the
+0-value delivery of a ruined soup.
+
+**Go/no-go check.** We call it GO if always-send beats silence by at least
+one soup (+20 IQM team reward) under both the default script and the script
+with `set_down` and `fetch_limit`, with a paired bootstrap 95% interval above
+zero. Both conditions ran on the 500 held-out seeds (2000–2499).
+
+| Script | Condition | Team reward IQM (95% interval) | Mean | Orders | Ruined soups | Wasted ingredients | Messages |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default | Silent | 200.40 (197.52 to 203.36) | 200.60 | 10.02 | 1.00 | 2.00 | 0.00 |
+| Default | Always send | 226.88 (224.32 to 229.44) | 226.92 | 11.34 | 0.00 | 0.00 | 400.00 |
+| Default | Heuristic | 226.88 (224.32 to 229.44) | 226.92 | 11.34 | 0.00 | 0.00 | 42.50 |
+| Both options | Silent | 260.00 (260.00 to 260.72) | 261.64 | 13.00 | 1.00 | 2.00 | 0.00 |
+| Both options | Always send | 280.00 (280.00 to 280.00) | 282.08 | 14.00 | 0.00 | 0.00 | 400.00 |
+| Both options | Heuristic | 280.00 (280.00 to 280.00) | 282.08 | 14.00 | 0.00 | 0.00 | 63.44 |
+
+Orders, ruined soups, wasted ingredients and messages are IQMs per episode.
+Always-send minus silent, paired by seed:
+
+| Script | IQM reward gain (95% interval) | Mean reward gain (95% interval) | Orders | Blocked moves | Duplicate commitments | GO |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Default | +26.48 (+22.64 to +30.08) | +26.32 (+23.52 to +29.12) | +1.32 | −15.39 | −28.37 | yes |
+| Both options | +20.00 (+19.28 to +20.00) | +20.44 (+18.96 to +21.76) | +1.00 | −15.46 | −28.63 | yes |
+
+Both settings pass, so the check says GO. With both options the gain is
+exactly the threshold of one soup. The heuristic matched always-send on
+every seed again.
+
+**Most of the gain comes from one event at the start.** Silence ruins
+exactly one soup on every seed, and always-send ruins none. On all 500
+seeds the ruined soup starts cooking on tick 6. In the traces we checked,
+both agents hold their nearer ingredient by tick 3, both pick the upper
+pot, and both add on tick 5, leaving one onion and one tomato. After
+that the two pots are filled at different times, and on these seeds no
+later race ends in a mixed pot. Two diagnostic gates make this concrete.
+One sends every tick only during the first 10 ticks, and the other only
+after them:
+
+| Script | First 10 ticks only − silent | After tick 10 only − silent |
+| --- | ---: | ---: |
+| Default | +28.80 (+25.44 to +32.16) | +4.24 (+0.32 to +7.92) |
+| Both options | +20.00 (+19.28 to +20.00) | +2.96 (+1.28 to +4.56) |
+
+Ten messages at the opening recover the whole gain. The other 390 add
+less than a quarter of a soup. They also cut
+duplicate commitments by about 23 per episode, but those later races never
+mix a pot. A gate that only looks at the opening would do as well as
+always-send here, so this layout tests timing less than it seems to. Gate E
+(approximate Q) has not been run on this kitchen, and neither has the
+learned gate.
+See [two-recipe-results.json](two-recipe-results.json) for per-seed metrics
+and every paired comparison (`experiments.py two-recipe`).
+
 ## Statistics
 
 Each condition is summarized by its interquartile mean (IQM) over evaluation
@@ -574,9 +660,11 @@ collects them again. Starting settings can be put in the URL, for example
 | --- | --- |
 | [`pilot.py`](pilot.py) | Scripted controller (including counter handoffs), the silent, always-send and heuristic gates, and the episode loop. Runs the silent vs always-send pilot. |
 | [`learned.py`](learned.py) | Paired replay and the finite-horizon Q fit for the learned gate. |
-| [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, and the learned gate's checks. |
+| [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, the learned gate's checks, and the two-recipe go/no-go check. |
 | [`diagnostics.py`](diagnostics.py) | Counts agent decisions frozen holding a dish or an onion, and deliveries by agent, for silent and the heuristic. |
 | [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
+| [`layouts/two_recipe.layout`](layouts/two_recipe.layout) | The two-recipe kitchen, loaded with `pilot.load_layout`. |
+| [`test_two_recipe.py`](test_two_recipe.py) | Tests for the two-recipe layout, recipe conflicts, the heuristic's mixing rule, ruined-soup counts and the go/no-go rule. |
 | [`plots.py`](plots.py) | Draws the cost-sweep figure from `learned-results.json`. |
 | [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching and the statistics. |
 | [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
@@ -602,11 +690,14 @@ cmp learned-results.json /tmp/overcooked-learned.json
 cmp diagnostics-results.json /tmp/overcooked-diagnostics.json
 .venv/bin/python controller_variants.py --output /tmp/overcooked-variants.json
 cmp controller-variants-results.json /tmp/overcooked-variants.json
+.venv/bin/python experiments.py two-recipe --output /tmp/overcooked-two-recipe.json
+cmp two-recipe-results.json /tmp/overcooked-two-recipe.json
 ```
 
 The learned sweep takes about 77 minutes with `--workers 2`, one layout per
 process. The worker count does not change the results. The variants
-comparison takes about 25 minutes and the rest a few minutes each.
+comparison takes about 25 minutes, the two-recipe check about 3.5
+minutes, and the rest a few minutes each.
 
 [`pilot-results.json`](pilot-results.json) contains both conditions' metrics
 for each seed and one controlled trace per map.
