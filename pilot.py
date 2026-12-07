@@ -520,11 +520,15 @@ def competition_distances(
 
     Returns (sender steps, teammate steps) when a message could change the
     receiver's choice, or None otherwise. A message only redirects the
-    receiver when the receiver would pick the same exclusive target and the
-    sender can get there at least as fast while routing around the receiver.
+    receiver when the receiver would pick a conflicting intent (see
+    Intent.conflicts_with) and the sender can get there at least as fast
+    while routing around the receiver. In two-recipe kitchens that includes
+    a teammate who could carry a different ingredient to the same empty pot.
     This mirrors the give-way test in Controller.decide.
     """
-    if intent is None or intent.task not in EXCLUSIVE_TASKS:
+    # A non-exclusive task can still conflict when it adds an ingredient to a
+    # pot the teammate could fill with a different one.
+    if intent is None or (intent.task not in EXCLUSIVE_TASKS and intent.recipe is None):
         return None
 
     player, teammate = state.players[sender], state.players[1 - sender]

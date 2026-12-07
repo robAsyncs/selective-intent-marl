@@ -12,6 +12,7 @@ from overcooked_ai_py.mdp.overcooked_mdp import ObjectState, SoupState
 from pilot import (
     Controller,
     Intent,
+    competition_distances,
     load_layout,
     make_controller,
 )
@@ -98,6 +99,26 @@ class RecipeConflictTests(unittest.TestCase):
         tasks = {intent.task for intent in controller.candidates(state, state.players[0])}
         self.assertIn("fetch_onion", tasks)
         self.assertNotIn("fetch_tomato", tasks)
+
+
+class RecipeHeuristicTests(unittest.TestCase):
+    def test_sends_when_teammate_could_add_a_different_ingredient(self):
+        controller = make_controller("two_recipe")
+        state = kitchen_state(controller, ("onion", "tomato"))
+        intent = Intent("add_onion", UPPER_POT, "onion")
+        self.assertEqual(competition_distances(controller, state, 0, intent), (1, 1))
+
+    def test_silent_when_teammate_carries_the_same_ingredient(self):
+        controller = make_controller("two_recipe")
+        state = kitchen_state(controller, ("onion", "onion"))
+        intent = Intent("add_onion", UPPER_POT, "onion")
+        self.assertIsNone(competition_distances(controller, state, 0, intent))
+
+    def test_silent_when_the_pot_already_holds_the_senders_ingredient(self):
+        controller = make_controller("two_recipe")
+        state = kitchen_state(controller, ("onion", "tomato"), {UPPER_POT: (1, 0)})
+        intent = Intent("add_onion", UPPER_POT, "onion")
+        self.assertIsNone(competition_distances(controller, state, 0, intent))
 
 
 if __name__ == "__main__":
