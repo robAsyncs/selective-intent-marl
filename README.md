@@ -568,10 +568,13 @@ start cooking. Wasted ingredients are the ingredients in them. Completed
 orders count only deliveries that pay, because the simulator also logs the
 0-value delivery of a ruined soup.
 
-**Go/no-go check.** We call it GO if always-send beats silence by at least
-one soup (+20 IQM team reward) under both the default script and the script
-with `set_down` and `fetch_limit`, with a paired bootstrap 95% interval above
-zero. Both conditions ran on the 500 held-out seeds (2000–2499).
+**Go/no-go check.** Two conditions must hold under both the default script
+and the script with `set_down` and `fetch_limit`. (a) Always-send beats
+silence by at least one soup (+20 IQM team reward), with a paired bootstrap
+95% interval that excludes zero. (b) A gate that sends every tick only
+after tick 10 keeps at least half of that gain, with an interval that
+excludes zero, so the gain does not come from the opening alone (see
+below). All conditions ran on the 500 held-out seeds (2000–2499).
 
 | Script | Condition | Team reward IQM (95% interval) | Mean | Orders | Ruined soups | Wasted ingredients | Messages |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -587,12 +590,12 @@ Always-send minus silent, paired by seed:
 
 | Script | IQM reward gain (95% interval) | Mean reward gain (95% interval) | Orders | Blocked moves | Duplicate commitments | GO |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Default | +26.48 (+22.64 to +30.08) | +26.32 (+23.52 to +29.12) | +1.32 | −15.39 | −28.37 | yes |
-| Both options | +20.00 (+19.28 to +20.00) | +20.44 (+18.96 to +21.76) | +1.00 | −15.46 | −28.63 | yes |
+| Default | +26.48 (+22.64 to +30.08) | +26.32 (+23.52 to +29.12) | +1.32 | −15.39 | −28.37 | no |
+| Both options | +20.00 (+19.28 to +20.00) | +20.44 (+18.96 to +21.76) | +1.00 | −15.46 | −28.63 | no |
 
-Both settings pass, so the check says GO. With both options the gain is
-exactly the threshold of one soup. The heuristic matched always-send on
-every seed again.
+Both settings pass (a), with both options exactly at the threshold of one
+soup, but both fail (b), so the check says NO-GO. The heuristic matched
+always-send on every seed again.
 
 **Most of the gain comes from one event at the start.** Silence ruins
 exactly one soup on every seed, and always-send ruins none. On all 500

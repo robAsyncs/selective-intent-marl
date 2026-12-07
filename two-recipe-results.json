@@ -504,10 +504,11 @@
   ],
   "bootstrap_resamples": 2000,
   "go_min_iqm_gain": 20,
+  "go_min_late_share": 0.5,
   "opening_ticks": 10,
   "layouts": {
     "two_recipe": {
-      "go": true,
+      "go": false,
       "script_settings": {
         "default": {
           "controller_options": {},
@@ -1153,7 +1154,7 @@
               }
             }
           },
-          "go": true,
+          "go": false,
           "conditions": {
             "silent": {
               "means": {
@@ -26914,7 +26915,7 @@
               }
             }
           },
-          "go": true,
+          "go": false,
           "conditions": {
             "silent": {
               "means": {

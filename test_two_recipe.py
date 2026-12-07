@@ -182,15 +182,21 @@ class RandomStartTests(unittest.TestCase):
 
 
 class GoDecisionTests(unittest.TestCase):
-    def test_go_needs_one_soup_of_gain_and_an_interval_above_zero(self):
+    def test_go_needs_a_soup_of_gain_and_half_of_it_after_the_opening(self):
         from experiments import go_decision
 
         def gain(iqm, low, high):
             return {"iqm_difference": iqm, "iqm_difference_95_percent_interval": [low, high]}
 
-        self.assertTrue(go_decision(gain(20, 19.28, 20)))
-        self.assertFalse(go_decision(gain(19.9, 5, 30)))
-        self.assertFalse(go_decision(gain(25, 0, 40)))
+        late = gain(12, 4, 20)
+        self.assertTrue(go_decision(gain(20, 19.28, 20), late))
+        # (a) fails: under one soup, or an interval touching zero.
+        self.assertFalse(go_decision(gain(19.9, 5, 30), late))
+        self.assertFalse(go_decision(gain(25, 0, 40), late))
+        # (b) fails: under half the gain, or an interval touching zero.
+        self.assertFalse(go_decision(gain(26.48, 22.64, 30.08), gain(4.24, 0.32, 7.92)))
+        self.assertFalse(go_decision(gain(20, 15, 25), gain(10, 0, 20)))
+        self.assertTrue(go_decision(gain(20, 15, 25), gain(10, 1, 20)))
 
     def test_opening_gates_split_the_episode_at_the_same_tick(self):
         from types import SimpleNamespace

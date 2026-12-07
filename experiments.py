@@ -65,10 +65,14 @@ LAYOUT_SETS = {
     "two_recipe": TWO_RECIPE_EXPERIMENT_LAYOUTS,
 }
 BOOTSTRAP_RESAMPLES = 2000
-# Go/no-go check for the two-recipe kitchen: always-send must beat silence by
-# at least one soup of IQM team reward under every script setting, with a
-# paired bootstrap 95% interval that excludes zero.
+# Go/no-go check for the two-recipe kitchen, under every script setting:
+# (a) always-send beats silence by at least one soup of IQM team reward, with
+# a paired bootstrap 95% interval that excludes zero, and (b) sending only
+# after the opening (see opening_gate) keeps at least half of that gain, with
+# an interval that excludes zero, so the gain does not come from the opening
+# alone.
 GO_MIN_IQM_GAIN = 20
+GO_MIN_LATE_SHARE = 0.5
 # Script settings for the go/no-go check: the default controller and the one
 # with both freeze fixes (see controller_variants.py).
 SCRIPT_SETTINGS = {
@@ -511,10 +515,27 @@ def opening_gate(ticks=OPENING_TICKS, *, opening=True):
     return send
 
 
-def go_decision(comparison, threshold=GO_MIN_IQM_GAIN):
-    """GO when the paired IQM gain reaches ``threshold`` and its interval excludes zero."""
-    low, _ = comparison["iqm_difference_95_percent_interval"]
-    return comparison["iqm_difference"] >= threshold and low > 0
+def excludes_zero(comparison):
+    """True when a paired comparison's IQM interval lies entirely on one side of zero."""
+    low, high = comparison["iqm_difference_95_percent_interval"]
+    return low > 0 or high < 0
+
+
+def go_decision(always, late, threshold=GO_MIN_IQM_GAIN, late_share=GO_MIN_LATE_SHARE):
+    """Apply the two-recipe GO criteria to paired team-reward comparisons.
+
+    ``always`` is always-send minus silent and ``late`` is the after-opening
+    gate minus silent. GO needs (a) an always-send gain of at least
+    ``threshold`` whose interval excludes zero, and (b) a late gain of at
+    least ``late_share`` of the always-send gain whose interval excludes zero.
+    """
+    gain = always["iqm_difference"]
+    return (
+        gain >= threshold
+        and excludes_zero(always)
+        and late["iqm_difference"] >= late_share * gain
+        and excludes_zero(late)
+    )
 
 
 def run_two_recipe(layouts=TWO_RECIPE_EXPERIMENT_LAYOUTS):
@@ -532,6 +553,7 @@ def run_two_recipe(layouts=TWO_RECIPE_EXPERIMENT_LAYOUTS):
         "evaluation_seeds": list(HELD_OUT_SEEDS),
         "bootstrap_resamples": BOOTSTRAP_RESAMPLES,
         "go_min_iqm_gain": GO_MIN_IQM_GAIN,
+        "go_min_late_share": GO_MIN_LATE_SHARE,
         "opening_ticks": OPENING_TICKS,
         "layouts": {},
     }
@@ -570,7 +592,10 @@ def run_two_recipe(layouts=TWO_RECIPE_EXPERIMENT_LAYOUTS):
                     for metric in TWO_RECIPE_METRICS
                 },
                 "comparisons": comparisons,
-                "go": go_decision(comparisons["always_send_vs_silent"]["team_return"]),
+                "go": go_decision(
+                    comparisons["always_send_vs_silent"]["team_return"],
+                    comparisons["after_opening_vs_silent"]["team_return"],
+                ),
                 "conditions": conditions,
             }
         results["layouts"][layout] = {
