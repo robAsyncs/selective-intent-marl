@@ -11,8 +11,6 @@ from pathlib import Path
 from random import Random
 from statistics import mean
 
-from overcooked_ai_py.mdp.overcooked_mdp import OvercookedGridworld
-
 from learned import (
     DEFAULT_COSTS,
     EXPLORATION_RATES,
@@ -27,9 +25,10 @@ from pilot import (
     HORIZON,
     LAYOUTS,
     SCENARIOS,
-    Controller,
+    TWO_RECIPE_LAYOUTS,
     always_send,
     conflict_rule,
+    make_controller,
     run_episode,
     silent,
 )
@@ -54,6 +53,17 @@ EXPERIMENT_LAYOUTS = LAYOUTS + (
     "asymmetric_advantages",
     "cramped_corridor",
 )
+# Custom kitchen (layouts/two_recipe.layout) with onion and tomato orders,
+# where an agent's held item does not reveal which pot it will fill. Kept
+# out of EXPERIMENT_LAYOUTS so the committed results for those layouts stay
+# unchanged.
+TWO_RECIPE_EXPERIMENT_LAYOUTS = TWO_RECIPE_LAYOUTS
+# Layout sets selectable with --layout-set. "standard" reproduces the
+# committed heuristic and learned results.
+LAYOUT_SETS = {
+    "standard": EXPERIMENT_LAYOUTS,
+    "two_recipe": TWO_RECIPE_EXPERIMENT_LAYOUTS,
+}
 BOOTSTRAP_RESAMPLES = 2000
 # Paired adjusted-reward comparisons reported at every message cost.
 SWEEP_COMPARISONS = (
@@ -275,7 +285,7 @@ def match_message_budget(messages_at_rate, target):
     return min(candidates, key=lambda candidate: abs(candidate[1] - target))
 
 
-def run_heuristic():
+def run_heuristic(layouts=EXPERIMENT_LAYOUTS):
     """Compare the heuristic gate with its matched random gate on the pilot seeds."""
     results = {
         "horizon": HORIZON,
@@ -284,8 +294,8 @@ def run_heuristic():
         "random_repeats_per_seed": RANDOM_REPEATS,
         "layouts": {},
     }
-    for layout in EXPERIMENT_LAYOUTS:
-        controller = Controller(OvercookedGridworld.from_layout_name(layout))
+    for layout in layouts:
+        controller = make_controller(layout)
         rate, conditions = evaluate_baselines(controller, range(SCENARIOS))
         rule = conditions["conflict_rule"]
         full = conditions["always_send"]
@@ -347,7 +357,7 @@ def learned_checks(sweep):
     return checks
 
 
-def run_learned(costs=DEFAULT_COSTS, workers=1):
+def run_learned(costs=DEFAULT_COSTS, workers=1, layouts=EXPERIMENT_LAYOUTS):
     """Fit the learned gate at each cost and score every condition on held-out seeds.
 
     For each layout: collect paired training transitions once, evaluate the
@@ -368,13 +378,13 @@ def run_learned(costs=DEFAULT_COSTS, workers=1):
         "random_matched_to_learned_eligibility": "same_as_learned",
         "layouts": {},
     }
-    jobs = [(layout, tuple(costs)) for layout in EXPERIMENT_LAYOUTS]
+    jobs = [(layout, tuple(costs)) for layout in layouts]
     if workers > 1:
         with Pool(workers) as pool:
-            layouts = pool.starmap(learned_layout, jobs)
+            results_by_layout = pool.starmap(learned_layout, jobs)
     else:
-        layouts = [learned_layout(*job) for job in jobs]
-    for layout, result in zip(EXPERIMENT_LAYOUTS, layouts):
+        results_by_layout = [learned_layout(*job) for job in jobs]
+    for layout, result in zip(layouts, results_by_layout):
         results["layouts"][layout] = result
         for name, check in result["checks"].items():
             failed = check if isinstance(check, list) else [check]
@@ -385,7 +395,7 @@ def run_learned(costs=DEFAULT_COSTS, workers=1):
 
 def learned_layout(layout, costs):
     """Run the learned experiment on one layout. See run_learned."""
-    controller = Controller(OvercookedGridworld.from_layout_name(layout))
+    controller = make_controller(layout)
     probes = collect_send_probes(controller)
     baseline_rate, baselines = evaluate_baselines(controller, HELD_OUT_SEEDS)
 
@@ -471,6 +481,10 @@ def learned_layout(layout, costs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment", choices=("heuristic", "learned"))
+    parser.add_argument(
+        "--layout-set", choices=tuple(LAYOUT_SETS), default="standard",
+        help="Layouts to run. The default reproduces the committed results.",
+    )
     parser.add_argument("--output", type=Path, help="Write JSON to this file.")
     parser.add_argument(
         "--costs", type=float, nargs="+", help="Message costs for the learned sweep."
@@ -485,13 +499,15 @@ def main():
         or any(not isfinite(cost) or cost < 0 for cost in args.costs)
     ):
         parser.error("--costs requires the learned experiment and finite nonnegative values")
-    results = (
-        run_heuristic()
-        if args.experiment == "heuristic"
-        else run_learned(
-            DEFAULT_COSTS if args.costs is None else args.costs, workers=args.workers
+    layouts = LAYOUT_SETS[args.layout_set]
+    if args.experiment == "heuristic":
+        results = run_heuristic(layouts)
+    else:
+        results = run_learned(
+            DEFAULT_COSTS if args.costs is None else args.costs,
+            workers=args.workers,
+            layouts=layouts,
         )
-    )
     output = json.dumps(results, indent=2) + "\n"
     if args.output:
         args.output.write_text(output, encoding="utf-8")

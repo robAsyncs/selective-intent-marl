@@ -1,6 +1,7 @@
 """Compare silent and always-send scripted agents in two Overcooked layouts."""
 
 import argparse
+import ast
 import json
 from collections import deque
 from collections.abc import Callable
@@ -14,6 +15,12 @@ from overcooked_ai_py.mdp.actions import Action, Direction
 from overcooked_ai_py.mdp.overcooked_mdp import OvercookedGridworld, OvercookedState
 
 LAYOUTS = ("cramped_room", "coordination_ring")
+# Custom kitchens stored in layouts/ and built with OvercookedGridworld.from_grid.
+LAYOUT_DIR = Path(__file__).resolve().parent / "layouts"
+# Kitchens whose controller cooks tomato soups as well as onion soups. Every
+# other layout keeps the onion-only controller, including Cramped Corridor,
+# whose tomato dispensers the committed results ignore.
+TWO_RECIPE_LAYOUTS = ("two_recipe",)
 # Ticks per episode. Both agents act once per tick.
 HORIZON = 400
 # Paired seeds for the silent vs always-send pilot.
@@ -85,6 +92,33 @@ class Tick:
     blocked: tuple[tuple[int, int] | None, tuple[int, int] | None]
     duplicate: bool
     reward: int
+
+
+def load_layout(name):
+    """Build a kitchen by name: a custom grid in layouts/ or a bundled layout.
+
+    Custom layouts use the bundled .layout format and are built with
+    OvercookedGridworld.from_grid.
+    """
+    path = LAYOUT_DIR / f"{name}.layout"
+    if not path.exists():
+        return OvercookedGridworld.from_layout_name(name)
+    params = ast.literal_eval(path.read_text(encoding="utf-8"))
+    grid = [row.strip() for row in params.pop("grid").split("\n")]
+    params["layout_name"] = name
+    return OvercookedGridworld.from_grid(grid, params)
+
+
+def make_controller(layout, **options):
+    """Controller for a layout by name.
+
+    Two-recipe kitchens load here, but the controller cooks only onions until
+    it learns the tomato tasks.
+
+    Building a kitchen rewrites the simulator's class-level recipe values and
+    cook times, so run a kitchen's episodes before building the next one.
+    """
+    return Controller(load_layout(layout), **options)
 
 
 class Controller:
