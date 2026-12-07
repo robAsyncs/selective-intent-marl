@@ -21,6 +21,10 @@ LAYOUT_DIR = Path(__file__).resolve().parent / "layouts"
 # other layout keeps the onion-only controller, including Cramped Corridor,
 # whose tomato dispensers the committed results ignore.
 TWO_RECIPE_LAYOUTS = ("two_recipe",)
+# Ingredients the controller fetches and cooks, by default and in two-recipe
+# kitchens. Every order is three of one ingredient.
+ONION_ONLY = ("onion",)
+TWO_RECIPES = ("onion", "tomato")
 # Ticks per episode. Both agents act once per tick.
 HORIZON = 400
 # Paired seeds for the silent vs always-send pilot.
@@ -30,6 +34,7 @@ SCENARIOS = 24
 # both agents can add onions to a pot with room for more than one.
 EXCLUSIVE_TASKS = {
     "fetch_onion",
+    "fetch_tomato",
     "fetch_dish",
     "start_soup",
     "plate_soup",
@@ -38,13 +43,20 @@ EXCLUSIVE_TASKS = {
     # counter tile holds one object, so only one agent can drop onto or pick
     # up from it.
     "drop_onion",
+    "drop_tomato",
     "drop_dish",
     "pickup_onion",
+    "pickup_tomato",
     "pickup_dish",
     # Setting a spare item down on a counter (Controller set_down option).
     "set_down_onion",
+    "set_down_tomato",
     "set_down_dish",
 }
+# Items an agent can carry to a pot or set down. Tomatoes only appear in
+# two-recipe kitchens.
+INGREDIENTS = ("onion", "tomato")
+CARRIED_ITEMS = ("onion", "tomato", "dish")
 
 
 @dataclass(frozen=True)
@@ -53,15 +65,34 @@ class Intent:
 
     task: str
     target: tuple[int, int] | None
+    # The ingredient an agent is adding to a pot, in two-recipe kitchens.
+    # None for every other task and in onion-only kitchens.
+    recipe: str | None = None
 
     def conflicts_with(self, other: "Intent | None") -> bool:
-        """True when both intents claim the same tile with exclusive tasks."""
+        """True when both intents claim the same tile and cannot both succeed.
+
+        Two exclusive tasks on the same tile conflict. So do two agents adding
+        different ingredients to the same pot, which would mix a soup no order
+        accepts. Two agents adding the same ingredient do not conflict.
+        """
+        if other is None or self.target != other.target:
+            return False
+        if self.task in EXCLUSIVE_TASKS and other.task in EXCLUSIVE_TASKS:
+            return True
         return (
-            other is not None
-            and self.target == other.target
-            and self.task in EXCLUSIVE_TASKS
-            and other.task in EXCLUSIVE_TASKS
+            self.recipe is not None
+            and other.recipe is not None
+            and self.recipe != other.recipe
         )
+
+    def to_dict(self):
+        """JSON form for traces. Omits the recipe when it is None, so
+        onion-only traces keep their committed format."""
+        record = asdict(self)
+        if record["recipe"] is None:
+            del record["recipe"]
+        return record
 
 
 @dataclass
@@ -110,15 +141,13 @@ def load_layout(name):
 
 
 def make_controller(layout, **options):
-    """Controller for a layout by name.
-
-    Two-recipe kitchens load here, but the controller cooks only onions until
-    it learns the tomato tasks.
+    """Controller for a layout by name, cooking tomatoes too in two-recipe kitchens.
 
     Building a kitchen rewrites the simulator's class-level recipe values and
     cook times, so run a kitchen's episodes before building the next one.
     """
-    return Controller(load_layout(layout), **options)
+    ingredients = TWO_RECIPES if layout in TWO_RECIPE_LAYOUTS else ONION_ONLY
+    return Controller(load_layout(layout), ingredients=ingredients, **options)
 
 
 class Controller:
@@ -132,7 +161,7 @@ class Controller:
     # whether a route exists, not which shortest route is taken.
     ROUTE_DIRECTIONS = tuple(Direction.ALL_DIRECTIONS)
 
-    def __init__(self, mdp, *, set_down=False, fetch_limit=False):
+    def __init__(self, mdp, *, set_down=False, fetch_limit=False, ingredients=ONION_ONLY):
         """Build the controller for one layout.
 
         Both options default to off, which is the controller every committed
@@ -146,10 +175,17 @@ class Controller:
         items already held or on counters fall short of what the pots need.
         This reads the teammate's held item, so it overlaps with what a
         message tells the receiver.
+        ``ingredients``: what the controller fetches and cooks. With
+        ``TWO_RECIPES`` an agent fetches onions or tomatoes, adds only to a
+        pot that is empty or holds its ingredient alone, names that
+        ingredient in its intent, and starts any pot whose ingredients are
+        mixed so the pot is not blocked for the rest of the episode.
         """
         self.mdp = mdp
         self.set_down = set_down
         self.fetch_limit = fetch_limit
+        self.ingredients = tuple(ingredients)
+        self.two_recipe = len(self.ingredients) > 1
         self.floor = frozenset(mdp.get_valid_player_positions())
 
         # Per-instance cache: every argument is hashable, and routes depend only
@@ -198,9 +234,6 @@ class Controller:
         """List tasks based on what the player is carrying and which pots are open."""
         # get_pot_states returns a defaultdict, so missing keys are empty lists.
         pots = self.mdp.get_pot_states(state)
-        # Pots that can still take an onion. A pot with three onions waits for
-        # an INTERACT ("start_soup") before it cooks.
-        open_pots = pots["empty"] + pots["1_items"] + pots["2_items"]
         if not player.has_object():
             if (pots["ready"] or pots["cooking"]) and not (
                 self.fetch_limit and self.handoff_supply_met(state, "dish")
@@ -209,27 +242,38 @@ class Controller:
                     Intent("fetch_dish", tile)
                     for tile in self.mdp.get_dish_dispenser_locations()
                 )
-            yield from (Intent("start_soup", tile) for tile in pots["3_items"])
-            if open_pots and not (
-                self.fetch_limit and self.handoff_supply_met(state, "onion")
-            ):
-                yield from (
-                    Intent("fetch_onion", tile)
-                    for tile in self.mdp.get_onion_dispenser_locations()
-                )
+            # A pot with three ingredients waits for an INTERACT
+            # ("start_soup") before it cooks. In two-recipe kitchens a mixed
+            # pot can take no more ingredients, so it is started at once.
+            yield from (
+                Intent("start_soup", tile)
+                for tile in pots["3_items"] + self.mixed_pots(state, pots)
+            )
+            for ingredient in self.ingredients:
+                if self.use_targets(state, ingredient) and not (
+                    self.fetch_limit and self.handoff_supply_met(state, ingredient)
+                ):
+                    yield from (
+                        Intent(f"fetch_{ingredient}", tile)
+                        for tile in self.dispensers(ingredient)
+                    )
             if self.set_down:
                 # Reuse items set down on a counter, but only items this
                 # agent can take to a pot itself. Otherwise an agent in a
                 # split kitchen would pick up what it just handed over.
                 for tile, item in sorted(self.counter_objects(state).items()):
-                    if item in ("onion", "dish") and self.can_use(
+                    if item in CARRIED_ITEMS and self.can_use(
                         state, player, item, self.ROUTE_DIRECTIONS
                     ):
                         yield Intent(f"pickup_{item}", tile)
-        elif player.get_object().name == "onion":
-            for tile in open_pots:
-                task = "finish_filling" if tile in pots["2_items"] else "add_onion"
-                yield Intent(task, tile)
+        elif player.get_object().name in INGREDIENTS:
+            ingredient = player.get_object().name
+            recipe = ingredient if self.two_recipe else None
+            for tile in self.use_targets(state, ingredient):
+                task = (
+                    "finish_filling" if tile in pots["2_items"] else f"add_{ingredient}"
+                )
+                yield Intent(task, tile, recipe)
         elif player.get_object().name == "dish":
             yield from (
                 Intent("plate_soup", tile) for tile in pots["ready"] + pots["cooking"]
@@ -269,7 +313,7 @@ class Controller:
                 # An agent holding an item it cannot use sets it down on the
                 # nearest empty counter instead of standing still.
                 item = player.get_object().name
-                if item in ("onion", "dish"):
+                if item in CARRIED_ITEMS:
                     on_counters = self.counter_objects(state)
                     options = self._options(
                         state, index, directions, message,
@@ -292,12 +336,51 @@ class Controller:
             tile: obj.name for tile, obj in state.objects.items() if tile not in pots
         }
 
+    def dispensers(self, ingredient):
+        """Dispenser tiles for an ingredient."""
+        if ingredient == "onion":
+            return self.mdp.get_onion_dispenser_locations()
+        return self.mdp.get_tomato_dispenser_locations()
+
     def use_targets(self, state, item):
-        """Pot tiles where an onion or a dish can be used right now."""
+        """Pot tiles where an ingredient or a dish can be used right now.
+
+        An ingredient goes in a pot that is empty or holds only that
+        ingredient and has room. The controller never fetches an ingredient
+        it does not cook, so in onion-only kitchens this is every pot with
+        room, in the order empty, one item, two items.
+        """
         pots = self.mdp.get_pot_states(state)
-        if item == "onion":
-            return pots["empty"] + pots["1_items"] + pots["2_items"]
+        if item in INGREDIENTS:
+            if item not in self.ingredients:
+                return []
+            return [
+                tile
+                for tile in pots["empty"] + pots["1_items"] + pots["2_items"]
+                if all(
+                    name == item
+                    for name in (
+                        state.get_object(tile).ingredients
+                        if state.has_object(tile)
+                        else ()
+                    )
+                )
+            ]
         return pots["ready"] + pots["cooking"]
+
+    def mixed_pots(self, state, pots):
+        """Pots with fewer than three ingredients of more than one kind.
+
+        Only two-recipe kitchens can mix a pot. Full mixed pots are already
+        in pots["3_items"].
+        """
+        if not self.two_recipe:
+            return []
+        return [
+            tile
+            for tile in pots["1_items"] + pots["2_items"]
+            if len(set(state.get_object(tile).ingredients)) > 1
+        ]
 
     def can_use(self, state, player, item, directions):
         """True when ``player`` can reach a pot that takes ``item``."""
@@ -309,12 +392,21 @@ class Controller:
 
     def handoff_supply_met(self, state, item):
         """True when counters and hands already hold every ``item`` the pots need."""
-        pots = self.mdp.get_pot_states(state)
-        if item == "onion":
-            demand = 3 * len(pots["empty"]) + 2 * len(pots["1_items"]) + len(
-                pots["2_items"]
+        if item in INGREDIENTS:
+            # Free slots in pots that take this ingredient. In onion-only
+            # kitchens: three per empty pot, two per one-item pot, one per
+            # two-item pot.
+            demand = sum(
+                3
+                - (
+                    len(state.get_object(tile).ingredients)
+                    if state.has_object(tile)
+                    else 0
+                )
+                for tile in self.use_targets(state, item)
             )
         else:
+            pots = self.mdp.get_pot_states(state)
             demand = len(pots["ready"]) + len(pots["cooking"])
         supply = sum(name == item for name in self.counter_objects(state).values())
         supply += sum(
@@ -329,7 +421,7 @@ class Controller:
         on_counters = self.counter_objects(state)
         if player.has_object():
             item = player.get_object().name
-            if item not in ("onion", "dish") or not self.can_use(
+            if item not in CARRIED_ITEMS or not self.can_use(
                 state, teammate, item, directions
             ):
                 return
@@ -341,7 +433,7 @@ class Controller:
                     yield Intent(f"drop_{item}", tile)
         else:
             for tile, item in sorted(on_counters.items()):
-                if item in ("onion", "dish") and self.can_use(
+                if item in CARRIED_ITEMS and self.can_use(
                     state, player, item, directions
                 ):
                     yield Intent(f"pickup_{item}", tile)
@@ -352,7 +444,7 @@ class Controller:
         teammate = state.players[1 - index]
         options = []
         for intent in intents:
-            if intent.task in ("fetch_onion", "fetch_dish"):
+            if intent.task in ("fetch_onion", "fetch_tomato", "fetch_dish"):
                 item = intent.task.removeprefix("fetch_")
                 # Fetching for a teammate across a counter: stop once enough
                 # items are already waiting. Never triggers when this agent
@@ -544,12 +636,12 @@ def run_episode(
                     "sender": sender,
                     "receiver": receiver,
                     "state": state.to_dict(),
-                    "message": asdict(message),
-                    "silent_receiver_intent": asdict(silent_intent)
+                    "message": message.to_dict(),
+                    "silent_receiver_intent": silent_intent.to_dict()
                     if silent_intent is not None
                     else None,
                     "silent_receiver_action": silent_action,
-                    "messaged_receiver_intent": asdict(receiver_intent)
+                    "messaged_receiver_intent": receiver_intent.to_dict()
                     if receiver_intent is not None
                     else None,
                     "messaged_receiver_action": receiver_action,

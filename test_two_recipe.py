@@ -10,7 +10,10 @@ import unittest
 from overcooked_ai_py.mdp.overcooked_mdp import ObjectState, SoupState
 
 from pilot import (
+    Controller,
+    Intent,
     load_layout,
+    make_controller,
 )
 
 EAST, WEST = (1, 0), (-1, 0)
@@ -49,6 +52,52 @@ class TwoRecipeLayoutTests(unittest.TestCase):
 
     def test_bundled_layouts_still_load_by_name(self):
         self.assertEqual(load_layout("cramped_room").layout_name, "cramped_room")
+
+
+class RecipeConflictTests(unittest.TestCase):
+    def test_different_ingredients_for_the_same_pot_conflict(self):
+        onion = Intent("add_onion", UPPER_POT, "onion")
+        self.assertTrue(onion.conflicts_with(Intent("add_tomato", UPPER_POT, "tomato")))
+        self.assertTrue(onion.conflicts_with(Intent("finish_filling", UPPER_POT, "tomato")))
+        self.assertFalse(onion.conflicts_with(Intent("add_onion", UPPER_POT, "onion")))
+        self.assertFalse(onion.conflicts_with(Intent("add_tomato", LOWER_POT, "tomato")))
+        # Onion-only kitchens carry no recipe, so add_onion never conflicts.
+        self.assertFalse(
+            Intent("add_onion", UPPER_POT).conflicts_with(Intent("add_onion", UPPER_POT))
+        )
+
+    def test_trace_form_omits_a_missing_recipe(self):
+        self.assertEqual(Intent("fetch_dish", (0, 3)).to_dict(), {"task": "fetch_dish", "target": (0, 3)})
+        self.assertEqual(
+            Intent("add_tomato", UPPER_POT, "tomato").to_dict()["recipe"], "tomato"
+        )
+
+    def test_ingredient_goes_only_to_an_empty_or_matching_pot(self):
+        controller = make_controller("two_recipe")
+        state = kitchen_state(controller, ("onion", "tomato"), {UPPER_POT: (1, 0)})
+        onion = list(controller.candidates(state, state.players[0]))
+        tomato = list(controller.candidates(state, state.players[1]))
+        self.assertEqual(
+            onion,
+            [Intent("add_onion", LOWER_POT, "onion"), Intent("add_onion", UPPER_POT, "onion")],
+        )
+        self.assertEqual(tomato, [Intent("add_tomato", LOWER_POT, "tomato")])
+
+    def test_mixed_pot_is_started_to_clear_it(self):
+        controller = make_controller("two_recipe")
+        state = kitchen_state(controller, pots={UPPER_POT: (1, 1)})
+        tasks = list(controller.candidates(state, state.players[0]))
+        self.assertIn(Intent("start_soup", UPPER_POT), tasks)
+        # Nobody fetches an ingredient for the mixed pot.
+        self.assertNotIn(UPPER_POT, controller.use_targets(state, "onion"))
+        self.assertNotIn(UPPER_POT, controller.use_targets(state, "tomato"))
+
+    def test_onion_only_controller_ignores_tomato_dispensers(self):
+        controller = Controller(load_layout("cramped_corridor"))
+        state = controller.mdp.get_standard_start_state()
+        tasks = {intent.task for intent in controller.candidates(state, state.players[0])}
+        self.assertIn("fetch_onion", tasks)
+        self.assertNotIn("fetch_tomato", tasks)
 
 
 if __name__ == "__main__":
