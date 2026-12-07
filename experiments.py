@@ -20,6 +20,7 @@ from learned import (
     TIME_BIN_WIDTH,
     TRAINING_SEEDS,
     collect_send_probes,
+    fit_linear_send_policy,
     fit_send_policy,
     send_features,
 )
@@ -61,6 +62,11 @@ SWEEP_COMPARISONS = (
     ("learned", "always_send"),
     ("learned", "conflict_rule"),
     ("learned", "random_matched_to_learned"),
+    ("learned_linear", "silent"),
+    ("learned_linear", "always_send"),
+    ("learned_linear", "conflict_rule"),
+    ("learned_linear", "random_matched_to_learned_linear"),
+    ("learned_linear", "learned"),
     ("conflict_rule", "silent"),
     ("conflict_rule", "always_send"),
     ("conflict_rule", "random_matched"),
@@ -310,8 +316,8 @@ def run_heuristic():
 MESSAGE_BUDGET_TOLERANCE = 0.05
 
 
-def learned_checks(sweep):
-    """Sanity checks on one layout's cost sweep.
+def learned_checks(sweep, gate="learned", random="random_matched_to_learned"):
+    """Sanity checks on one layout's cost sweep for the ``gate`` condition.
 
     At cost 0 sending is free, so the learned gate can do anything the
     heuristic does and should not trail it. The matched random gate is only
@@ -321,8 +327,8 @@ def learned_checks(sweep):
     checks = {}
     free = [row for row in sweep if row["message_cost"] == 0]
     if free:
-        comparison = free[0]["comparisons"]["learned_vs_conflict_rule"]
-        checks["cost_zero_learned_minus_conflict_rule"] = {
+        comparison = free[0]["comparisons"][f"{gate}_vs_conflict_rule"]
+        checks[f"cost_zero_{gate}_minus_conflict_rule"] = {
             "iqm_difference": comparison["iqm_difference"],
             "iqm_difference_95_percent_interval": comparison[
                 "iqm_difference_95_percent_interval"
@@ -331,23 +337,24 @@ def learned_checks(sweep):
         }
     budgets = []
     for row in sweep:
-        learned = row["learned"]["means"]["messages_sent"]
-        random = row["random_matched_to_learned"]["means"]["messages_sent"]
-        gap = abs(random - learned) / learned if learned else float(random != 0)
+        learned = row[gate]["means"]["messages_sent"]
+        matched = row[random]["means"]["messages_sent"]
+        gap = abs(matched - learned) / learned if learned else float(matched != 0)
         budgets.append(
             {
                 "message_cost": row["message_cost"],
                 "learned_messages": learned,
-                "random_messages": random,
+                "random_messages": matched,
                 "relative_gap": gap,
                 "passes": gap <= MESSAGE_BUDGET_TOLERANCE,
             }
         )
-    checks["held_out_message_budget"] = budgets
+    suffix = "" if gate == "learned" else f"_{gate}"
+    checks[f"held_out_message_budget{suffix}"] = budgets
     return checks
 
 
-def run_learned(costs=DEFAULT_COSTS, workers=1):
+def run_learned(costs=DEFAULT_COSTS, workers=1, layouts=EXPERIMENT_LAYOUTS):
     """Fit the learned gate at each cost and score every condition on held-out seeds.
 
     For each layout: collect paired training transitions once, evaluate the
@@ -368,13 +375,13 @@ def run_learned(costs=DEFAULT_COSTS, workers=1):
         "random_matched_to_learned_eligibility": "same_as_learned",
         "layouts": {},
     }
-    jobs = [(layout, tuple(costs)) for layout in EXPERIMENT_LAYOUTS]
+    jobs = [(layout, tuple(costs)) for layout in layouts]
     if workers > 1:
         with Pool(workers) as pool:
-            layouts = pool.starmap(learned_layout, jobs)
+            finished = pool.starmap(learned_layout, jobs)
     else:
-        layouts = [learned_layout(*job) for job in jobs]
-    for layout, result in zip(EXPERIMENT_LAYOUTS, layouts):
+        finished = [learned_layout(*job) for job in jobs]
+    for layout, result in zip(layouts, finished):
         results["layouts"][layout] = result
         for name, check in result["checks"].items():
             failed = check if isinstance(check, list) else [check]
@@ -399,25 +406,44 @@ def learned_layout(layout, costs):
             repeats=RANDOM_REPEATS,
         )["means"]["messages_sent"]
 
-    sweep = []
-    for cost in costs:
-        policy = fit_send_policy(probes, cost)
+    def gate_and_matched_random(policy):
+        """Score a fitted gate and a random gate matched to its message budget."""
         # Calibration seeds set the random gate's budget, so the held-out
         # comparison is not tuned on the seeds it reports.
         calibration = evaluate(controller, CALIBRATION_SEEDS, lambda *_: policy)
         target_messages = calibration["means"]["messages_sent"]
         rate, matched_messages = match_message_budget(messages_at_rate, target_messages)
-        learned = evaluate(controller, HELD_OUT_SEEDS, lambda *_: policy)
+        gate = evaluate(controller, HELD_OUT_SEEDS, lambda *_: policy)
         random_matched = evaluate(
             controller,
             HELD_OUT_SEEDS,
             eligible_random_policy(rate),
             repeats=RANDOM_REPEATS,
         )
+        return gate, random_matched, rate, target_messages, matched_messages
+
+    sweep = []
+    for cost in costs:
+        policy = fit_send_policy(probes, cost)
+        learned, random_matched, rate, target_messages, matched_messages = (
+            gate_and_matched_random(policy)
+        )
+        # The approximate Q-learning gate acts at the same eligible conflicts,
+        # so it uses the same random-gate eligibility.
+        linear = fit_linear_send_policy(probes, cost)
+        (
+            learned_linear,
+            random_matched_linear,
+            linear_rate,
+            linear_target_messages,
+            linear_matched_messages,
+        ) = gate_and_matched_random(linear)
         conditions = {
             **baselines,
             "learned": learned,
             "random_matched_to_learned": random_matched,
+            "learned_linear": learned_linear,
+            "random_matched_to_learned_linear": random_matched_linear,
         }
         sweep.append(
             {
@@ -428,6 +454,13 @@ def learned_layout(layout, costs):
                 "calibration_random_messages": matched_messages,
                 "learned": learned,
                 "random_matched_to_learned": random_matched,
+                "fit_linear": linear.fit_stats,
+                "linear_weights": linear.weights,
+                "calibrated_random_rate_linear": linear_rate,
+                "calibration_learned_linear_messages": linear_target_messages,
+                "calibration_random_linear_messages": linear_matched_messages,
+                "learned_linear": learned_linear,
+                "random_matched_to_learned_linear": random_matched_linear,
                 # All conditions share the held-out seeds, so every row
                 # of the sweep compares them on the same episodes.
                 "adjusted_return": {
@@ -464,7 +497,10 @@ def learned_layout(layout, costs):
         "conflict_rule_random_rate": baseline_rate,
         "baselines": baselines,
         "cost_sweep": sweep,
-        "checks": learned_checks(sweep),
+        "checks": {
+            **learned_checks(sweep),
+            **learned_checks(sweep, "learned_linear", "random_matched_to_learned_linear"),
+        },
     }
 
 
@@ -479,6 +515,10 @@ def main():
         "--workers", type=int, default=1,
         help="Processes for the learned sweep, one layout each. Results do not change.",
     )
+    parser.add_argument(
+        "--layouts", nargs="+", choices=EXPERIMENT_LAYOUTS, default=EXPERIMENT_LAYOUTS,
+        help="Layouts for the learned sweep. Runs of separate layouts can be merged.",
+    )
     args = parser.parse_args()
     if args.costs is not None and (
         args.experiment != "learned"
@@ -489,7 +529,9 @@ def main():
         run_heuristic()
         if args.experiment == "heuristic"
         else run_learned(
-            DEFAULT_COSTS if args.costs is None else args.costs, workers=args.workers
+            DEFAULT_COSTS if args.costs is None else args.costs,
+            workers=args.workers,
+            layouts=tuple(args.layouts),
         )
     )
     output = json.dumps(results, indent=2) + "\n"
