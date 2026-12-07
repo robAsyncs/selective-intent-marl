@@ -615,6 +615,69 @@ described in [Why sending lowers reward here](#why-sending-lowers-reward-here).
 See [versus-results.json](versus-results.json) for per-seed metrics and
 every comparison.
 
+### Learned gate under eavesdropping
+
+[`versus_learned.py`](versus_learned.py) refits the learned gate for every
+pair of message cost and leak rate `p`. The features, paired replay and Q
+fit are the ones in [Q update](#q-update). Only the episodes change: they
+run in the 2v2 kitchen at leak rate `p`, and the reward the fit sees is
+team A's own reward. Training uses seeds 1000–1999 (20,000 paired
+decisions per `p`), the matched random gate is calibrated on seeds 100–199,
+and every condition is scored on the held-out seeds 2000–2499. One cost and
+leak rate took 83 seconds on 7 workers after 107 seconds of replay
+collection per `p`, so the full grid of 4 costs and 4 leak rates takes about
+31 minutes. Gate E (approximate Q) is not in this repository, so its 2v2
+results are still pending.
+
+![Own orders and messages against the leak rate, one line per gate](figures/versus-leak-sweep.png)
+
+Shaded bands are bootstrap 95% intervals for each gate's IQM.
+
+The primary comparison is learned minus heuristic own orders at `p = 1`,
+paired IQM differences with bootstrap 95% intervals and the mean
+difference:
+
+| Cost | Learned − heuristic | Mean | Learned − random | Learned − silent |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | +0.06 (−0.18 to +0.26) | +0.09 | +0.11 (−0.05 to +0.28) | +0.24 (+0.02 to +0.47) |
+| 0.10 | −0.04 (−0.26 to +0.18) | +0.06 | +0.05 (−0.11 to +0.23) | +0.15 (−0.05 to +0.38) |
+| 0.25 | −0.17 (−0.44 to +0.06) | −0.15 | −0.01 (−0.17 to +0.15) | +0.02 (−0.20 to +0.23) |
+| 0.50 | −0.15 (−0.41 to +0.07) | −0.24 | +0.14 (−0.01 to +0.29) | +0.04 (−0.15 to +0.22) |
+
+With every message overheard, the learned gate delivers as many soups as
+the heuristic at every cost. In own adjusted reward it is within noise of
+the heuristic up to cost 0.25 and ahead by +20.91 (+15.60 to +25.94) at
+0.50, because it sends 7.79 messages per episode against the heuristic's
+57.75.
+
+The learned gate's IQM messages per episode, by leak rate:
+
+| Cost | p = 0 | p = 0.25 | p = 0.5 | p = 1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 45.85 | 45.24 | 45.91 | 47.73 |
+| 0.10 | 38.45 | 36.73 | 38.93 | 41.66 |
+| 0.25 | 27.52 | 25.20 | 23.02 | 24.97 |
+| 0.50 | 8.56 | 8.49 | 9.14 | 7.79 |
+
+The gate does not learn to talk less when messages leak. Its message count
+follows the cost, not `p`, and it never beats its matched random gate: every
+learned minus random interval in own orders and own adjusted reward
+includes zero. The heuristic keeps the most own orders at every `p` below 1, and
+at `p = 0.5` the learned gate trails it by 0.28 orders (−0.51 to −0.03) at
+cost 0.
+
+A likely reason is credit assignment. On the calibration seeds at cost 0,
+49 of the 56 eligible conflicts per episode are `plate_soup`: an agent
+with a dish waiting at a cooking pot, announcing the same target tick after
+tick. The gate sends at 85% of them at `p = 0` and 88% at `p = 1`. One leak
+is enough to start a snipe, and a paired replay changes a single decision
+while the exploration policy keeps sending at the next ones, so staying
+silent once rarely prevents the snipe and the fit sees little cost to
+sending. This is an interpretation, not a tested cause.
+
+See [versus-learned-results.json](versus-learned-results.json) for every
+cost and leak rate, both statistics and per-seed metrics.
+
 ## Statistics
 
 Each condition is summarized by its interquartile mean (IQM) over evaluation
@@ -661,6 +724,9 @@ collects them again. Starting settings can be put in the URL, for example
 | [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
 | [`versus.py`](versus.py) | 2v2 eavesdropping: the four-player episode loop, leaks and the opponent's snipe rule. |
 | [`test_versus.py`](test_versus.py) | Unit tests for the snipe rule, collision handling, contested pots and leak pairing. |
+| [`versus_learned.py`](versus_learned.py) | Refits the learned gate per message cost and leak rate in the 2v2 kitchen and scores every gate. |
+| [`versus_plots.py`](versus_plots.py) | Draws own orders and messages against the leak rate from `versus-learned-results.json`. |
+| [`test_versus_learned.py`](test_versus_learned.py) | Tests that 2v2 replays record team A's reward, that replay collection does not depend on the worker pool, and the adjusted reward. |
 | [`plots.py`](plots.py) | Draws the cost-sweep figure from `learned-results.json`. |
 | [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching and the statistics. |
 | [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
@@ -688,12 +754,16 @@ cmp diagnostics-results.json /tmp/overcooked-diagnostics.json
 cmp controller-variants-results.json /tmp/overcooked-variants.json
 .venv/bin/python versus.py --workers 3 --output /tmp/overcooked-versus.json
 cmp versus-results.json /tmp/overcooked-versus.json
+.venv/bin/python versus_learned.py --workers 7 --output /tmp/overcooked-versus-learned.json
+cmp versus-learned-results.json /tmp/overcooked-versus-learned.json
+.venv/bin/python versus_plots.py
 ```
 
 The learned sweep takes about 77 minutes with `--workers 2`, one layout per
 process. The worker count does not change the results. The variants
 comparison takes about 25 minutes and the rest a few minutes each. The
-versus run takes about a minute with `--workers 3`.
+versus run takes about a minute with `--workers 3`, and the 2v2 learned
+sweep about 31 minutes with `--workers 7`.
 
 [`pilot-results.json`](pilot-results.json) contains both conditions' metrics
 for each seed and one controlled trace per map.
