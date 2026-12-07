@@ -533,6 +533,75 @@ Whether sending helps, hurts or barely matters therefore depends on the
 controller. These comparisons use the 500 held-out seeds. The committed
 default keeps the original controller.
 
+## 2v2 eavesdropping (exploratory)
+
+[`versus.py`](versus.py) puts two teams of two in one kitchen
+([`layouts/versus.layout`](layouts/versus.layout)). Team A (players 0 and 1)
+works the top half and team B (players 2 and 3) the bottom half. Each half
+has its own onion dispenser, dish dispenser and serving window. The two pots
+sit in the counter between the halves, so both teams can cook in them and
+whoever plates a soup can deliver it.
+
+Team A runs the usual tick with a send gate. Team B runs the same scripted
+controller, never sends, and follows one fixed rule. Each of team A's
+messages is overheard with probability `p`. When team B overhears a
+`plate_soup` or `start_soup` intent for a pot one of its agents can reach
+within the announcer's steps plus 2, that agent fetches a dish if it has none
+and plates that soup first. Each tick, team A's sender decides, the gate
+decides, team A's receiver decides, the leak is drawn, team B reacts and
+decides, and then all four actions are applied together. Leaks come from
+their own random stream, drawn every tick, so runs that differ only in the
+gate or in `p` stay identical until their actions diverge.
+
+Two changes to how the simulator resolves a tick keep the teams on equal
+terms:
+
+- The simulator cancels every player's move when any pair collides. On this
+  mirrored layout, one team's collision then cancels the other team's
+  back-off step and the reverse, and 5 of the first 12 silent seeds froze
+  for the whole episode. `versus.py` cancels only the moves of the players
+  that collide. With two players this is the simulator's own rule.
+- The simulator applies interacts in player order, so team A would win
+  every soup both teams plate on the same tick. A seeded coin picks which
+  team's interacts at a contested pot go through.
+
+### Does an overheard message cost a soup?
+
+Always-send on the 500 held-out seeds (2000–2499), with silent as a
+reference. Own reward is team A's. Values are IQMs per episode, with the
+mean in parentheses:
+
+| Condition | Own reward | Opponent reward | Messages | Overheard | Snipes | Soups stolen |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Silent | 119.68 (118.60) | 117.44 (116.84) | 0 | 0 | 0 | 0 |
+| Always send, p = 0 | 134.40 (133.08) | 100.72 (101.16) | 400 | 0% | 0 | 0 |
+| Always send, p = 0.25 | 127.36 (128.76) | 97.28 (96.40) | 400 | 24.9% | 10.47 | 2.42 |
+| Always send, p = 0.5 | 124.56 (124.04) | 93.20 (93.68) | 400 | 50.0% | 11.07 | 2.46 |
+| Always send, p = 1 | 120.48 (119.52) | 92.32 (91.32) | 400 | 100% | 10.93 | 2.51 |
+
+A snipe is an overheard message that sent an opponent after a soup. A soup
+is stolen when that opponent plates it.
+
+Paired differences in IQM own reward, with bootstrap 95% intervals and the
+mean difference:
+
+| Comparison | IQM difference | Mean difference |
+| --- | ---: | ---: |
+| p = 1 − p = 0 | −13.92 (−18.00 to −9.60) | −13.56 (−17.44 to −9.64) |
+| p = 0 − silent | +14.72 (+10.08 to +18.96) | +14.48 (+10.28 to +18.56) |
+| p = 1 − silent | +0.80 (−3.52 to +4.96) | +0.92 (−3.48 to +5.24) |
+
+Full eavesdropping costs team A 0.7 soups per episode, short of the one-soup
+bar set for going ahead. It does wipe out the whole gain from talking: with
+every message overheard, always-send is within noise of silence. The
+opponent does not profit. It steals 2.5 soups per episode but delivers
+fewer in total (−8.40, −12.64 to −4.64), because a sniping agent leaves its
+own cooking to chase the announced pot. In every condition agents spend
+much of the episode holding a dish with nothing to do, the controller gap
+described in [Why sending lowers reward here](#why-sending-lowers-reward-here).
+See [versus-results.json](versus-results.json) for per-seed metrics and
+every comparison.
+
 ## Statistics
 
 Each condition is summarized by its interquartile mean (IQM) over evaluation
@@ -577,6 +646,8 @@ collects them again. Starting settings can be put in the URL, for example
 | [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, and the learned gate's checks. |
 | [`diagnostics.py`](diagnostics.py) | Counts agent decisions frozen holding a dish or an onion, and deliveries by agent, for silent and the heuristic. |
 | [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
+| [`versus.py`](versus.py) | 2v2 eavesdropping: the four-player episode loop, leaks and the opponent's snipe rule. |
+| [`test_versus.py`](test_versus.py) | Unit tests for the snipe rule, collision handling, contested pots and leak pairing. |
 | [`plots.py`](plots.py) | Draws the cost-sweep figure from `learned-results.json`. |
 | [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching and the statistics. |
 | [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
@@ -602,11 +673,14 @@ cmp learned-results.json /tmp/overcooked-learned.json
 cmp diagnostics-results.json /tmp/overcooked-diagnostics.json
 .venv/bin/python controller_variants.py --output /tmp/overcooked-variants.json
 cmp controller-variants-results.json /tmp/overcooked-variants.json
+.venv/bin/python versus.py --workers 3 --output /tmp/overcooked-versus.json
+cmp versus-results.json /tmp/overcooked-versus.json
 ```
 
 The learned sweep takes about 77 minutes with `--workers 2`, one layout per
 process. The worker count does not change the results. The variants
-comparison takes about 25 minutes and the rest a few minutes each.
+comparison takes about 25 minutes and the rest a few minutes each. The
+versus run takes about a minute with `--workers 3`.
 
 [`pilot-results.json`](pilot-results.json) contains both conditions' metrics
 for each seed and one controlled trace per map.
