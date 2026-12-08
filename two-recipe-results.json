@@ -511,7 +511,10 @@
       "go": false,
       "script_settings": {
         "default": {
-          "controller_options": {},
+          "controller_options": {
+            "set_down": false,
+            "fetch_limit": false
+          },
           "summaries": {
             "team_return": {
               "silent": {

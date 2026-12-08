@@ -73,10 +73,12 @@ BOOTSTRAP_RESAMPLES = 2000
 # alone.
 GO_MIN_IQM_GAIN = 20
 GO_MIN_LATE_SHARE = 0.5
-# Script settings for the go/no-go check: the default controller and the one
-# with both freeze fixes (see controller_variants.py).
+# Script settings for the go/no-go check: the original controller and the one
+# with both freeze fixes (see controller_variants.py), which is the primary
+# script for the custom kitchens (pilot.PRIMARY_SCRIPT). Both are explicit,
+# because make_controller gives custom kitchens the primary script.
 SCRIPT_SETTINGS = {
-    "default": {},
+    "default": {"set_down": False, "fetch_limit": False},
     "set_down_fetch_limit": {"set_down": True, "fetch_limit": True},
 }
 # Diagnostic gates for the two-recipe kitchen send every tick before or from

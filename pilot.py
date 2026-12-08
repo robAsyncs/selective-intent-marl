@@ -21,6 +21,12 @@ LAYOUT_DIR = Path(__file__).resolve().parent / "layouts"
 # other layout keeps the onion-only controller, including Cramped Corridor,
 # whose tomato dispensers the committed results ignore.
 TWO_RECIPE_LAYOUTS = ("two_recipe",)
+# Primary script for the custom kitchens. With the original script (both
+# options off), an agent that gives way at an empty pot often has no other
+# pot that takes its ingredient and nowhere to put it, so it stands still;
+# there always-send gained +16.40 IQM over silence, short of the +20 go/no-go
+# bar (see two-recipe-results.json). The bundled layouts keep the original.
+PRIMARY_SCRIPT = {"set_down": True, "fetch_limit": True}
 # Ingredients the controller fetches and cooks, by default and in two-recipe
 # kitchens. Every order is three of one ingredient.
 ONION_ONLY = ("onion",)
@@ -157,15 +163,20 @@ def load_layout(name):
 def make_controller(layout, **options):
     """Controller for a layout by name.
 
-    Two-recipe kitchens cook tomatoes too and draw per-seed start tiles, so
+    Two-recipe kitchens cook tomatoes too, draw per-seed start tiles, so
     the race for an empty pot does not replay the same opening on every
-    seed. ``options`` can override either.
+    seed, and use PRIMARY_SCRIPT. ``options`` can override any of these.
 
     Building a kitchen rewrites the simulator's class-level recipe values and
     cook times, so run a kitchen's episodes before building the next one.
     """
     if layout in TWO_RECIPE_LAYOUTS:
-        options = {"ingredients": TWO_RECIPES, "random_starts": True, **options}
+        options = {
+            "ingredients": TWO_RECIPES,
+            "random_starts": True,
+            **PRIMARY_SCRIPT,
+            **options,
+        }
     return Controller(load_layout(layout), **options)
 
 

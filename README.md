@@ -622,6 +622,16 @@ put it down. The heuristic matched always-send on every seed again. Gate E
 See [two-recipe-results.json](two-recipe-results.json) for per-seed metrics
 and every paired comparison (`experiments.py two-recipe`).
 
+**Primary script for the custom kitchens.** From here on the two-recipe
+kitchen, and its one-recipe control, use the script with `set_down` and
+`fetch_limit` (`pilot.PRIMARY_SCRIPT`, the default in `make_controller` for
+these kitchens). The original script misses the +20 bar at +16.40 because
+an agent that gives way has nowhere to put its ingredient: it stands still
+until a pot takes it. With both options it can set the item down, and the
+kitchen passes both go/no-go conditions (+29.36, 96% of it from tick 10 on).
+The go/no-go table above keeps both scripts. The bundled layouts keep the
+original script, so every earlier result is unchanged.
+
 ## Statistics
 
 Each condition is summarized by its interquartile mean (IQM) over evaluation

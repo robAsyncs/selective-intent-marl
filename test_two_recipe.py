@@ -138,7 +138,8 @@ class RecipeMetricTests(unittest.TestCase):
         self.assertEqual(controller.ruined_starts(after, after), [])
 
     def test_episode_counts_ruined_soups_and_only_paid_orders(self):
-        controller = make_controller("two_recipe")
+        # The original script, on a seed where silence mixes two pots.
+        controller = make_controller("two_recipe", set_down=False, fetch_limit=False)
         quiet, _ = run_episode(controller, 101, silent)
         loud, _ = run_episode(controller, 101, always_send)
         self.assertEqual((quiet.ruined_soups, quiet.wasted_ingredients), (2, 4))
@@ -176,6 +177,14 @@ class RandomStartTests(unittest.TestCase):
         self.assertTrue(make_controller("two_recipe").random_starts)
         self.assertFalse(make_controller("two_recipe", random_starts=False).random_starts)
         self.assertFalse(make_controller("cramped_room").random_starts)
+
+    def test_two_recipe_kitchen_uses_the_primary_script(self):
+        primary = make_controller("two_recipe")
+        self.assertTrue(primary.set_down and primary.fetch_limit)
+        original = make_controller("two_recipe", set_down=False, fetch_limit=False)
+        self.assertFalse(original.set_down or original.fetch_limit)
+        bundled = make_controller("cramped_room")
+        self.assertFalse(bundled.set_down or bundled.fetch_limit)
 
     def test_paired_runs_start_identically(self):
         controller = make_controller("two_recipe")
