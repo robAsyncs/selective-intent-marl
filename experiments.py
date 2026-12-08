@@ -19,11 +19,14 @@ from learned import (
     TRAINING_SEEDS,
     collect_send_probes,
     fit_send_policy,
+    rollout,
     send_features,
 )
 from pilot import (
     HORIZON,
     LAYOUTS,
+    CONTROL_LAYOUTS,
+    PRIMARY_SCRIPT,
     SCENARIOS,
     TWO_RECIPE_LAYOUTS,
     always_send,
@@ -64,6 +67,12 @@ LAYOUT_SETS = {
     "standard": EXPERIMENT_LAYOUTS,
     "two_recipe": TWO_RECIPE_EXPERIMENT_LAYOUTS,
 }
+# Cost sweep comparing the benefit of communication where intent is hidden
+# (two-recipe kitchen) and where it can be inferred (its one-recipe
+# control). Both use the primary script and per-seed start tiles.
+KITCHEN_SWEEP_LAYOUTS = CONTROL_LAYOUTS + TWO_RECIPE_LAYOUTS
+# Per-episode counts added to the kitchen sweep where a kitchen reports them.
+RECIPE_COUNTS = ("ruined_soups", "wasted_ingredients")
 BOOTSTRAP_RESAMPLES = 2000
 # Go/no-go check for the two-recipe kitchen, under every script setting:
 # (a) always-send beats silence by at least one soup of IQM team reward, with
@@ -423,13 +432,13 @@ def run_learned(costs=DEFAULT_COSTS, workers=1, layouts=EXPERIMENT_LAYOUTS):
     return results
 
 
-def learned_layout(layout, costs):
-    """Run the learned experiment on one layout. See run_learned."""
-    controller = make_controller(layout)
-    probes = collect_send_probes(controller)
-    baseline_rate, baselines = evaluate_baselines(controller, HELD_OUT_SEEDS)
+def calibrated_message_counts(controller):
+    """Mean calibration messages of the eligible random gate at a rate, cached.
 
-    # Cached per layout: bisection revisits rates across costs.
+    Bisection revisits rates across costs, so one cache per layout saves
+    work. Every rate's count is seeded, so the cache never changes results.
+    """
+
     @cache
     def messages_at_rate(rate):
         return evaluate(
@@ -439,66 +448,71 @@ def learned_layout(layout, costs):
             repeats=RANDOM_REPEATS,
         )["means"]["messages_sent"]
 
-    sweep = []
-    for cost in costs:
-        policy = fit_send_policy(probes, cost)
-        # Calibration seeds set the random gate's budget, so the held-out
-        # comparison is not tuned on the seeds it reports.
-        calibration = evaluate(controller, CALIBRATION_SEEDS, lambda *_: policy)
-        target_messages = calibration["means"]["messages_sent"]
-        rate, matched_messages = match_message_budget(messages_at_rate, target_messages)
-        learned = evaluate(controller, HELD_OUT_SEEDS, lambda *_: policy)
-        random_matched = evaluate(
-            controller,
-            HELD_OUT_SEEDS,
-            eligible_random_policy(rate),
-            repeats=RANDOM_REPEATS,
-        )
-        conditions = {
-            **baselines,
-            "learned": learned,
-            "random_matched_to_learned": random_matched,
-        }
-        sweep.append(
-            {
-                "message_cost": cost,
-                "fit": policy.fit_stats,
-                "calibrated_random_rate": rate,
-                "calibration_learned_messages": target_messages,
-                "calibration_random_messages": matched_messages,
-                "learned": learned,
-                "random_matched_to_learned": random_matched,
-                # All conditions share the held-out seeds, so every row
-                # of the sweep compares them on the same episodes.
-                "adjusted_return": {
-                    name: summarize(adjusted_returns(condition, cost))
+    return messages_at_rate
+
+
+def learned_cost_row(controller, probes, baselines, cost, messages_at_rate):
+    """One row of the cost sweep: fit, budget-match, evaluate and compare."""
+    policy = fit_send_policy(probes, cost)
+    # Calibration seeds set the random gate's budget, so the held-out
+    # comparison is not tuned on the seeds it reports.
+    calibration = evaluate(controller, CALIBRATION_SEEDS, lambda *_: policy)
+    target_messages = calibration["means"]["messages_sent"]
+    rate, matched_messages = match_message_budget(messages_at_rate, target_messages)
+    learned = evaluate(controller, HELD_OUT_SEEDS, lambda *_: policy)
+    random_matched = evaluate(
+        controller,
+        HELD_OUT_SEEDS,
+        eligible_random_policy(rate),
+        repeats=RANDOM_REPEATS,
+    )
+    conditions = {
+        **baselines,
+        "learned": learned,
+        "random_matched_to_learned": random_matched,
+    }
+    return {
+        "message_cost": cost,
+        "fit": policy.fit_stats,
+        "calibrated_random_rate": rate,
+        "calibration_learned_messages": target_messages,
+        "calibration_random_messages": matched_messages,
+        "learned": learned,
+        "random_matched_to_learned": random_matched,
+        # All conditions share the held-out seeds, so every row
+        # of the sweep compares them on the same episodes.
+        "adjusted_return": {
+            name: summarize(adjusted_returns(condition, cost))
+            for name, condition in conditions.items()
+        },
+        "comparisons": {
+            f"{policy}_vs_{reference}": compare_rewards(
+                conditions[policy], conditions[reference], cost
+            )
+            for policy, reference in SWEEP_COMPARISONS
+        },
+        # Coordination counts do not depend on the message cost,
+        # but the learned and matched random gates change with it.
+        "coordination": {
+            metric: {
+                "summaries": {
+                    name: summarize(metric_by_seed(condition, metric))
                     for name, condition in conditions.items()
                 },
                 "comparisons": {
-                    f"{policy}_vs_{reference}": compare_rewards(
-                        conditions[policy], conditions[reference], cost
+                    f"{policy}_vs_{reference}": compare_metric(
+                        conditions[policy], conditions[reference], metric
                     )
                     for policy, reference in SWEEP_COMPARISONS
                 },
-                # Coordination counts do not depend on the message cost,
-                # but the learned and matched random gates change with it.
-                "coordination": {
-                    metric: {
-                        "summaries": {
-                            name: summarize(metric_by_seed(condition, metric))
-                            for name, condition in conditions.items()
-                        },
-                        "comparisons": {
-                            f"{policy}_vs_{reference}": compare_metric(
-                                conditions[policy], conditions[reference], metric
-                            )
-                            for policy, reference in SWEEP_COMPARISONS
-                        },
-                    }
-                    for metric in COORDINATION_METRICS
-                },
             }
-        )
+            for metric in COORDINATION_METRICS
+        },
+    }
+
+
+def learned_layout_result(probes, baseline_rate, baselines, sweep):
+    """Assemble one layout's learned-experiment entry from its parts."""
     return {
         "training_probes": sum(len(samples) for samples in probes.values()),
         "conflict_rule_random_rate": baseline_rate,
@@ -506,6 +520,129 @@ def learned_layout(layout, costs):
         "cost_sweep": sweep,
         "checks": learned_checks(sweep),
     }
+
+
+def learned_layout(layout, costs):
+    """Run the learned experiment on one layout. See run_learned."""
+    controller = make_controller(layout)
+    probes = collect_send_probes(controller)
+    baseline_rate, baselines = evaluate_baselines(controller, HELD_OUT_SEEDS)
+    messages_at_rate = calibrated_message_counts(controller)
+    sweep = [
+        learned_cost_row(controller, probes, baselines, cost, messages_at_rate)
+        for cost in costs
+    ]
+    return learned_layout_result(probes, baseline_rate, baselines, sweep)
+
+
+# This worker process's (layout, controller). Building a kitchen rewrites the
+# simulator's class-level recipe settings, so a switch of layout rebuilds.
+_worker_kitchen = None
+
+
+def kitchen_controller(layout):
+    """Controller for ``layout`` in this process, rebuilt when the layout changes."""
+    global _worker_kitchen
+    if _worker_kitchen is None or _worker_kitchen[0] != layout:
+        _worker_kitchen = (layout, make_controller(layout))
+    return _worker_kitchen[1]
+
+
+def _rollout_job(layout, seed, rate, override):
+    return rollout(kitchen_controller(layout), seed, rate, override)
+
+
+def _baselines_job(layout):
+    return evaluate_baselines(kitchen_controller(layout), HELD_OUT_SEEDS)
+
+
+def _cost_job(layout, probes, baselines, cost):
+    controller = kitchen_controller(layout)
+    return learned_cost_row(
+        controller, probes, baselines, cost, calibrated_message_counts(controller)
+    )
+
+
+def recipe_counts(conditions):
+    """Summaries and paired comparisons of RECIPE_COUNTS, for kitchens that report them."""
+    episode = conditions["silent"]["episodes"][0]
+    return {
+        metric: {
+            "summaries": {
+                name: summarize(metric_by_seed(condition, metric))
+                for name, condition in conditions.items()
+            },
+            "comparisons": {
+                f"{policy}_vs_{reference}": compare_metric(
+                    conditions[policy], conditions[reference], metric
+                )
+                for policy, reference in SWEEP_COMPARISONS
+            },
+        }
+        for metric in RECIPE_COUNTS
+        if metric in episode
+    }
+
+
+def run_kitchen_sweep(costs=DEFAULT_COSTS, workers=1, layouts=KITCHEN_SWEEP_LAYOUTS):
+    """The learned experiment on the custom kitchens, spread over ``workers``.
+
+    Gives each layout the same entry learned_layout would, plus RECIPE_COUNTS
+    where the kitchen reports them. Training rollouts run in parallel, the
+    fixed baselines alongside them, and then every (layout, cost) row is its
+    own job. Every random draw is seeded, so ``workers`` never changes the
+    results. Gate E (approximate Q) is not in the repository, so its results
+    are still pending.
+    """
+    results = {
+        "horizon": HORIZON,
+        "training_seeds": list(TRAINING_SEEDS),
+        "calibration_seeds": list(CALIBRATION_SEEDS),
+        "evaluation_seeds": list(HELD_OUT_SEEDS),
+        "probes_per_training_episode": PROBES_PER_EPISODE,
+        "training_exploration_rates": EXPLORATION_RATES,
+        "training_time_bin_width": TIME_BIN_WIDTH,
+        "random_repeats_per_seed": RANDOM_REPEATS,
+        "random_matched_to_learned_eligibility": "same_as_learned",
+        "controller_options": PRIMARY_SCRIPT,
+        "gate_e_approximate_q": "pending: not in the repository",
+        "layouts": {},
+    }
+    with Pool(workers) as pool:
+        pending = {
+            layout: pool.apply_async(_baselines_job, (layout,)) for layout in layouts
+        }
+        probes = {}
+        for layout in layouts:
+
+            def run_rollouts(jobs, layout=layout):
+                return pool.starmap(
+                    _rollout_job, [(layout, *job) for job in jobs], chunksize=8
+                )
+
+            probes[layout] = collect_send_probes(None, run_rollouts)
+        baselines = {layout: job.get() for layout, job in pending.items()}
+        jobs = [(layout, cost) for layout in layouts for cost in costs]
+        rows = pool.starmap(
+            _cost_job,
+            [(layout, probes[layout], baselines[layout][1], cost) for layout, cost in jobs],
+            chunksize=1,
+        )
+    for layout in layouts:
+        baseline_rate, conditions = baselines[layout]
+        sweep = [row for (name, _), row in zip(jobs, rows) if name == layout]
+        for row in sweep:
+            row["recipe_counts"] = recipe_counts(
+                {
+                    **conditions,
+                    "learned": row["learned"],
+                    "random_matched_to_learned": row["random_matched_to_learned"],
+                }
+            )
+        results["layouts"][layout] = learned_layout_result(
+            probes[layout], baseline_rate, conditions, sweep
+        )
+    return results
 
 
 def opening_gate(ticks=OPENING_TICKS, *, opening=True):
@@ -609,7 +746,9 @@ def run_two_recipe(layouts=TWO_RECIPE_EXPERIMENT_LAYOUTS):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment", choices=("heuristic", "learned", "two-recipe"))
+    parser.add_argument(
+        "experiment", choices=("heuristic", "learned", "two-recipe", "kitchen-sweep")
+    )
     parser.add_argument(
         "--layout-set", choices=tuple(LAYOUT_SETS), default="standard",
         help="Layouts to run. The default reproduces the committed results.",
@@ -620,16 +759,24 @@ def main():
     )
     parser.add_argument(
         "--workers", type=int, default=1,
-        help="Processes for the learned sweep, one layout each. Results do not change.",
+        help=(
+            "Processes: one layout each for the learned sweep, shared across rollouts "
+            "and cost rows for the kitchen sweep. Results do not change."
+        ),
     )
     args = parser.parse_args()
     if args.costs is not None and (
-        args.experiment != "learned"
+        args.experiment not in ("learned", "kitchen-sweep")
         or any(not isfinite(cost) or cost < 0 for cost in args.costs)
     ):
         parser.error("--costs requires the learned experiment and finite nonnegative values")
     layouts = LAYOUT_SETS[args.layout_set]
-    if args.experiment == "two-recipe":
+    if args.experiment == "kitchen-sweep":
+        # Always the custom kitchens, whatever --layout-set says.
+        results = run_kitchen_sweep(
+            DEFAULT_COSTS if args.costs is None else args.costs, workers=args.workers
+        )
+    elif args.experiment == "two-recipe":
         # Always the two-recipe kitchen, whatever --layout-set says.
         results = run_two_recipe()
     elif args.experiment == "heuristic":

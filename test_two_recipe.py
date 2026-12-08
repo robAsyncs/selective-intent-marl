@@ -239,5 +239,44 @@ class GoDecisionTests(unittest.TestCase):
         self.assertTrue(opening_gate(10, opening=False)(None, after, 0, None))
 
 
+class KitchenSweepTests(unittest.TestCase):
+    def test_probe_collection_does_not_depend_on_rollout_order(self):
+        from unittest.mock import patch
+
+        from learned import collect_send_probes, rollout
+
+        controller = make_controller("two_recipe")
+
+        def backwards(jobs):
+            # Run the jobs in reverse, as a pool might finish them, then
+            # hand them back in job order.
+            done = [rollout(controller, *job) for job in reversed(jobs)]
+            return done[::-1]
+
+        with patch("learned.TRAINING_SEEDS", range(1000, 1003)):
+            serial = collect_send_probes(controller)
+            mapped = collect_send_probes(None, backwards)
+        self.assertGreater(sum(map(len, serial.values())), 0)
+        self.assertEqual(repr(list(serial.items())), repr(list(mapped.items())))
+
+    def test_recipe_counts_only_where_the_kitchen_reports_them(self):
+        from experiments import SWEEP_COMPARISONS, recipe_counts
+
+        names = {name for pair in SWEEP_COMPARISONS for name in pair}
+
+        def conditions(extra):
+            return {
+                name: {"episodes": [{"seed": seed, **extra} for seed in range(4)]}
+                for name in names
+            }
+
+        counted = recipe_counts(conditions({"ruined_soups": 1, "wasted_ingredients": 2}))
+        self.assertEqual(set(counted), {"ruined_soups", "wasted_ingredients"})
+        self.assertEqual(
+            counted["ruined_soups"]["comparisons"]["learned_vs_silent"]["iqm_difference"], 0
+        )
+        self.assertEqual(recipe_counts(conditions({})), {})
+
+
 if __name__ == "__main__":
     unittest.main()

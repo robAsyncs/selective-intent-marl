@@ -190,30 +190,51 @@ def time_bin(remaining):
     return (remaining - 1) // TIME_BIN_WIDTH
 
 
-def collect_send_probes(controller):
+def collect_send_probes(controller, run_rollouts=None):
     """Replay both actions at the same states using paired simulator seeds.
 
     Returns probes keyed by ``(time band, features)``. Exploration rates cycle
     across seeds so the data includes histories with no messages, some
     messages and all messages around the probed decision.
+
+    ``run_rollouts(jobs)`` runs ``rollout(controller, seed, rate, override)``
+    for each ``(seed, rate, override)`` job and returns the rollouts in job
+    order. The default runs them here, one after another. Every rollout is
+    seeded, so a parallel ``run_rollouts`` gives the same probes.
     """
-    probes = defaultdict(list)
+    if run_rollouts is None:
+
+        def run_rollouts(jobs):
+            return [rollout(controller, *job) for job in jobs]
+
+    seeds = list(TRAINING_SEEDS)
+    rates = [EXPLORATION_RATES[index % len(EXPLORATION_RATES)] for index in range(len(seeds))]
+    originals = run_rollouts([(seed, rate, None) for seed, rate in zip(seeds, rates)])
+    # One stream picks the probed ticks, seed by seed, as decisions come in.
     rng = Random(0)
-    for index, seed in enumerate(TRAINING_SEEDS):
-        rate = EXPLORATION_RATES[index % len(EXPLORATION_RATES)]
-        original = rollout(controller, seed, rate)
+    picks = [
+        (seed, rate, original, tick)
+        for seed, rate, original in zip(seeds, rates, originals)
         for tick in rng.sample(
             list(original.decisions), min(PROBES_PER_EPISODE, len(original.decisions))
-        ):
-            features, sent = original.decisions[tick]
-            # Same seed and gate stream, opposite action at this tick only.
-            # Later decisions still follow the exploration rate.
-            alternate = rollout(controller, seed, rate, override=(tick, not sent))
-            silence, send = (alternate, original) if sent else (original, alternate)
-            remaining = HORIZON - tick
-            probes[time_bin(remaining), features].append(
-                Probe(remaining, silence.outcome(tick), send.outcome(tick))
-            )
+        )
+    ]
+    # Same seed and gate stream, opposite action at the probed tick only.
+    # Later decisions still follow the exploration rate.
+    alternates = run_rollouts(
+        [
+            (seed, rate, (tick, not original.decisions[tick][1]))
+            for seed, rate, original, tick in picks
+        ]
+    )
+    probes = defaultdict(list)
+    for (seed, rate, original, tick), alternate in zip(picks, alternates):
+        features, sent = original.decisions[tick]
+        silence, send = (alternate, original) if sent else (original, alternate)
+        remaining = HORIZON - tick
+        probes[time_bin(remaining), features].append(
+            Probe(remaining, silence.outcome(tick), send.outcome(tick))
+        )
     return probes
 
 
