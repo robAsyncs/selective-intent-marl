@@ -678,9 +678,24 @@ IQM adjusted reward per episode:
 
 **Always-send helps about as much in both kitchens:** +29.36 (+26.88 to
 +31.60) over silence with two recipes and +29.92 (+26.64 to +33.36) with
-one. Hiding the recipe did not make messages worth more here. The
-heuristic again matched always-send on every seed, with 92.85 and 95.87
-messages per episode (IQMs).
+one. The heuristic again matched always-send on every seed, with 92.85 and
+95.87 messages per episode (IQMs).
+
+**What this gain measures.** The gain is the benefit of any information
+about the teammate, not of hidden intent. Silence here is blind: the
+controller plans as if the teammate were absent. And the script is shared,
+deterministic and nearest-task, so a teammate's intent can be read from the
+visible state in both kitchens. A receiver that watches its teammate instead
+(`Controller(observe=True)`, see [Hidden intent](#hidden-intent-go-no-go))
+predicts that intent with the same public rule and recovers the whole gain
+without a message: watching beats blind silence by +29.44 (+26.96 to
++31.68) with two recipes and +30.32 (+27.04 to +33.76) with one, and
+always-send adds nothing over watching (−0.08 and −0.40, intervals across
+zero). Held-out seeds 2000–2499, from
+[hidden-intent-results.json](hidden-intent-results.json) (public-choice
+reference). So these kitchens do not test whether hidden intent makes
+messages worth more, and the learned-gate results above compare gates on
+information a watching agent already has.
 
 **Primary comparison: orders, learned minus its matched random gate.** In the
 two-recipe kitchen the learned gate is no better than random sending at
@@ -756,6 +771,151 @@ race from any other conflict, so it rarely pays for the one message that
 would prevent it. This is an interpretation of the traces, not a tested
 cause.
 
+## Hidden intent (go/no-go)
+
+To make intent genuinely hidden, we changed two things, both opt-in and off
+by default, so every earlier result is unchanged:
+
+- **Watching baseline** (`Controller(observe=True)`). A receiver that gets
+  no message predicts its teammate's intent from the visible state only
+  (what the teammate holds, its position and facing, the pots and counters)
+  with the public rule: the teammate's nearest candidate task by route.
+  It gives way to the prediction exactly as it would to a message. A
+  message, when sent, replaces the prediction. Watching is the new
+  baseline; blind silence is kept as a reference.
+- **Private choices** (`Controller(private_choice=True)`). An agent holding
+  an ingredient draws its target pot at random from the pots it can use,
+  instead of taking the nearest. In the two-recipe kitchen an empty-handed
+  agent also draws which ingredient to fetch. A choice is kept until it is
+  done or no longer available (including when the agent gives way), and the
+  k-th draw of agent i uses `Random(f"private:{seed}:{i}:{k}")`, so paired
+  runs draw the same values until they diverge. The watcher still predicts
+  with the nearest rule, so it is wrong whenever a private choice differs.
+  The one-recipe control uses the same private-choice script.
+
+Every condition uses the primary script (`set_down` and `fetch_limit`).
+
+**GO criteria.** (a) In the two-recipe kitchen, always-send beats watching
+by at least 20 IQM team reward (one soup), with a paired bootstrap interval
+that excludes zero. (b) The difference-in-differences, (always-send −
+watching with two recipes) − (always-send − watching with one), is above
+zero with an interval that excludes zero. For (b) the two kitchens are
+bootstrapped independently: each of 2000 resamples draws held-out seeds with
+replacement for the two-recipe kitchen (from `Random(0)`, the stream every
+paired comparison uses) and, separately, for the one-recipe kitchen (from
+`Random(1)`), takes each kitchen's paired IQM difference on its own resample
+and subtracts. The interval is the 2.5th to 97.5th percentile of those
+differences (`experiments.difference_in_differences`).
+
+### Design iteration (calibration seeds 100–199 only)
+
+We tried how often private choices happen, which choices are private, and
+two wider layouts before the held-out run. Always-send − watching, IQM team
+reward (bootstrap 95% interval for the two-recipe kitchen):
+
+| Variant | Two recipes | One recipe | Difference |
+| --- | ---: | ---: | ---: |
+| No private choices (nearest-task script) | +0.00 (−2.8 to +0.8) | −3.60 | +3.6 |
+| Private pot and ingredient (chosen design) | −8.80 (−16.0 to −2.8) | +2.80 | −11.6 |
+| Private pot only | −0.40 (−4.0 to +3.6) | +2.80 | −3.2 |
+| Private ingredient only | −11.20 (−18.0 to −6.8) | −3.60 | −7.6 |
+| Pot and ingredient, private half the time | −9.60 (−15.6 to −4.8) | −0.80 | −8.8 |
+| Pot only, private half the time | −0.80 (−5.2 to +0.8) | −0.80 | 0.0 |
+| Pot and ingredient, ingredient drawn ignoring messages | −2.00 (−9.6 to +6.4) | +2.80 | −4.8 |
+| Pot and ingredient, all draws ignoring messages | −1.60 | +1.60 | −3.2 |
+| 9-wide kitchen, pots at both ends, pot only / both | +0.00 / +0.00 | −1.20 / −1.20 | +1.2 / +1.2 |
+| 9-wide corridor kitchen, pot only / both | −0.80 / +1.20 | +1.20 / +1.20 | −2.0 / 0.0 |
+
+No variant came near +20. Watching cut ruined soups to 0.00 in every
+variant, so the stake that is unique to two recipes, a mixed pot, was
+already gone without messages. We kept the design as specified (private
+pot and ingredient, every draw private, the original layout) rather than
+pick a variant on a statistic that never approached the bar. The variant
+code was scratch only and is not in the repository.
+
+### Held-out result: NO-GO
+
+`experiments.py hidden-intent` ran once on held-out seeds 2000–2499 (about
+4 minutes, one process). See
+[hidden-intent-results.json](hidden-intent-results.json).
+
+| Kitchen | Condition | Team reward IQM (95% CI) | Mean | Orders (IQM) | Ruined soups (mean) | Messages (IQM) | Watcher wrong |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Two recipes | Blind silent | 245.92 (243.84 to 247.60) | 244.56 | 12.30 | 0.212 | 0 | — |
+| Two recipes | Watching | 276.40 (274.72 to 278.08) | 273.52 | 13.82 | 0.000 | 0 | 16.9% |
+| Two recipes | Always send | 264.00 (260.80 to 267.04) | 263.24 | 13.20 | 0.000 | 400 | — |
+| Two recipes | Heuristic | 276.00 (274.32 to 277.68) | 273.68 | 13.80 | 0.000 | 80.50 | 20.0% |
+| One recipe | Blind silent | 282.16 (279.52 to 284.08) | 281.00 | 14.11 | 0.000 | 0 | — |
+| One recipe | Watching | 297.76 (294.64 to 300.80) | 297.92 | 14.89 | 0.000 | 0 | 11.1% |
+| One recipe | Always send | 296.48 (293.60 to 299.52) | 297.44 | 14.82 | 0.000 | 400 | — |
+| One recipe | Heuristic | 298.96 (296.08 to 302.00) | 298.72 | 14.95 | 0.000 | 75.28 | 13.2% |
+
+"Watcher wrong" is the share of ticks on which the receiver had no message
+and its prediction differed from the intent the sender chose. Under always
+send every receiver has a message, so there are no predictions.
+
+Paired differences, IQM with bootstrap 95% intervals, and the mean
+difference:
+
+| Kitchen | Comparison | Team reward | Mean | Orders | Mean |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Two recipes | Watching − blind silent | +30.48 (+28.00 to +33.28) | +28.96 | +1.52 (+1.40 to +1.66) | +1.45 |
+| Two recipes | **Always send − watching** | **−12.40 (−15.76 to −9.04)** | −10.28 | −0.62 (−0.79 to −0.45) | −0.51 |
+| Two recipes | Heuristic − watching | −0.40 (−2.32 to +1.44) | +0.16 | −0.02 (−0.12 to +0.07) | +0.01 |
+| Two recipes | Always send − blind silent | +18.08 (+14.64 to +21.68) | +18.68 | +0.90 (+0.73 to +1.08) | +0.93 |
+| One recipe | Watching − blind silent | +15.60 (+12.56 to +19.36) | +16.92 | +0.78 (+0.63 to +0.97) | +0.85 |
+| One recipe | **Always send − watching** | **−1.28 (−4.08 to +1.52)** | −0.48 | −0.06 (−0.20 to +0.08) | −0.02 |
+| One recipe | Heuristic − watching | +1.20 (−0.88 to +3.52) | +0.80 | +0.06 (−0.04 to +0.18) | +0.04 |
+| One recipe | Always send − blind silent | +14.32 (+11.04 to +18.16) | +16.44 | +0.72 (+0.55 to +0.91) | +0.82 |
+
+Difference-in-differences of always-send − watching, two recipes minus one:
+**−11.12 (−15.44 to −6.64)** by IQM, −9.80 (−12.88 to −6.72) by mean.
+
+Both criteria fail. (a) Always-send loses 12.40 to watching in the
+two-recipe kitchen instead of gaining 20. (b) The difference-in-differences
+is below zero, with an interval that excludes zero: messages are worth
+less, not more, where the recipe is hidden.
+
+**Why.** Two things in these traces:
+
+1. *The visible state reveals intent at the moment it matters.* A soup is
+   ruined only when an onion and a tomato go into the same empty pot on the
+   same tick, and on that tick both carriers stand next to the pot, so the
+   pot is each one's nearest and the public prediction is right. Watching
+   alone removed every ruined soup (0.212 per episode blind, 0.000
+   watching), even though the watcher was wrong on 16.9% of ticks. A wrong
+   guess about a far-off choice is corrected by the pots' contents before
+   it ruins anything: once a pot holds onions, a tomato carrier no longer
+   targets it. (This is our reading of the traces; we did not count wrong
+   predictions by distance.)
+2. *Exact messages make the receiver switch ingredients.* The only thing a
+   message changes is the give-way test. Told that the sender is heading
+   for the crate it also chose, the receiver gives way and draws the other
+   ingredient, and the two then cross through the one-tile gap between the
+   pots. Blocked moves rise from 97.9 per episode watching to 112.1 always
+   sending. Seed 2097: at tick 0 agent 0 at (1,1), next to the onion crate,
+   has privately chosen onions; agent 1 at (4,3) announces
+   `fetch_onion (3,0)`, so agent 0 gives way and switches to tomatoes. The
+   watcher instead predicts agent 1's nearest crate, tomatoes, sees no
+   conflict and fetches onions; on the next tick agent 1, watching agent 0,
+   switches to tomatoes itself. Each then fetches from its own side, and the
+   watching episode earns 320 against 220 with messages. In the one-recipe
+   kitchen a receiver that gives way at a crate takes the other onion crate,
+   so messages cost nothing there.
+
+The heuristic sends 80.50 messages per episode and lands within noise of
+watching in both kitchens.
+
+**Recommendation.** Do not refit gate D or run the sweep on this design.
+With this controller a message can only make the receiver give way, and
+the visible state already supplies what that test needs, so no gate can
+beat watching by a soup. A kitchen where hidden intent pays would need a
+receiver that uses the message for something watching cannot do, such as
+committing early to a far pot before the teammate's choice is visible, or
+costs that are paid before the pot reveals the choice. That is a change to
+the controller, not to the gate. Gate E (approximate Q) results are still
+pending.
+
 ## Statistics
 
 Each condition is summarized by its interquartile mean (IQM) over evaluation
@@ -795,9 +955,9 @@ collects them again. Starting settings can be put in the URL, for example
 
 | File | What it does |
 | --- | --- |
-| [`pilot.py`](pilot.py) | Scripted controller (including counter handoffs), the silent, always-send and heuristic gates, and the episode loop. Runs the silent vs always-send pilot. |
+| [`pilot.py`](pilot.py) | Scripted controller (including counter handoffs), the silent, always-send and heuristic gates, the opt-in watching receiver and private choices, and the episode loop. Runs the silent vs always-send pilot. |
 | [`learned.py`](learned.py) | Paired replay and the finite-horizon Q fit for the learned gate. |
-| [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, the learned gate's checks, the two-recipe go/no-go check and the custom-kitchen cost sweep. |
+| [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, the learned gate's checks, the two-recipe go/no-go check, the custom-kitchen cost sweep and the hidden-intent go/no-go check. |
 | [`diagnostics.py`](diagnostics.py) | Counts agent decisions frozen holding a dish or an onion, and deliveries by agent, for silent and the heuristic. |
 | [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
 | [`layouts/two_recipe.layout`](layouts/two_recipe.layout) | The two-recipe kitchen, loaded with `pilot.load_layout`. |
@@ -806,6 +966,8 @@ collects them again. Starting settings can be put in the URL, for example
 | [`plots.py`](plots.py) | Draws the cost-sweep figure from `learned-results.json` and the custom-kitchen benefit figure from `kitchen-sweep-results.json`. |
 | [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching and the statistics. |
 | [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
+| [`test_watching.py`](test_watching.py) | Tests for the watching receiver, the difference-in-differences statistic and the hidden-intent GO rule. |
+| [`test_private_choice.py`](test_private_choice.py) | Tests that private choices are random, kept, redrawn when unavailable, keyed by seed, agent and draw count, and independent of the gate. |
 | [`test_viewer.py`](test_viewer.py) | Tests that the viewer's per-tick frames match the episode metrics. |
 
 ## Run it locally
@@ -833,12 +995,15 @@ cmp two-recipe-results.json /tmp/overcooked-two-recipe.json
 .venv/bin/python experiments.py kitchen-sweep --workers 8 --costs 0 0.1 0.25 0.5 0.75 1 1.5 2 --output /tmp/overcooked-kitchens.json
 cmp kitchen-sweep-results.json /tmp/overcooked-kitchens.json
 .venv/bin/python plots.py --figure kitchen-benefit --results kitchen-sweep-results.json --output figures/kitchen-benefit.png
+.venv/bin/python experiments.py hidden-intent --output /tmp/overcooked-hidden-intent.json
+cmp hidden-intent-results.json /tmp/overcooked-hidden-intent.json
 ```
 
 The learned sweep takes about 77 minutes with `--workers 2`, one layout per
 process. The worker count does not change the results. The variants
 comparison takes about 25 minutes, the two-recipe check about 3.5
-minutes, the kitchen sweep about 21 minutes with 8 workers, and the rest a
+minutes, the kitchen sweep about 21 minutes with 8 workers, the hidden-intent check
+about 4 minutes, and the rest a
 few minutes each.
 
 [`pilot-results.json`](pilot-results.json) contains both conditions' metrics
