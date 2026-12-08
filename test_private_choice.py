@@ -3,7 +3,7 @@
 import unittest
 from dataclasses import asdict
 
-from pilot import Intent, always_send, make_controller, run_episode, silent
+from pilot import Intent, KitchenMetrics, always_send, make_controller, run_episode, silent
 from test_two_recipe import LEFT_POT, RIGHT_POT, kitchen_state
 from test_watching import DIRECTIONS
 
@@ -27,6 +27,12 @@ class PrivateChoiceTests(unittest.TestCase):
     def test_off_by_default(self):
         for layout in ("cramped_room", "one_recipe", "two_recipe"):
             self.assertFalse(make_controller(layout).private_choice)
+
+    def test_reports_kitchen_metrics(self):
+        for layout in ("one_recipe", "two_recipe"):
+            metrics, _ = run_episode(make_controller(layout, private_choice=True), 101, silent)
+            self.assertIsInstance(metrics, KitchenMetrics)
+            self.assertEqual(metrics.predictions, 0)
 
     def test_draws_depend_only_on_seed_agent_and_count(self):
         first, second = make_controller("two_recipe"), make_controller("two_recipe")

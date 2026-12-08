@@ -528,7 +528,7 @@ class Controller:
 
     def new_metrics(self):
         """Empty per-episode metrics with the fields this controller reports."""
-        if self.observe:
+        if self.observe or self.private_choice:
             return KitchenMetrics()
         return RecipeMetrics() if self.two_recipe else Metrics()
 
