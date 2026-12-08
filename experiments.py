@@ -104,6 +104,25 @@ TWO_RECIPE_METRICS = (
     "blocked_moves",
     "duplicate_commitments",
 )
+# Hidden-intent check in both custom kitchens. Every condition uses
+# private_choice, so the intent is hidden, and the primary script. Blind
+# silent plans as if the teammate were absent; every other condition
+# watches the teammate (observe) and a message replaces the prediction. GO
+# needs (a) always-send to beat watching by at least one soup of IQM team
+# reward in the two-recipe kitchen, with an interval that excludes zero, and
+# (b) that gain to exceed the one-recipe gain: a difference-in-differences
+# above zero whose interval excludes zero (see difference_in_differences).
+HIDDEN_INTENT_CONDITIONS = {
+    "blind_silent": (False, silent),
+    "watching": (True, silent),
+    "always_send": (True, always_send),
+    "conflict_rule": (True, conflict_rule),
+}
+# Reference without private choices: the nearest-task script, where the
+# teammate's intent is inferable from the visible state.
+PUBLIC_CHOICE_CONDITIONS = ("blind_silent", "watching", "always_send")
+HIDDEN_INTENT_METRICS = TWO_RECIPE_METRICS + ("predictions", "wrong_predictions")
+
 # Paired adjusted-reward comparisons reported at every message cost.
 SWEEP_COMPARISONS = (
     ("learned", "silent"),
@@ -677,6 +696,167 @@ def go_decision(always, late, threshold=GO_MIN_IQM_GAIN, late_share=GO_MIN_LATE_
     )
 
 
+def difference_in_differences(trial_a, base_a, trial_b, base_b):
+    """(trial - base in kitchen A) minus (trial - base in kitchen B).
+
+    Each kitchen's difference is paired by seed, as in compare_paired. The
+    two kitchens are bootstrapped independently: every resample draws seeds
+    with replacement for kitchen A from Random(0), the stream compare_paired
+    uses, and separately for kitchen B from Random(1), computes each
+    kitchen's paired difference on its own resample, and subtracts. The
+    interval is the percentile interval of those resampled
+    differences-in-differences. Reported for the IQM difference (headline)
+    and the mean difference.
+    """
+    for trial, base in ((trial_a, base_a), (trial_b, base_b)):
+        if not trial or trial.keys() != base.keys():
+            raise ValueError("Paired comparisons require the same nonempty set of seeds")
+
+    def iqm_difference(trial, base, sample):
+        return iqm(trial[seed] for seed in sample) - iqm(base[seed] for seed in sample)
+
+    def mean_difference(trial, base, sample):
+        return mean(trial[seed] - base[seed] for seed in sample)
+
+    seeds_a, seeds_b = sorted(trial_a), sorted(trial_b)
+    rng_a, rng_b = Random(0), Random(1)
+    resamples = [
+        (rng_a.choices(seeds_a, k=len(seeds_a)), rng_b.choices(seeds_b, k=len(seeds_b)))
+        for _ in range(BOOTSTRAP_RESAMPLES)
+    ]
+    result = {}
+    for name, statistic in (("iqm", iqm_difference), ("mean", mean_difference)):
+        result[f"{name}_difference_in_differences"] = statistic(
+            trial_a, base_a, seeds_a
+        ) - statistic(trial_b, base_b, seeds_b)
+        result[f"{name}_difference_in_differences_95_percent_interval"] = (
+            percentile_interval(
+                [
+                    statistic(trial_a, base_a, sample_a)
+                    - statistic(trial_b, base_b, sample_b)
+                    for sample_a, sample_b in resamples
+                ]
+            )
+        )
+    return result
+
+
+def hidden_intent_go(gain, did, threshold=GO_MIN_IQM_GAIN):
+    """Apply the hidden-intent GO criteria.
+
+    ``gain`` is always-send minus watching in the two-recipe kitchen, from
+    compare_paired, and ``did`` the difference-in-differences against the
+    one-recipe kitchen. GO needs (a) a gain of at least ``threshold`` whose
+    interval excludes zero and (b) a difference-in-differences above zero
+    whose interval lies above zero.
+    """
+    low, _ = did["iqm_difference_in_differences_95_percent_interval"]
+    return (
+        gain["iqm_difference"] >= threshold
+        and excludes_zero(gain)
+        and did["iqm_difference_in_differences"] > 0
+        and low > 0
+    )
+
+
+def hidden_intent_kitchen(layout, conditions, private_choice):
+    """Run the named hidden-intent conditions on the held-out seeds."""
+    results = {}
+    for name in conditions:
+        observe, gate = HIDDEN_INTENT_CONDITIONS[name]
+        controller = make_controller(
+            layout, observe=observe, private_choice=private_choice
+        )
+        results[name] = evaluate(controller, HELD_OUT_SEEDS, lambda *_, gate=gate: gate)
+    return results
+
+
+def prediction_error_rate(condition):
+    """Share of watching predictions that differed from the actual intent."""
+    predictions = sum(episode["predictions"] for episode in condition["episodes"])
+    if not predictions:
+        return None
+    return sum(episode["wrong_predictions"] for episode in condition["episodes"]) / predictions
+
+
+def hidden_intent_summary(conditions, comparisons):
+    """Summaries, paired comparisons and prediction error rates for one kitchen."""
+    return {
+        "summaries": {
+            metric: {
+                label: summarize(metric_by_seed(condition, metric))
+                for label, condition in conditions.items()
+            }
+            for metric in HIDDEN_INTENT_METRICS
+        },
+        "comparisons": {
+            f"{trial}_vs_{base}": {
+                metric: compare_metric(conditions[trial], conditions[base], metric)
+                for metric in HIDDEN_INTENT_METRICS
+            }
+            for trial, base in comparisons
+        },
+        "prediction_error_rate": {
+            label: prediction_error_rate(condition)
+            for label, condition in conditions.items()
+        },
+    }
+
+
+def run_hidden_intent():
+    """Go/no-go check: does announcing a hidden intent beat watching?
+
+    Runs every HIDDEN_INTENT_CONDITIONS condition with private choices in
+    both custom kitchens on the held-out seeds, plus the
+    PUBLIC_CHOICE_CONDITIONS reference without private choices. The primary
+    comparison is always-send minus watching. Gate D and gate E (approximate
+    Q, still pending) are not run.
+    """
+    comparisons = (
+        ("watching", "blind_silent"),
+        ("always_send", "watching"),
+        ("conflict_rule", "watching"),
+        ("always_send", "blind_silent"),
+    )
+    results = {
+        "horizon": HORIZON,
+        "evaluation_seeds": list(HELD_OUT_SEEDS),
+        "bootstrap_resamples": BOOTSTRAP_RESAMPLES,
+        "go_min_iqm_gain": GO_MIN_IQM_GAIN,
+        "controller_options": PRIMARY_SCRIPT,
+        "layouts": {},
+    }
+    returns = {}
+    for layout in KITCHEN_SWEEP_LAYOUTS:
+        hidden = hidden_intent_kitchen(layout, HIDDEN_INTENT_CONDITIONS, True)
+        public = hidden_intent_kitchen(layout, PUBLIC_CHOICE_CONDITIONS, False)
+        returns[layout] = {
+            label: metric_by_seed(hidden[label], "team_return")
+            for label in ("always_send", "watching")
+        }
+        results["layouts"][layout] = {
+            "private_choice": {
+                **hidden_intent_summary(hidden, comparisons),
+                "conditions": hidden,
+            },
+            "public_choice": {
+                **hidden_intent_summary(public, comparisons[:2] + comparisons[3:]),
+                "conditions": public,
+            },
+        }
+    (two,), (one,) = TWO_RECIPE_LAYOUTS, CONTROL_LAYOUTS
+    did = difference_in_differences(
+        returns[two]["always_send"], returns[two]["watching"],
+        returns[one]["always_send"], returns[one]["watching"],
+    )
+    gain = results["layouts"][two]["private_choice"]["comparisons"][
+        "always_send_vs_watching"
+    ]["team_return"]
+    results["difference_in_differences"] = did
+    results["go"] = hidden_intent_go(gain, did)
+    return results
+
+
 def run_two_recipe(layouts=TWO_RECIPE_EXPERIMENT_LAYOUTS):
     """Go/no-go check: always-send against silence in the two-recipe kitchen.
 
@@ -747,7 +927,8 @@ def run_two_recipe(layouts=TWO_RECIPE_EXPERIMENT_LAYOUTS):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "experiment", choices=("heuristic", "learned", "two-recipe", "kitchen-sweep")
+        "experiment",
+        choices=("heuristic", "learned", "two-recipe", "kitchen-sweep", "hidden-intent"),
     )
     parser.add_argument(
         "--layout-set", choices=tuple(LAYOUT_SETS), default="standard",
@@ -776,6 +957,9 @@ def main():
         results = run_kitchen_sweep(
             DEFAULT_COSTS if args.costs is None else args.costs, workers=args.workers
         )
+    elif args.experiment == "hidden-intent":
+        # Always both custom kitchens, whatever --layout-set says.
+        results = run_hidden_intent()
     elif args.experiment == "two-recipe":
         # Always the two-recipe kitchen, whatever --layout-set says.
         results = run_two_recipe()
