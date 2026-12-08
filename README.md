@@ -647,6 +647,14 @@ The sweep (`experiments.py kitchen-sweep --workers 8`) took 21 minutes for
 eight costs on 8 processes. See
 [kitchen-sweep-results.json](kitchen-sweep-results.json).
 
+![Benefit of communication over silence against message cost, one-recipe and two-recipe kitchens](figures/kitchen-benefit.png)
+
+Each line is a paired IQM difference in adjusted reward from silence, with
+its bootstrap 95% interval shaded. Always-send pays for 400 messages and
+leaves the plot by a cost of 0.10. The learned gate's benefit falls faster
+with cost in the two-recipe kitchen and stops beating silence from a cost
+of 0.75, while in the control it stays above silence at every cost.
+
 IQM adjusted reward per episode:
 
 | Kitchen | Cost | Silent | Always send | Heuristic | Learned | Matched random | Learned messages |
@@ -795,7 +803,7 @@ collects them again. Starting settings can be put in the URL, for example
 | [`layouts/two_recipe.layout`](layouts/two_recipe.layout) | The two-recipe kitchen, loaded with `pilot.load_layout`. |
 | [`layouts/one_recipe.layout`](layouts/one_recipe.layout) | One-recipe control with the two-recipe kitchen's geometry. |
 | [`test_two_recipe.py`](test_two_recipe.py) | Tests for the custom kitchens, recipe conflicts, the heuristic's mixing rule, ruined-soup counts, per-seed start tiles, the go/no-go rule and the kitchen sweep. |
-| [`plots.py`](plots.py) | Draws the cost-sweep figure from `learned-results.json`. |
+| [`plots.py`](plots.py) | Draws the cost-sweep figure from `learned-results.json` and the custom-kitchen benefit figure from `kitchen-sweep-results.json`. |
 | [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching and the statistics. |
 | [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
 | [`test_viewer.py`](test_viewer.py) | Tests that the viewer's per-tick frames match the episode metrics. |
@@ -824,6 +832,7 @@ cmp controller-variants-results.json /tmp/overcooked-variants.json
 cmp two-recipe-results.json /tmp/overcooked-two-recipe.json
 .venv/bin/python experiments.py kitchen-sweep --workers 8 --costs 0 0.1 0.25 0.5 0.75 1 1.5 2 --output /tmp/overcooked-kitchens.json
 cmp kitchen-sweep-results.json /tmp/overcooked-kitchens.json
+.venv/bin/python plots.py --figure kitchen-benefit --results kitchen-sweep-results.json --output figures/kitchen-benefit.png
 ```
 
 The learned sweep takes about 77 minutes with `--workers 2`, one layout per
