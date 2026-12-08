@@ -133,6 +133,21 @@ class RecipeMetrics(Metrics):
     wasted_ingredients: int = 0
 
 
+@dataclass
+class KitchenMetrics(RecipeMetrics):
+    """Metrics for controllers with the observe or private_choice options.
+
+    Other controllers keep Metrics or RecipeMetrics, so their results files
+    are unchanged. Onion-only kitchens report 0 ruined soups.
+    """
+
+    # Receiver decisions made with a prediction of the teammate's intent in
+    # place of a message (observe option), and how many of those predictions
+    # differed from the intent the teammate actually chose that tick.
+    predictions: int = 0
+    wrong_predictions: int = 0
+
+
 @dataclass(frozen=True)
 class Tick:
     """One tick as seen by ``run_episode``'s ``observe_tick`` callback."""
@@ -206,6 +221,7 @@ class Controller:
         fetch_limit=False,
         ingredients=ONION_ONLY,
         random_starts=False,
+        observe=False,
     ):
         """Build the controller for one layout.
 
@@ -228,6 +244,12 @@ class Controller:
         ``random_starts``: each seed draws both players' start tiles from
         the empty floor instead of using the layout's fixed tiles (see
         start_state).
+        ``observe``: a receiver that gets no message watches its teammate
+        instead. It predicts the teammate's intent from the visible state
+        with the public rule (see predict_intent) and gives way to that
+        prediction exactly as it would to a message. A message, when sent,
+        replaces the prediction. Without this option a receiver plans as if
+        its teammate were absent.
         """
         self.mdp = mdp
         self.set_down = set_down
@@ -235,6 +257,7 @@ class Controller:
         self.ingredients = tuple(ingredients)
         self.two_recipe = len(self.ingredients) > 1
         self.random_starts = random_starts
+        self.observe = observe
         self.floor = frozenset(mdp.get_valid_player_positions())
 
         # Per-instance cache: every argument is hashable, and routes depend only
@@ -377,6 +400,32 @@ class Controller:
             _, intent, action = min(options, key=lambda option: option[0])
             return intent, action
         return None, Action.STAY
+
+    def predict_intent(self, state, index):
+        """Predict player ``index``'s intent from the visible state only.
+
+        The public rule: the player's nearest candidate task by route, using
+        what it holds, its position and facing, the pots and the counters,
+        with ties kept in candidates() order. It ignores the player's private
+        state, such as committed choices, so it can be wrong. None when the
+        player has no reachable candidate.
+        """
+        player = state.players[index]
+        best = None
+        for intent in self.candidates(state, player):
+            route = self.route(
+                player.position, player.orientation, intent.target, None,
+                self.ROUTE_DIRECTIONS,
+            )
+            if route is not None and (best is None or route[0] < best[0]):
+                best = (route[0], intent)
+        return None if best is None else best[1]
+
+    def new_metrics(self):
+        """Empty per-episode metrics with the fields this controller reports."""
+        if self.observe:
+            return KitchenMetrics()
+        return RecipeMetrics() if self.two_recipe else Metrics()
 
     def counter_objects(self, state):
         """Map each counter tile holding an object to that object's name."""
@@ -674,7 +723,7 @@ def run_episode(
     for player, order in zip(state.players, directions):
         player.update_pos_and_or(player.position, order[0])
 
-    metrics = RecipeMetrics() if controller.two_recipe else Metrics()
+    metrics = controller.new_metrics()
     trace = None
     collision = False
     for tick in range(HORIZON):
@@ -695,11 +744,18 @@ def run_episode(
         )
         send = send_policy(controller, state, sender, sender_intent)
         message = (sender_intent or Intent("idle", None)) if send else None
+        # A watching receiver uses its prediction of the sender's intent when
+        # no message arrives. A message always replaces the prediction.
+        prediction = None
+        if controller.observe and message is None:
+            prediction = controller.predict_intent(state, sender)
+            metrics.predictions += 1
+            metrics.wrong_predictions += prediction != sender_intent
         receiver_intent, receiver_action = controller.decide(
             state,
             receiver,
             directions[receiver],
-            message=message,
+            message=message if message is not None else prediction,
             back_off=receiver_back_off,
         )
         metrics.messages_sent += message is not None
