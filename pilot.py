@@ -222,6 +222,7 @@ class Controller:
         ingredients=ONION_ONLY,
         random_starts=False,
         observe=False,
+        private_choice=False,
     ):
         """Build the controller for one layout.
 
@@ -250,6 +251,12 @@ class Controller:
         prediction exactly as it would to a message. A message, when sent,
         replaces the prediction. Without this option a receiver plans as if
         its teammate were absent.
+        ``private_choice``: an agent holding an ingredient draws which pot
+        to add it to at random instead of taking the nearest, and in
+        two-recipe kitchens an empty-handed agent draws which ingredient to
+        fetch. A choice is kept until it is done or no longer available
+        (see private_candidates). The draws are private, so watching the
+        agent cannot predict them, but a message announces them.
         """
         self.mdp = mdp
         self.set_down = set_down
@@ -258,6 +265,8 @@ class Controller:
         self.two_recipe = len(self.ingredients) > 1
         self.random_starts = random_starts
         self.observe = observe
+        self.private_choice = private_choice
+        self.begin_episode(None)
         self.floor = frozenset(mdp.get_valid_player_positions())
 
         # Per-instance cache: every argument is hashable, and routes depend only
@@ -365,6 +374,8 @@ class Controller:
         """
         player = state.players[index]
         teammate = state.players[1 - index]
+        if self.private_choice:
+            self.drop_finished_choice(player, index)
         # After a collision, one player tries to step aside before choosing a task.
         for direction in back_off:
             tile = Action.move_in_direction(player.position, direction)
@@ -372,6 +383,10 @@ class Controller:
                 return None, direction
 
         candidates = list(self.candidates(state, player))
+        if self.private_choice:
+            candidates = self.private_candidates(
+                state, index, directions, message, candidates
+            )
         options = self._options(state, index, directions, message, candidates)
         if not options and not self._options(state, index, directions, None, candidates):
             # Only reached when no direct task is reachable even without a
@@ -400,6 +415,96 @@ class Controller:
             _, intent, action = min(options, key=lambda option: option[0])
             return intent, action
         return None, Action.STAY
+
+    def begin_episode(self, seed):
+        """Reset per-episode private state before an episode with ``seed``."""
+        self.seed = seed
+        # Each agent's committed private choice, as (kind, key), and how
+        # many choices it has drawn so far this episode.
+        self.choices = [None, None]
+        self.draws = [0, 0]
+
+    def private_state(self):
+        """Copy of the private choice state, for side calls to decide."""
+        return list(self.choices), list(self.draws)
+
+    def restore_private_state(self, saved):
+        self.choices, self.draws = list(saved[0]), list(saved[1])
+
+    def private_draw(self, index, keys):
+        """Draw agent ``index``'s next private choice from sorted ``keys``.
+
+        The k-th draw of an agent in an episode always uses the same random
+        stream, keyed by (seed, agent, k), whatever the send policy does.
+        """
+        rng = Random(f"private:{self.seed}:{index}:{self.draws[index]}")
+        self.draws[index] += 1
+        return keys[int(rng.random() * len(keys))]
+
+    def drop_finished_choice(self, player, index):
+        """Forget a choice once its task is done.
+
+        An ingredient choice is done when the agent holds something, and a
+        pot choice when it no longer holds an ingredient.
+        """
+        choice = self.choices[index]
+        holding_ingredient = (
+            player.has_object() and player.get_object().name in INGREDIENTS
+        )
+        if choice is not None and (
+            (choice[0] == "ingredient" and player.has_object())
+            or (choice[0] == "pot" and not holding_ingredient)
+        ):
+            self.choices[index] = None
+
+    def private_candidates(self, state, index, directions, message, candidates):
+        """Keep only the ingredient fetches or pot additions an agent chose.
+
+        Empty-handed agents with more than one ingredient to fetch choose an
+        ingredient. Agents holding an ingredient choose a pot. Other tasks,
+        such as fetching a dish, still compete by distance. The choice is
+        drawn among the options the agent can take this tick, after giving
+        way to a message, and drawn again when the kept choice is no longer
+        among them.
+        """
+        player = state.players[index]
+        if not player.has_object():
+            if len(self.ingredients) < 2:
+                return candidates
+            kind = "ingredient"
+            group = [
+                intent for intent in candidates
+                if intent.task.removeprefix("fetch_") in INGREDIENTS
+            ]
+
+            def key(intent):
+                return intent.task.removeprefix("fetch_")
+        elif player.get_object().name in INGREDIENTS:
+            kind = "pot"
+            group = [
+                intent for intent in candidates
+                if intent.task.startswith("add_") or intent.task == "finish_filling"
+            ]
+
+            def key(intent):
+                return intent.target
+        else:
+            return candidates
+        available = sorted(
+            {key(intent) for _, intent, _ in self._options(
+                state, index, directions, message, group
+            )}
+        )
+        if not available:
+            return candidates
+        choice = self.choices[index]
+        if choice is None or choice[0] != kind or choice[1] not in available:
+            choice = (kind, self.private_draw(index, available))
+            self.choices[index] = choice
+        return [
+            intent for intent in candidates
+            if intent not in group or key(intent) == choice[1]
+        ]
 
     def predict_intent(self, state, index):
         """Predict player ``index``'s intent from the visible state only.
@@ -720,6 +825,7 @@ def run_episode(
         tuple(rng.sample(list(Direction.ALL_DIRECTIONS), 4)) for _ in range(2)
     )
     state = controller.start_state(seed)
+    controller.begin_episode(seed)
     for player, order in zip(state.players, directions):
         player.update_pos_and_or(player.position, order[0])
 
@@ -764,12 +870,15 @@ def run_episode(
         )
 
         if capture_trace and message is not None and trace is None:
+            # A side call: it must not change the receiver's private choices.
+            saved = controller.private_state()
             silent_intent, silent_action = controller.decide(
                 state,
                 receiver,
                 directions[receiver],
                 back_off=receiver_back_off,
             )
+            controller.restore_private_state(saved)
             if silent_action != receiver_action:
                 trace = {
                     "seed": seed,
