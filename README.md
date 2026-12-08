@@ -632,6 +632,122 @@ kitchen passes both go/no-go conditions (+29.36, 96% of it from tick 10 on).
 The go/no-go table above keeps both scripts. The bundled layouts keep the
 original script, so every earlier result is unchanged.
 
+## Communication benefit in the custom kitchens
+
+Does sending help more where a teammate's intent cannot be read from what
+it holds? We ran the full cost sweep on the two-recipe kitchen and on a
+one-recipe control ([`layouts/one_recipe.layout`](layouts/one_recipe.layout)):
+the same geometry, start tiles and primary script, with a second onion crate
+in place of the tomatoes and onion orders only, so any carried onion fits
+any open pot. Each kitchen has silent, always-send, the heuristic, the
+learned gate (gate D, refit at each cost on training seeds 1000–1999) and
+its matched random gate, all on held-out seeds 2000–2499. Gate E
+(approximate Q) is not in the repository, so its results are still pending.
+The sweep (`experiments.py kitchen-sweep --workers 8`) took 21 minutes for
+eight costs on 8 processes. See
+[kitchen-sweep-results.json](kitchen-sweep-results.json).
+
+IQM adjusted reward per episode:
+
+| Kitchen | Cost | Silent | Always send | Heuristic | Learned | Matched random | Learned messages |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| One recipe | 0.00 | 272.40 | 302.32 | 302.32 | 304.56 | 288.75 | 23.72 |
+| One recipe | 0.10 | 272.40 | 262.32 | 292.69 | 300.39 | 285.32 | 21.38 |
+| One recipe | 0.25 | 272.40 | 202.32 | 278.25 | 296.52 | 281.21 | 18.36 |
+| One recipe | 0.50 | 272.40 | 102.32 | 254.12 | 291.45 | 275.50 | 13.85 |
+| One recipe | 0.75 | 272.40 | 2.32 | 229.91 | 285.12 | 271.99 | 11.88 |
+| One recipe | 1.00 | 272.40 | −97.68 | 205.74 | 283.03 | 269.52 | 10.10 |
+| One recipe | 1.50 | 272.40 | −297.68 | 157.46 | 279.32 | 265.39 | 8.59 |
+| One recipe | 2.00 | 272.40 | −497.68 | 109.45 | 275.71 | 262.15 | 7.89 |
+| Two recipes | 0.00 | 251.44 | 280.80 | 280.80 | 270.32 | 271.47 | 31.89 |
+| Two recipes | 0.10 | 251.44 | 240.80 | 271.70 | 267.87 | 266.32 | 27.89 |
+| Two recipes | 0.25 | 251.44 | 180.80 | 258.06 | 263.58 | 261.02 | 23.96 |
+| Two recipes | 0.50 | 251.44 | 80.80 | 235.27 | 257.20 | 254.42 | 19.18 |
+| Two recipes | 0.75 | 251.44 | −19.20 | 212.45 | 252.81 | 249.34 | 15.04 |
+| Two recipes | 1.00 | 251.44 | −119.20 | 189.68 | 250.86 | 247.30 | 11.14 |
+| Two recipes | 1.50 | 251.44 | −319.20 | 143.83 | 249.79 | 244.40 | 7.78 |
+| Two recipes | 2.00 | 251.44 | −519.20 | 97.26 | 249.49 | 243.71 | 5.73 |
+
+**Always-send helps about as much in both kitchens:** +29.36 (+26.88 to
++31.60) over silence with two recipes and +29.92 (+26.64 to +33.36) with
+one. Hiding the recipe did not make messages worth more here. The
+heuristic again matched always-send on every seed, with 92.85 and 95.87
+messages per episode (IQMs).
+
+**Primary comparison: orders, learned minus its matched random gate.** In the
+two-recipe kitchen the learned gate is no better than random sending at
+cost 0 (−0.06 orders) and only slightly better at higher costs (+0.08 to
++0.28 by IQM, +0.00 to +0.18 by mean). In the one-recipe control it beats
+random at every cost by +0.60 to +0.82 orders. Paired differences in
+completed orders per episode, IQM with bootstrap 95% intervals, and the
+mean difference:
+
+| Kitchen | Cost | Learned − random | Mean | Learned − heuristic | Mean | Learned − silent | Mean |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Two recipes | 0.00 | −0.06 (−0.15 to +0.04) | −0.09 | −0.52 (−0.63 to −0.42) | −0.71 | +0.94 (+0.81 to +1.06) | +0.81 |
+| Two recipes | 0.10 | +0.08 (−0.00 to +0.17) | +0.00 | −0.50 (−0.61 to −0.40) | −0.73 | +0.97 (+0.83 to +1.08) | +0.79 |
+| Two recipes | 0.25 | +0.14 (+0.04 to +0.23) | +0.04 | −0.54 (−0.66 to −0.44) | −0.79 | +0.93 (+0.79 to +1.05) | +0.73 |
+| Two recipes | 0.50 | +0.15 (+0.01 to +0.28) | +0.03 | −0.65 (−0.81 to −0.50) | −0.90 | +0.82 (+0.65 to +0.98) | +0.62 |
+| Two recipes | 0.75 | +0.20 (+0.06 to +0.34) | +0.06 | −0.78 (−0.94 to −0.63) | −1.06 | +0.69 (+0.52 to +0.84) | +0.47 |
+| Two recipes | 1.00 | +0.19 (+0.03 to +0.33) | +0.11 | −0.90 (−1.06 to −0.74) | −1.12 | +0.57 (+0.39 to +0.73) | +0.40 |
+| Two recipes | 1.50 | +0.25 (+0.11 to +0.39) | +0.14 | −0.96 (−1.11 to −0.80) | −1.20 | +0.51 (+0.34 to +0.68) | +0.32 |
+| Two recipes | 2.00 | +0.28 (+0.14 to +0.41) | +0.18 | −0.98 (−1.13 to −0.83) | −1.22 | +0.49 (+0.33 to +0.64) | +0.30 |
+| One recipe | 0.00 | +0.79 (+0.64 to +0.94) | +0.63 | +0.11 (−0.08 to +0.30) | +0.03 | +1.61 (+1.43 to +1.78) | +1.62 |
+| One recipe | 0.10 | +0.76 (+0.60 to +0.91) | +0.62 | +0.02 (−0.17 to +0.21) | −0.03 | +1.52 (+1.34 to +1.69) | +1.56 |
+| One recipe | 0.25 | +0.77 (+0.62 to +0.92) | +0.67 | −0.03 (−0.20 to +0.15) | −0.04 | +1.46 (+1.29 to +1.64) | +1.55 |
+| One recipe | 0.50 | +0.82 (+0.65 to +0.98) | +0.79 | −0.17 (−0.38 to +0.03) | −0.10 | +1.33 (+1.15 to +1.51) | +1.49 |
+| One recipe | 0.75 | +0.62 (+0.46 to +0.77) | +0.72 | −0.42 (−0.63 to −0.22) | −0.23 | +1.08 (+0.91 to +1.24) | +1.36 |
+| One recipe | 1.00 | +0.63 (+0.49 to +0.77) | +0.77 | −0.49 (−0.68 to −0.31) | −0.28 | +1.00 (+0.85 to +1.17) | +1.31 |
+| One recipe | 1.50 | +0.63 (+0.49 to +0.78) | +0.78 | −0.55 (−0.74 to −0.35) | −0.33 | +0.95 (+0.78 to +1.11) | +1.26 |
+| One recipe | 2.00 | +0.60 (+0.46 to +0.74) | +0.76 | −0.60 (−0.79 to −0.40) | −0.37 | +0.90 (+0.74 to +1.06) | +1.22 |
+
+In the two-recipe kitchen the learned gate completes fewer orders than the
+heuristic at every cost. In the control it is within noise of the heuristic
+up to cost 0.50 and trails it from 0.75 on. It sends far fewer messages
+(5.73 to 31.89 per episode against about 93). In adjusted reward it trails the heuristic at costs 0
+and 0.10 in the two-recipe kitchen and leads from 0.25 on; in the control
+it is within noise at cost 0 and leads from 0.10 on. Adjusted-reward
+differences, IQM with bootstrap 95% intervals:
+
+| Kitchen | Cost | Learned − random | Learned − heuristic | Learned − silent | Always send − silent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Two recipes | 0.00 | −1.15 (−2.94 to +0.76) | −10.48 (−12.64 to −8.48) | +18.88 (+16.24 to +21.20) | +29.36 (+26.88 to +31.60) |
+| Two recipes | 0.10 | +1.55 (−0.28 to +3.34) | −3.83 (−5.99 to −1.95) | +16.43 (+13.69 to +18.72) | −10.64 (−13.12 to −8.40) |
+| Two recipes | 0.25 | +2.56 (+0.41 to +4.40) | +5.53 (+3.04 to +7.52) | +12.14 (+9.18 to +14.48) | −70.64 (−73.12 to −68.40) |
+| Two recipes | 0.50 | +2.78 (+0.13 to +5.34) | +21.92 (+18.67 to +24.83) | +5.76 (+2.44 to +8.82) | −170.64 (−173.12 to −168.40) |
+| Two recipes | 0.75 | +3.47 (+1.11 to +5.83) | +40.36 (+37.44 to +43.28) | +1.37 (−1.61 to +4.16) | −270.64 (−273.12 to −268.40) |
+| Two recipes | 1.00 | +3.56 (+0.71 to +6.08) | +61.18 (+57.89 to +64.54) | −0.58 (−3.98 to +2.26) | −370.64 (−373.12 to −368.40) |
+| Two recipes | 1.50 | +5.39 (+2.88 to +7.96) | +105.96 (+102.68 to +109.50) | −1.65 (−4.76 to +1.35) | −570.64 (−573.12 to −568.40) |
+| Two recipes | 2.00 | +5.78 (+3.31 to +8.15) | +152.23 (+148.46 to +155.92) | −1.95 (−4.83 to +0.78) | −770.64 (−773.12 to −768.40) |
+| One recipe | 0.00 | +15.81 (+12.83 to +18.77) | +2.24 (−1.60 to +5.92) | +32.16 (+28.56 to +35.52) | +29.92 (+26.64 to +33.36) |
+| One recipe | 0.10 | +15.08 (+12.02 to +18.01) | +7.70 (+3.97 to +11.20) | +27.99 (+24.40 to +31.30) | −10.08 (−13.36 to −6.64) |
+| One recipe | 0.25 | +15.31 (+12.34 to +18.21) | +18.27 (+15.12 to +21.43) | +24.12 (+20.82 to +27.53) | −70.08 (−73.36 to −66.64) |
+| One recipe | 0.50 | +15.95 (+12.89 to +18.88) | +37.33 (+33.94 to +40.64) | +19.05 (+15.73 to +22.40) | −170.08 (−173.36 to −166.64) |
+| One recipe | 0.75 | +13.13 (+10.48 to +15.91) | +55.22 (+51.98 to +58.49) | +12.72 (+9.70 to +15.71) | −270.08 (−273.36 to −266.64) |
+| One recipe | 1.00 | +13.51 (+11.10 to +15.97) | +77.29 (+74.21 to +80.31) | +10.63 (+7.82 to +13.55) | −370.08 (−373.36 to −366.64) |
+| One recipe | 1.50 | +13.93 (+11.50 to +16.42) | +121.86 (+118.49 to +125.43) | +6.92 (+4.04 to +9.85) | −570.08 (−573.36 to −566.64) |
+| One recipe | 2.00 | +13.56 (+11.19 to +15.87) | +166.26 (+162.46 to +170.02) | +3.31 (+0.62 to +6.04) | −770.08 (−773.36 to −766.64) |
+
+The cost-0 check (learned − heuristic ≥ 0) fails in the two-recipe kitchen
+(−10.48) and passes in the control. The held-out message budgets match
+within 5% at every cost in both kitchens.
+
+**The learned gate mixes more soups than silence.** In the two-recipe
+kitchen silence ruins 0.51 soups per episode (mean) and the matched random
+gate 0.42 to 0.76, but the learned gate ruins 1.07 to 1.21 at every cost.
+We traced seeds 2000–2099 with the cost-0 gate refit from the same training
+data. Every one of its 113 ruined soups came from a race in which no message
+was sent on that tick or the one before. It sends at only 33% of its
+eligible `add_onion` conflicts and 20% of its `add_tomato` ones, and spends
+most of its messages on plating and fetching. Races between an onion and a
+tomato carrier were fewer than under silence (3.49 against 4.22 per
+episode) but more of them ended in a mix, about one in three against one in
+eight. Our reading is that its other messages change when the agents reach
+a pot, and its features (task, steps to target, lead) cannot tell a mixing
+race from any other conflict, so it rarely pays for the one message that
+would prevent it. This is an interpretation of the traces, not a tested
+cause.
+
 ## Statistics
 
 Each condition is summarized by its interquartile mean (IQM) over evaluation
@@ -673,11 +789,12 @@ collects them again. Starting settings can be put in the URL, for example
 | --- | --- |
 | [`pilot.py`](pilot.py) | Scripted controller (including counter handoffs), the silent, always-send and heuristic gates, and the episode loop. Runs the silent vs always-send pilot. |
 | [`learned.py`](learned.py) | Paired replay and the finite-horizon Q fit for the learned gate. |
-| [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, the learned gate's checks, and the two-recipe go/no-go check. |
+| [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, the learned gate's checks, the two-recipe go/no-go check and the custom-kitchen cost sweep. |
 | [`diagnostics.py`](diagnostics.py) | Counts agent decisions frozen holding a dish or an onion, and deliveries by agent, for silent and the heuristic. |
 | [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
 | [`layouts/two_recipe.layout`](layouts/two_recipe.layout) | The two-recipe kitchen, loaded with `pilot.load_layout`. |
-| [`test_two_recipe.py`](test_two_recipe.py) | Tests for the two-recipe layout, recipe conflicts, the heuristic's mixing rule, ruined-soup counts and the go/no-go rule. |
+| [`layouts/one_recipe.layout`](layouts/one_recipe.layout) | One-recipe control with the two-recipe kitchen's geometry. |
+| [`test_two_recipe.py`](test_two_recipe.py) | Tests for the custom kitchens, recipe conflicts, the heuristic's mixing rule, ruined-soup counts, per-seed start tiles, the go/no-go rule and the kitchen sweep. |
 | [`plots.py`](plots.py) | Draws the cost-sweep figure from `learned-results.json`. |
 | [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching and the statistics. |
 | [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
@@ -705,12 +822,15 @@ cmp diagnostics-results.json /tmp/overcooked-diagnostics.json
 cmp controller-variants-results.json /tmp/overcooked-variants.json
 .venv/bin/python experiments.py two-recipe --output /tmp/overcooked-two-recipe.json
 cmp two-recipe-results.json /tmp/overcooked-two-recipe.json
+.venv/bin/python experiments.py kitchen-sweep --workers 8 --costs 0 0.1 0.25 0.5 0.75 1 1.5 2 --output /tmp/overcooked-kitchens.json
+cmp kitchen-sweep-results.json /tmp/overcooked-kitchens.json
 ```
 
 The learned sweep takes about 77 minutes with `--workers 2`, one layout per
 process. The worker count does not change the results. The variants
 comparison takes about 25 minutes, the two-recipe check about 3.5
-minutes, and the rest a few minutes each.
+minutes, the kitchen sweep about 21 minutes with 8 workers, and the rest a
+few minutes each.
 
 [`pilot-results.json`](pilot-results.json) contains both conditions' metrics
 for each seed and one controlled trace per map.
