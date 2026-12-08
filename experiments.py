@@ -773,10 +773,20 @@ def hidden_intent_kitchen(layout, conditions, private_choice):
 
 def prediction_error_rate(condition):
     """Share of watching predictions that differed from the actual intent."""
-    predictions = sum(episode["predictions"] for episode in condition["episodes"])
+    predictions = sum(episode.get("predictions", 0) for episode in condition["episodes"])
     if not predictions:
         return None
     return sum(episode["wrong_predictions"] for episode in condition["episodes"]) / predictions
+
+
+def kitchen_metric(condition, metric):
+    """Per-seed values of a metric, 0 where the condition does not report it.
+
+    A blind controller without private choices in the one-recipe kitchen
+    keeps the original Metrics, which have no ruined soups or predictions.
+    """
+    require_one_episode_per_seed(condition)
+    return {episode["seed"]: episode.get(metric, 0) for episode in condition["episodes"]}
 
 
 def hidden_intent_summary(conditions, comparisons):
@@ -784,14 +794,17 @@ def hidden_intent_summary(conditions, comparisons):
     return {
         "summaries": {
             metric: {
-                label: summarize(metric_by_seed(condition, metric))
+                label: summarize(kitchen_metric(condition, metric))
                 for label, condition in conditions.items()
             }
             for metric in HIDDEN_INTENT_METRICS
         },
         "comparisons": {
             f"{trial}_vs_{base}": {
-                metric: compare_metric(conditions[trial], conditions[base], metric)
+                metric: compare_paired(
+                    kitchen_metric(conditions[trial], metric),
+                    kitchen_metric(conditions[base], metric),
+                )
                 for metric in HIDDEN_INTENT_METRICS
             }
             for trial, base in comparisons
