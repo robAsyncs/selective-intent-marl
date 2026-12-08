@@ -21,6 +21,12 @@ LAYOUT_DIR = Path(__file__).resolve().parent / "layouts"
 # other layout keeps the onion-only controller, including Cramped Corridor,
 # whose tomato dispensers the committed results ignore.
 TWO_RECIPE_LAYOUTS = ("two_recipe",)
+# Control for the two-recipe kitchen: the same geometry with a second onion
+# crate where the tomatoes were and onion orders only, so a carried onion
+# always fits an open pot and intent is easier to infer.
+CONTROL_LAYOUTS = ("one_recipe",)
+# Custom kitchens draw per-seed start tiles and use PRIMARY_SCRIPT.
+CUSTOM_KITCHENS = TWO_RECIPE_LAYOUTS + CONTROL_LAYOUTS
 # Primary script for the custom kitchens. With the original script (both
 # options off), an agent that gives way at an empty pot often has no other
 # pot that takes its ingredient and nowhere to put it, so it stands still;
@@ -163,16 +169,17 @@ def load_layout(name):
 def make_controller(layout, **options):
     """Controller for a layout by name.
 
-    Two-recipe kitchens cook tomatoes too, draw per-seed start tiles, so
-    the race for an empty pot does not replay the same opening on every
-    seed, and use PRIMARY_SCRIPT. ``options`` can override any of these.
+    Custom kitchens draw per-seed start tiles, so the race for an empty pot
+    does not replay the same opening on every seed, and use PRIMARY_SCRIPT.
+    Two-recipe kitchens also cook tomatoes. ``options`` can override any of
+    these.
 
     Building a kitchen rewrites the simulator's class-level recipe values and
     cook times, so run a kitchen's episodes before building the next one.
     """
-    if layout in TWO_RECIPE_LAYOUTS:
+    if layout in CUSTOM_KITCHENS:
         options = {
-            "ingredients": TWO_RECIPES,
+            "ingredients": TWO_RECIPES if layout in TWO_RECIPE_LAYOUTS else ONION_ONLY,
             "random_starts": True,
             **PRIMARY_SCRIPT,
             **options,

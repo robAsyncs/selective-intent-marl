@@ -56,6 +56,20 @@ class TwoRecipeLayoutTests(unittest.TestCase):
             [("onion",) * 3, ("tomato",) * 3],
         )
 
+    def test_one_recipe_control_keeps_the_geometry(self):
+        two, one = load_layout("two_recipe"), load_layout("one_recipe")
+        self.assertEqual(one.get_pot_locations(), two.get_pot_locations())
+        self.assertEqual(one.get_onion_dispenser_locations(), [(3, 0), (3, 4)])
+        self.assertEqual(one.get_tomato_dispenser_locations(), [])
+        self.assertEqual(
+            [order.ingredients for order in one.get_standard_start_state().all_orders],
+            [("onion",) * 3],
+        )
+        control = make_controller("one_recipe")
+        self.assertFalse(control.two_recipe)
+        self.assertTrue(control.random_starts and control.set_down and control.fetch_limit)
+        self.assertEqual(control.floor, make_controller("two_recipe").floor)
+
     def test_bundled_layouts_still_load_by_name(self):
         self.assertEqual(load_layout("cramped_room").layout_name, "cramped_room")
 
