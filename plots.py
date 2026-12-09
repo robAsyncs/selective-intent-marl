@@ -38,6 +38,25 @@ BENEFITS = (
 # Always-send pays for 400 messages per episode and falls far below the others.
 # It is drawn but left off scale so the selective conditions stay readable.
 OFF_SCALE = {"always_send"}
+# Gate D visibility figure. Three colored gates use the first three slots of
+# the validated palette, which pass every pair check (all-pairs CVD 12.6,
+# normal vision 23.0). The fixed references are neutral and told apart by
+# line style and direct labels. Orange and aqua sit below 3:1 contrast, so
+# every line is labeled directly and the README carries the table.
+VISIBILITY_GATES = (
+    ("learned", "Learned, visibility", "#f47230", "-", "o"),
+    ("learned_without_visibility", "Learned, no visibility", "#257de0", "-", "s"),
+    ("random_matched_to_learned", "Matched random", "#00b894", "-", "^"),
+    ("conflict_rule", "Heuristic", "#6b6b6b", "-.", "D"),
+    ("always_send", "Always send", "#6b6b6b", "--", "v"),
+    ("watching", "Watching", "#6b6b6b", ":", "x"),
+)
+LEVEL_NAMES = {
+    "full": "Full",
+    "hidden_item": "Item hidden",
+    "view_1": "View range 1",
+    "blind": "Blind",
+}
 TEXT = "#1f1f1f"
 MUTED = "#6b6b6b"
 GRID = "#e6e6e6"
@@ -235,19 +254,104 @@ def plot_kitchen_benefit(results, output):
     plt.close(figure)
 
 
+def plot_gate_visibility(results, output, cost):
+    """Messages and orders per episode against observation level, one line per gate.
+
+    Reads ``gate_visibility.py`` results at one message cost. Levels run from
+    most to least the watcher sees. Points are IQMs; the orders panel shades
+    the bootstrap 95% interval of the three gates that change with the
+    cost. Always-send's 400 messages are left off the messages panel and
+    named in its title.
+    """
+    levels = list(results["results"])
+    rows = {}
+    for level in levels:
+        matches = [
+            row for row in results["results"][level]["cost_sweep"]
+            if row["message_cost"] == cost
+        ]
+        if not matches:
+            raise ValueError(f"No cost {cost} at level {level}")
+        rows[level] = matches[0]
+    x = list(range(len(levels)))
+    figure, axes = plt.subplots(1, 2, figsize=(11.5, 4.4), constrained_layout=True)
+    panels = (
+        ("messages_sent", "Messages per episode (IQM)", {"always_send"}),
+        ("completed_orders", "Orders completed per episode (IQM, 95% interval)", set()),
+    )
+    for axis, (metric, ylabel, skip) in zip(axes, panels):
+        ends = []
+        for key, label, color, style, marker in VISIBILITY_GATES:
+            if key in skip:
+                continue
+            summaries = [rows[level]["summaries"][metric][key] for level in levels]
+            values = [summary["iqm"] for summary in summaries]
+            colored = not color == MUTED
+            if metric == "completed_orders" and colored:
+                axis.fill_between(
+                    x,
+                    [summary["iqm_95_percent_interval"][0] for summary in summaries],
+                    [summary["iqm_95_percent_interval"][1] for summary in summaries],
+                    color=color, alpha=0.12, linewidth=0,
+                )
+            axis.plot(
+                x, values, color=color, linestyle=style, marker=marker,
+                linewidth=2 if colored else 1.4, markersize=8 if colored else 6,
+                markerfacecolor=color, markeredgecolor="white", markeredgewidth=1.2,
+                label=label,
+            )
+            ends.append((values[-1], label))
+        bottom, top = axis.get_ylim()
+        heights = spread_labels([h for h, _ in ends], 0.055 * (top - bottom))
+        for height, (_, label) in zip(heights, ends):
+            axis.annotate(
+                label, (x[-1], height), xytext=(10, 0), textcoords="offset points",
+                va="center", fontsize=9, color=TEXT,
+            )
+        axis.set_xticks(x, [LEVEL_NAMES.get(level, level) for level in levels])
+        axis.set_xlim(-0.2, x[-1] + 1.15)
+        axis.set_xlabel("What the receiver sees of the sender (most to least)", color=MUTED)
+        axis.set_ylabel(ylabel, color=MUTED)
+        axis.grid(axis="y", color=GRID, linewidth=0.8)
+        axis.set_axisbelow(True)
+        for side in ("top", "right"):
+            axis.spines[side].set_visible(False)
+        for side in ("left", "bottom"):
+            axis.spines[side].set_color(GRID)
+        axis.tick_params(colors=MUTED, labelsize=9)
+    axes[0].set_title(
+        f"Messages (always send: 400, off scale), cost {cost:g}",
+        color=TEXT, fontsize=11, loc="left",
+    )
+    axes[1].set_title(f"Orders, cost {cost:g}", color=TEXT, fontsize=11, loc="left")
+    handles, labels = axes[1].get_legend_handles_labels()
+    figure.legend(
+        handles, labels, frameon=False, fontsize=9, loc="outside upper left",
+        ncols=len(VISIBILITY_GATES),
+    )
+    figure.savefig(output, dpi=150)
+    plt.close(figure)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, default=Path("learned-results.json"))
     parser.add_argument("--output", type=Path, default=Path("figures/cost-sweep.png"))
     parser.add_argument(
-        "--figure", choices=("cost-sweep", "kitchen-benefit"), default="cost-sweep",
+        "--figure", choices=("cost-sweep", "kitchen-benefit", "gate-visibility"),
+        default="cost-sweep",
         help="cost-sweep reads learned-results.json; kitchen-benefit reads the "
-        "kitchen sweep results.",
+        "kitchen sweep results; gate-visibility reads gate_visibility.py results.",
+    )
+    parser.add_argument(
+        "--cost", type=float, default=0.1, help="Message cost for gate-visibility."
     )
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     results = json.loads(args.results.read_text(encoding="utf-8"))
-    if args.figure == "kitchen-benefit":
+    if args.figure == "gate-visibility":
+        plot_gate_visibility(results, args.output, args.cost)
+    elif args.figure == "kitchen-benefit":
         plot_kitchen_benefit(results, args.output)
     else:
         plot_cost_sweep(results, args.output)

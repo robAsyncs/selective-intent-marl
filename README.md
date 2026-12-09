@@ -1034,6 +1034,173 @@ visible. The current features (task, steps to target, lead) are the same
 whether or not the receiver can already infer the message. Gate E
 (approximate Q) results are still pending.
 
+## Gate D with visibility features
+
+Gate D was refit on the observability design: the two-recipe kitchen with
+the public nearest-task script, the primary script and a watching receiver
+(`observe=True`) at each observation level (full, item hidden, view range
+1, blind). It was fit at every message cost on training seeds 1000–1999,
+and evaluated on held-out seeds 2000–2499 against watching (the silent
+gate), always-send, the heuristic and a random gate. The random gate has
+the learned gate's eligibility and its calibration budget. Gate E
+(approximate Q) results are still pending.
+
+**Visibility features** (`send_features(..., visibility=True)`, off by
+default). Three flags follow the original (task, steps, lead):
+
+- *in view*: the receiver has the sender in view at its observation level
+  and range.
+- *item visible*: the receiver can see what the sender holds. With the item
+  hidden, empty hands still count as visible.
+- *prediction covers*: the receiver's watcher prediction targets the
+  sender's tile, and every task the receiver could choose that conflicts
+  with the sender's intent also conflicts with the prediction. The
+  receiver's give-way test would then give the same answer without the
+  message, so the message is redundant.
+
+Each flag uses only what the sender knows: both positions, its own held
+item, the kitchen, the receiver's public observation level and range, and
+the public prediction rule, which the sender can run on the state the
+receiver sees. Eligibility is unchanged. The fit without visibility (the
+original features) is an ablation. Both fits use the same training
+rollouts, recorded once with the longer features and projected for the
+ablation (`collect_send_probes(..., project=...)`).
+
+**Run time.** One (level, cost) cell took 11 minutes on 6 workers,
+including that level's training rollouts. The grid of four levels and
+eight costs (0 to 2, the custom-kitchen sweep grid) took 59 minutes on 6
+workers (`python gate_visibility.py --workers 6`). See
+[gate-visibility-results.json](gate-visibility-results.json).
+
+![Messages and orders per episode against observation level, one line per gate, at message cost 0.1](figures/gate-visibility.png)
+
+The figure is drawn at cost 0.1; the tables below give every cost. At
+blind, the gates reproduce the two-recipe rows of the custom-kitchen sweep
+exactly, since a blind watcher plays like silence.
+
+**Primary comparison: orders, learned minus matched random, at view range
+1.** Paired differences in completed orders per episode (IQM with bootstrap
+95% interval, and mean), with the adjusted-reward difference at each cost:
+
+| Cost | Learned − random, orders | Mean | Learned − random, adjusted reward | Mean | Learned messages (IQM) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | +0.02 (−0.11 to +0.15) | −0.03 | +0.47 (−2.25 to +2.94) | −0.67 | 21.89 |
+| 0.10 | +0.11 (−0.03 to +0.23) | +0.03 | +1.95 (−0.76 to +4.41) | +0.53 | 19.60 |
+| 0.25 | +0.05 (−0.08 to +0.19) | +0.03 | +0.79 (−1.81 to +3.51) | +0.47 | 17.20 |
+| 0.50 | +0.24 (+0.11 to +0.35) | +0.18 | +4.21 (+1.70 to +6.50) | +3.32 | 14.13 |
+| 0.75 | +0.20 (+0.06 to +0.35) | +0.13 | +3.77 (+1.09 to +6.50) | +2.70 | 11.72 |
+| 1.00 | +0.27 (+0.13 to +0.41) | +0.21 | +5.09 (+2.45 to +7.83) | +3.77 | 10.24 |
+| 1.50 | +0.34 (+0.20 to +0.47) | +0.25 | +6.96 (+4.37 to +9.41) | +5.08 | 8.03 |
+| 2.00 | +0.22 (+0.09 to +0.36) | +0.14 | +4.67 (+2.19 to +7.21) | +3.02 | 6.53 |
+
+The learned gate beats random sending from cost 0.50 on (+0.20 to +0.34
+orders, intervals above zero) and is within noise of it at costs 0 to
+0.25.
+
+**Messages per episode (IQM)**: learned with visibility / learned without
+/ matched random:
+
+| Cost | Full: learned / no visibility / random | Item hidden: learned / no visibility / random | View range 1: learned / no visibility / random | Blind: learned / no visibility / random |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 0.00 / 0.00 / 0.00 | 14.01 / 14.01 / 14.46 | 21.89 / 26.32 / 22.67 | 31.89 / 31.89 / 33.04 |
+| 0.10 | 0.00 / 0.00 / 0.00 | 12.78 / 12.78 / 13.76 | 19.60 / 22.29 / 20.05 | 27.89 / 27.89 / 27.92 |
+| 0.25 | 0.00 / 0.00 / 0.00 | 10.01 / 10.01 / 10.49 | 17.20 / 18.65 / 17.93 | 23.96 / 23.96 / 24.73 |
+| 0.50 | 0.00 / 0.00 / 0.00 | 8.02 / 8.02 / 7.96 | 14.13 / 14.21 / 14.42 | 19.18 / 19.18 / 20.78 |
+| 0.75 | 0.00 / 0.00 / 0.00 | 6.58 / 6.58 / 6.85 | 11.72 / 11.63 / 12.35 | 15.04 / 15.04 / 15.69 |
+| 1.00 | 0.00 / 0.00 / 0.00 | 5.90 / 5.90 / 5.39 | 10.24 / 10.29 / 10.15 | 11.14 / 11.14 / 11.78 |
+| 1.50 | 0.00 / 0.00 / 0.00 | 5.00 / 5.00 / 4.68 | 8.03 / 7.86 / 8.22 | 7.78 / 7.78 / 8.13 |
+| 2.00 | 0.00 / 0.00 / 0.00 | 4.11 / 4.11 / 3.96 | 6.53 / 6.48 / 6.78 | 5.73 / 5.73 / 5.89 |
+
+The learned gate sends nothing at full observation at every cost, with or
+without visibility features. There a message never changes what the
+receiver does, so its paired replays give identical returns and ties stay
+silent. It sends more as the watcher sees less: at cost 0.10, 12.78 with
+the item hidden, 19.60 at view range 1 and 27.89 blind.
+
+**Orders, learned minus matched random, at every level:**
+
+| Cost | Full | Item hidden | View range 1 | Blind |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | +0.00 (+0.00 to +0.00) | +0.43 (+0.38 to +0.50) | +0.02 (−0.11 to +0.15) | −0.06 (−0.15 to +0.04) |
+| 0.10 | +0.00 (+0.00 to +0.00) | +0.45 (+0.40 to +0.52) | +0.11 (−0.03 to +0.23) | +0.08 (−0.00 to +0.17) |
+| 0.25 | +0.00 (+0.00 to +0.00) | +0.50 (+0.42 to +0.55) | +0.05 (−0.08 to +0.19) | +0.14 (+0.04 to +0.23) |
+| 0.50 | +0.00 (+0.00 to +0.00) | +0.60 (+0.54 to +0.66) | +0.24 (+0.11 to +0.35) | +0.15 (+0.01 to +0.28) |
+| 0.75 | +0.00 (+0.00 to +0.00) | +0.64 (+0.57 to +0.70) | +0.20 (+0.06 to +0.35) | +0.20 (+0.06 to +0.34) |
+| 1.00 | +0.00 (+0.00 to +0.00) | +0.68 (+0.60 to +0.74) | +0.27 (+0.13 to +0.41) | +0.19 (+0.03 to +0.33) |
+| 1.50 | +0.00 (+0.00 to +0.00) | +0.61 (+0.52 to +0.70) | +0.34 (+0.20 to +0.47) | +0.25 (+0.11 to +0.39) |
+| 2.00 | +0.00 (+0.00 to +0.00) | +0.57 (+0.47 to +0.67) | +0.22 (+0.09 to +0.36) | +0.28 (+0.14 to +0.41) |
+
+With the item hidden the learned gate beats random sending by +0.43 to
++0.68 orders at every cost. It matches the heuristic's orders (within
+−0.03 up to cost 1) with 4 to 14 messages instead of about 91. At view
+range 1 and blind it beats random only from cost 0.25 or 0.50 on, and
+trails the heuristic by 0.5 to 1.0 orders.
+
+**With versus without visibility features, at view range 1:**
+
+| Cost | Orders, with − without | Mean | Adjusted reward, with − without | Mean | Messages with / without (IQM) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | −0.02 (−0.11 to +0.08) | −0.06 | −0.40 (−2.16 to +1.52) | −1.16 | 21.89 / 26.32 |
+| 0.10 | −0.02 (−0.11 to +0.09) | −0.02 | −0.06 (−1.87 to +2.05) | −0.22 | 19.60 / 22.29 |
+| 0.25 | +0.04 (−0.08 to +0.17) | +0.05 | +1.14 (−1.23 to +3.47) | +1.34 | 17.20 / 18.65 |
+| 0.50 | +0.03 (−0.08 to +0.15) | +0.05 | +0.42 (−1.76 to +2.69) | +0.97 | 14.13 / 14.21 |
+| 0.75 | +0.01 (−0.10 to +0.12) | −0.01 | −0.17 (−2.17 to +1.90) | −0.24 | 11.72 / 11.63 |
+| 1.00 | −0.01 (−0.12 to +0.10) | −0.01 | −0.26 (−2.38 to +1.77) | −0.26 | 10.24 / 10.29 |
+| 1.50 | +0.02 (−0.09 to +0.12) | +0.01 | +0.04 (−1.86 to +1.88) | −0.19 | 8.03 / 7.86 |
+| 2.00 | +0.03 (−0.09 to +0.14) | +0.01 | +0.38 (−1.70 to +2.40) | +0.20 | 6.53 / 6.48 |
+
+The visibility features change nothing measurable. With the item hidden,
+and at full and blind, the two fits are identical. There the flags are
+fixed by the original features: at full and blind they are constant, and
+with the item hidden "item visible" is fixed by whether the task carries
+something. At view range 1 the three flags collapse to one bit. In a
+sample of 5,649 eligible training decisions (seeds 1000–1059, sending at
+rate 0.5), 83% were out of view, with all three flags off, and 17% were in
+view, with all three on. Splitting on that bit cut messages at cost 0
+(21.89 against 26.32) and 0.10, but did not change orders or adjusted
+reward: every difference has an interval that includes zero. A message to
+an adjacent receiver is redundant, but there are few of them, and gate D
+already sends at only some eligible conflicts.
+
+**Adjusted reward (IQM) at view range 1**, with learned minus heuristic:
+
+| Cost | Orders, with − without | Mean | Adjusted reward, with − without | Mean | Messages with / without (IQM) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | −0.02 (−0.11 to +0.08) | −0.06 | −0.40 (−2.16 to +1.52) | −1.16 | 21.89 / 26.32 |
+| 0.10 | −0.02 (−0.11 to +0.09) | −0.02 | −0.06 (−1.87 to +2.05) | −0.22 | 19.60 / 22.29 |
+| 0.25 | +0.04 (−0.08 to +0.17) | +0.05 | +1.14 (−1.23 to +3.47) | +1.34 | 17.20 / 18.65 |
+| 0.50 | +0.03 (−0.08 to +0.15) | +0.05 | +0.42 (−1.76 to +2.69) | +0.97 | 14.13 / 14.21 |
+| 0.75 | +0.01 (−0.10 to +0.12) | −0.01 | −0.17 (−2.17 to +1.90) | −0.24 | 11.72 / 11.63 |
+| 1.00 | −0.01 (−0.12 to +0.10) | −0.01 | −0.26 (−2.38 to +1.77) | −0.26 | 10.24 / 10.29 |
+| 1.50 | +0.02 (−0.09 to +0.12) | +0.01 | +0.04 (−1.86 to +1.88) | −0.19 | 8.03 / 7.86 |
+| 2.00 | +0.03 (−0.09 to +0.14) | +0.01 | +0.38 (−1.70 to +2.40) | +0.20 | 6.53 / 6.48 |
+
+ADJ view_1 and hidden
+view_1
+| Cost | Watching | Always send | Heuristic | Learned | Learned, no visibility | Matched random | Learned − heuristic |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 252.96 | 280.80 | 280.24 | 267.12 | 267.52 | 266.65 | −13.12 (−16.00 to −10.72) |
+| 0.10 | 252.96 | 240.80 | 271.27 | 265.51 | 265.57 | 263.56 | −5.76 (−8.62 to −3.47) |
+| 0.25 | 252.96 | 180.80 | 257.81 | 260.51 | 259.37 | 259.72 | +2.70 (−0.01 to +5.34) |
+| 0.50 | 252.96 | 80.80 | 235.19 | 258.77 | 258.35 | 254.55 | +23.58 (+20.80 to +26.03) |
+| 0.75 | 252.96 | −19.20 | 212.72 | 255.03 | 255.20 | 251.25 | +42.30 (+39.16 to +45.46) |
+| 1.00 | 252.96 | −119.20 | 190.27 | 253.57 | 253.83 | 248.48 | +63.30 (+60.04 to +66.45) |
+| 1.50 | 252.96 | −319.20 | 144.72 | 252.26 | 252.22 | 245.30 | +107.55 (+104.01 to +111.00) |
+| 2.00 | 252.96 | −519.20 | 98.50 | 248.52 | 248.14 | 243.85 | +150.02 (+146.14 to +153.90) |
+
+**Recommendation.** The learned gate does what this design asks of it. It
+is silent when the receiver can see everything, sends more as the receiver
+sees less, and beats budget-matched random sending at the primary level
+from cost 0.50 on. It beats random sending at every cost with the item
+hidden. The visibility features are not what makes it work. The original
+features already separate the cases in these kitchens, so we would not
+keep the new flags as a claimed contribution. They are worth keeping as an
+option for a design where being in view varies independently of the task
+and distance, for example a larger view range in a larger kitchen. The
+gap to the heuristic at view range 1 and blind (0.5 to 0.6 orders at cost
+0.10) is the same gap the custom-kitchen sweep found. Closing it needs
+features that tell a mixing race from other conflicts, not visibility.
+
 ## 2v2 eavesdropping (exploratory)
 
 [`versus.py`](versus.py) puts two teams of two in one kitchen
@@ -1261,7 +1428,9 @@ collects them again. Starting settings can be put in the URL, for example
 | [`layouts/two_recipe.layout`](layouts/two_recipe.layout) | The two-recipe kitchen, loaded with `pilot.load_layout`. |
 | [`layouts/one_recipe.layout`](layouts/one_recipe.layout) | One-recipe control with the two-recipe kitchen's geometry. |
 | [`test_two_recipe.py`](test_two_recipe.py) | Tests for the custom kitchens, recipe conflicts, the heuristic's mixing rule, ruined-soup counts, per-seed start tiles, the go/no-go rule and the kitchen sweep. |
-| [`plots.py`](plots.py) | Draws the cost-sweep figure from `learned-results.json` and the custom-kitchen benefit figure from `kitchen-sweep-results.json`. |
+| [`plots.py`](plots.py) | Draws the cost-sweep figure from `learned-results.json`, the custom-kitchen benefit figure from `kitchen-sweep-results.json` and the gate D visibility figure from `gate-visibility-results.json`. |
+| [`gate_visibility.py`](gate_visibility.py) | Refits gate D at each observation level and message cost, with and without visibility features, and compares it with watching, always-send, the heuristic and a matched random gate. |
+| [`test_gate_visibility.py`](test_gate_visibility.py) | Tests that the visibility features are off by default, read only what the sender knows, keep eligibility, and project back to the original probes. |
 | [`versus.py`](versus.py) | 2v2 eavesdropping: the four-player episode loop, leaks and the opponent's snipe rule. |
 | [`test_versus.py`](test_versus.py) | Unit tests for the snipe rule, collision handling, contested pots and leak pairing. |
 | [`versus_learned.py`](versus_learned.py) | Refits the learned gate per message cost and leak rate in the 2v2 kitchen and scores every gate. |
@@ -1299,6 +1468,9 @@ cmp two-recipe-results.json /tmp/overcooked-two-recipe.json
 .venv/bin/python experiments.py kitchen-sweep --workers 8 --costs 0 0.1 0.25 0.5 0.75 1 1.5 2 --output /tmp/overcooked-kitchens.json
 cmp kitchen-sweep-results.json /tmp/overcooked-kitchens.json
 .venv/bin/python plots.py --figure kitchen-benefit --results kitchen-sweep-results.json --output figures/kitchen-benefit.png
+.venv/bin/python gate_visibility.py --workers 6 --output /tmp/overcooked-gate-visibility.json
+cmp gate-visibility-results.json /tmp/overcooked-gate-visibility.json
+.venv/bin/python plots.py --figure gate-visibility --results gate-visibility-results.json --output figures/gate-visibility.png
 .venv/bin/python experiments.py hidden-intent --output /tmp/overcooked-hidden-intent.json
 cmp hidden-intent-results.json /tmp/overcooked-hidden-intent.json
 .venv/bin/python experiments.py observability --output /tmp/overcooked-observability.json
@@ -1317,7 +1489,8 @@ The learned sweep takes about 77 minutes with `--workers 2`, one layout per
 process. The worker count does not change the results. The variants
 comparison takes about 25 minutes, the two-recipe check about 3.5
 minutes, the kitchen sweep about 21 minutes with 8 workers, the hidden-intent check
-about 4 minutes, the observability check about 10 minutes, and the rest a
+about 4 minutes, the observability check about 10 minutes, the gate D visibility sweep
+about 1 hour with 6 workers, and the rest a
 few minutes each. The versus run takes about a minute with `--workers 3`,
 and each 2v2 learned sweep about 30 minutes with `--workers 7`.
 
