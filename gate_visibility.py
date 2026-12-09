@@ -18,7 +18,6 @@ so its results are still pending.
 
 import argparse
 import json
-import time
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -51,6 +50,8 @@ LAYOUT = "two_recipe"
 COSTS = (0.0, 0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0)
 # Episode counts summarized and compared for every condition.
 METRICS = ("completed_orders", "messages_sent", "ruined_soups", "blocked_moves")
+# Per-seed values kept in the results for the gates fitted at each cost.
+PER_SEED_METRICS = ("team_return", "completed_orders", "messages_sent", "ruined_soups")
 # Paired comparisons at every (level, cost). The primary one is learned
 # minus the matched random gate on completed orders at view range 1.
 COMPARISONS = (
@@ -99,12 +100,18 @@ def _baselines_job(level):
     }
 
 
+def per_seed(condition):
+    """A condition's per-seed values of PER_SEED_METRICS, to keep the file small."""
+    return {
+        metric: metric_by_seed(condition, metric) for metric in PER_SEED_METRICS
+    }
+
+
 def cost_row(level, probes, ablation_probes, baselines, cost):
     """Fit both gates at one (level, cost), budget-match random, evaluate, compare."""
     controller = controller_for(level)
     if level not in _message_counts:
         _message_counts[level] = calibrated_message_counts(controller)
-    started = time.perf_counter()
     policy = fit_send_policy(probes, cost, visibility=True)
     ablation = fit_send_policy(ablation_probes, cost)
     calibration = evaluate(controller, CALIBRATION_SEEDS, lambda *_: policy)
@@ -148,9 +155,8 @@ def cost_row(level, probes, ablation_probes, baselines, cost):
             }
             for trial, base in COMPARISONS
         },
-        "seconds": time.perf_counter() - started,
-        "conditions": {
-            name: conditions[name]
+        "per_seed": {
+            name: per_seed(conditions[name])
             for name in ("learned", "learned_without_visibility", "random_matched_to_learned")
         },
     }
@@ -193,7 +199,6 @@ def run(levels=tuple(OBSERVABILITY_LEVELS), costs=COSTS, workers=1):
         "gate_e_approximate_q": "pending: not in the repository",
         "results": {},
     }
-    started = time.perf_counter()
     with Pool(workers) as pool:
         baselines = {level: pool.apply_async(_baselines_job, (level,)) for level in levels}
         probes = {level: collect_level_probes(pool, level) for level in levels}
@@ -212,7 +217,6 @@ def run(levels=tuple(OBSERVABILITY_LEVELS), costs=COSTS, workers=1):
             "baselines": baselines[level],
             "cost_sweep": [row for (name, _), row in zip(cells, rows) if name == level],
         }
-    results["seconds"] = time.perf_counter() - started
     return results
 
 
