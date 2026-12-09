@@ -916,6 +916,124 @@ costs that are paid before the pot reveals the choice. That is a change to
 the controller, not to the gate. Gate E (approximate Q) results are still
 pending.
 
+## Controlling observability (go/no-go)
+
+The hidden-intent check above hid intent through the task, and the watcher
+still saw enough. Here the task stays public (the nearest-task script,
+`private_choice=False`, with the primary script) and we instead control how
+much of the teammate the watcher can observe. This is a test of
+observability, not of a harder task. The watcher's observation level is an
+opt-in option (`Controller(observe=True, observe_level=...)`); the default,
+`None`, keeps the original watcher and its results:
+
+- `full`: sees the teammate's position, facing and held item, as before.
+- `hidden_item`: sees the teammate's position and whether it holds
+  something, but not what. An empty-handed teammate is predicted with the
+  public rule, since empty hands are visible. A teammate holding something
+  is assumed to carry an ingredient the watcher cannot name to its nearest
+  pot with room, so the watcher treats any ingredient it would add to that
+  pot as a conflict.
+- `view`: sees the teammate fully only within `view_range` tiles of
+  Manhattan distance, and predicts nothing beyond. We use range 1: the
+  teammate is seen only when adjacent.
+- `blind`: never predicts, which plays exactly like silence without
+  watching.
+
+A message always replaces the prediction. So always-send is one condition
+at every level.
+
+**Manipulation check.** A conflict tick is a tick with no message on which
+the sender's actual intent conflicts with what the receiver would choose
+with no information. The watcher misses the conflict when its prediction
+does not conflict with that choice, so it cannot give way. We report the
+missed share of conflict ticks alongside the exact-match error over all
+ticks.
+
+**Calibration (seeds 100–199 only).** For `hidden_item` we compared two
+public rules: the unknown-ingredient rule above and predicting nothing
+while the teammate holds something. We kept the rule that makes the better
+watcher, since a weaker one would inflate the value of messages: 258.8 IQM
+team reward against 254.0 in the two-recipe kitchen, with 0.00 ruined soups
+against 0.56. For `view` we tried ranges 1 to 5. The watcher missed 80% of
+conflicts at range 1, 22% at range 2, 3% at range 3 and almost none beyond.
+The kitchen is small, so from range 2 on the watcher plays like `full`
+(always-send − watching −2.00 at range 2 and 0.00 from range 3). Range 1 is
+the only range at which the watcher misses at least half of the conflicts,
+so we chose it. The calibration table showed the gains too, so this choice
+was not blind to them. Ordered by the calibration miss rate, the levels are
+`full` (0%), `hidden_item` (57%), `view` range 1 (80%) and `blind` (100%).
+So `view` range 1 is the most limited level that still predicts.
+
+**GO criteria, fixed before the held-out run.** (a) The missed-conflict
+rate rises from `full` to `hidden_item` and from `full` to `view`. (b) In
+the two-recipe kitchen, always-send − watching is near zero at `full`
+(interval includes zero, or the IQM is within 5 points), and at least +20
+IQM with an interval excluding zero at `view` range 1. (c) We report the
+trend across levels with a paired bootstrap interval on the gain at each
+level minus the gain at `full`. All four conditions share the held-out
+seeds, so one resample of seeds is used for all of them.
+
+### Held-out result: GO
+
+`experiments.py observability` ran once on held-out seeds 2000–2499
+(about 10 minutes, one process). See
+[observability-results.json](observability-results.json).
+
+Two recipes, levels ordered by how much the watcher sees:
+
+| Level | Watching IQM (95% CI) | Mean | Orders (IQM) | Ruined (mean) | Missed conflicts | Wrong, all ticks | Always send − watching | Mean | Heuristic − watching | Heuristic messages (IQM) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full | 280.88 (280.00 to 282.40) | 283.56 | 14.04 | 0.000 | 0.0% | 7.3% | −0.08 (−1.20 to +1.04) | −0.20 | +0.00 (+0.00 to +0.00) | 92.58 |
+| Hidden item | 263.28 (260.32 to 266.16) | 261.96 | 13.16 | 0.000 | 58.0% | 63.3% | +17.52 (+14.56 to +20.64) | +21.40 | +17.12 (+14.24 to +20.16) | 90.56 |
+| View, range 1 | 252.96 (250.48 to 255.60) | 253.84 | 12.65 | 0.634 | 79.8% | 65.3% | **+27.84 (+24.96 to +30.72)** | +29.52 | +27.28 (+24.64 to +30.08) | 92.28 |
+| Blind | 251.44 (249.68 to 253.68) | 252.88 | 12.57 | 0.508 | 100% | 91.3% | +29.36 (+26.88 to +31.60) | +30.48 | +29.36 (+26.88 to +31.60) | 92.85 |
+
+Always-send itself scores 280.80 (280.00 to 282.32) IQM, mean 283.36, 14.04
+orders, 0.000 ruined soups and 400 messages. Orders, always-send −
+watching: −0.00 at full, +0.88 with the item hidden, +1.39 at view range 1
+and +1.47 blind.
+
+One recipe (secondary reference):
+
+| Level | Watching IQM (95% CI) | Mean | Orders (IQM) | Missed conflicts | Always send − watching | Mean | Heuristic − watching |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full | 302.72 (299.76 to 305.84) | 301.24 | 15.14 | 0.0% | −0.40 (−2.96 to +2.16) | −0.28 | +0.00 |
+| Hidden item | 274.40 (272.72 to 276.16) | 271.84 | 13.72 | 76.5% | +27.92 (+24.56 to +31.36) | +29.12 | +27.36 (+23.84 to +30.80) |
+| View, range 1 | 275.36 (273.60 to 277.12) | 272.00 | 13.77 | 85.0% | +26.96 (+23.60 to +30.24) | +28.96 | +26.80 (+23.44 to +30.24) |
+| Blind | 272.40 (270.48 to 274.16) | 269.16 | 13.62 | 100% | +29.92 (+26.64 to +33.36) | +31.80 | +29.92 (+26.64 to +33.36) |
+
+Always-send scores 302.32 IQM with 400 messages, and the one-recipe kitchen
+has no ruined soups.
+
+**The criteria.** (a) In the two-recipe kitchen the missed-conflict rate
+rises from 0% at full by +58.0 points (+57.1 to +59.1) with the item hidden
+and by +79.8 points (+79.3 to +80.2) at view range 1. (b) At full,
+always-send − watching is −0.08 with an interval that includes zero. At
+view range 1 it is +27.84 (+24.96 to +30.72). (c) The trend is monotonic in
+the two-recipe kitchen. The gain over its value at full is +17.60 (+14.56
+to +20.72) with the item hidden, +27.92 (+24.96 to +30.80) at view range 1
+and +29.44 (+26.96 to +31.68) blind. **GO.**
+
+**What this shows, and what it does not.**
+- Messages are worth as much as the watcher cannot see. The more conflicts
+  watching misses, the more messages add, from nothing at full to the
+  whole blind gain.
+- This is not specific to two recipes. The one-recipe kitchen shows the
+  same pattern: +26.96 at view range 1 and +27.92 with the item hidden.
+  Hiding the item costs less in the two-recipe kitchen (+17.52), because
+  the unknown-ingredient rule still makes the watcher avoid the teammate's
+  nearest pot. In the one-recipe kitchen additions never conflict, so that
+  rule protects nothing.
+- The heuristic gate recovers almost all of always-send's gain at every
+  level with 91 to 97 messages per episode (IQM) instead of 400.
+
+**If a learned gate is refit on this design.** It is not refit here. Its
+eligibility and features would have to include what the receiver can see,
+for example whether the teammate is in view and whether its held item is
+visible. The current features (task, steps to target, lead) are the same
+whether or not the receiver can already infer the message. Gate E
+(approximate Q) results are still pending.
+
 ## Statistics
 
 Each condition is summarized by its interquartile mean (IQM) over evaluation
@@ -955,9 +1073,9 @@ collects them again. Starting settings can be put in the URL, for example
 
 | File | What it does |
 | --- | --- |
-| [`pilot.py`](pilot.py) | Scripted controller (including counter handoffs), the silent, always-send and heuristic gates, the opt-in watching receiver and private choices, and the episode loop. Runs the silent vs always-send pilot. |
+| [`pilot.py`](pilot.py) | Scripted controller (including counter handoffs), the silent, always-send and heuristic gates, the opt-in watching receiver with its observation levels and private choices, and the episode loop. Runs the silent vs always-send pilot. |
 | [`learned.py`](learned.py) | Paired replay and the finite-horizon Q fit for the learned gate. |
-| [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, the learned gate's checks, the two-recipe go/no-go check, the custom-kitchen cost sweep and the hidden-intent go/no-go check. |
+| [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, the learned gate's checks, the two-recipe go/no-go check, the custom-kitchen cost sweep the hidden-intent go/no-go check and the observability go/no-go check. |
 | [`diagnostics.py`](diagnostics.py) | Counts agent decisions frozen holding a dish or an onion, and deliveries by agent, for silent and the heuristic. |
 | [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
 | [`layouts/two_recipe.layout`](layouts/two_recipe.layout) | The two-recipe kitchen, loaded with `pilot.load_layout`. |
@@ -967,6 +1085,7 @@ collects them again. Starting settings can be put in the URL, for example
 | [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching and the statistics. |
 | [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
 | [`test_watching.py`](test_watching.py) | Tests for the watching receiver, the difference-in-differences statistic and the hidden-intent GO rule. |
+| [`test_observability.py`](test_observability.py) | Tests that each observation level reads only what it allows, that a message replaces every level, the conflict-tick counts, and the observability statistics and GO rule. |
 | [`test_private_choice.py`](test_private_choice.py) | Tests that private choices are random, kept, redrawn when unavailable, keyed by seed, agent and draw count, and independent of the gate. |
 | [`test_viewer.py`](test_viewer.py) | Tests that the viewer's per-tick frames match the episode metrics. |
 
@@ -997,13 +1116,15 @@ cmp kitchen-sweep-results.json /tmp/overcooked-kitchens.json
 .venv/bin/python plots.py --figure kitchen-benefit --results kitchen-sweep-results.json --output figures/kitchen-benefit.png
 .venv/bin/python experiments.py hidden-intent --output /tmp/overcooked-hidden-intent.json
 cmp hidden-intent-results.json /tmp/overcooked-hidden-intent.json
+.venv/bin/python experiments.py observability --output /tmp/overcooked-observability.json
+cmp observability-results.json /tmp/overcooked-observability.json
 ```
 
 The learned sweep takes about 77 minutes with `--workers 2`, one layout per
 process. The worker count does not change the results. The variants
 comparison takes about 25 minutes, the two-recipe check about 3.5
 minutes, the kitchen sweep about 21 minutes with 8 workers, the hidden-intent check
-about 4 minutes, and the rest a
+about 4 minutes, the observability check about 10 minutes, and the rest a
 few minutes each.
 
 [`pilot-results.json`](pilot-results.json) contains both conditions' metrics
