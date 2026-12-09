@@ -141,5 +141,67 @@ class ConflictTickTests(unittest.TestCase):
         self.assertEqual(metrics.conflict_ticks, 0)
 
 
+
+class ObservabilityStatisticTests(unittest.TestCase):
+    def setUp(self):
+        from random import Random
+
+        rng = Random(3)
+        self.seeds = range(40)
+        self.always = {seed: rng.randrange(250, 320) for seed in self.seeds}
+        self.full = {seed: self.always[seed] - rng.randrange(-5, 5) for seed in self.seeds}
+        self.limited = {seed: self.always[seed] - rng.randrange(10, 40) for seed in self.seeds}
+
+    def test_gain_change_with_a_shared_trial_is_the_baseline_difference(self):
+        from experiments import compare_paired, paired_gain_change
+
+        change = paired_gain_change(self.always, self.limited, self.always, self.full)
+        direct = compare_paired(self.full, self.limited)
+        self.assertAlmostEqual(change["iqm_change"], direct["iqm_difference"])
+        for ours, theirs in zip(
+            change["iqm_change_95_percent_interval"],
+            direct["iqm_difference_95_percent_interval"],
+        ):
+            self.assertAlmostEqual(ours, theirs)
+        low, high = change["iqm_change_95_percent_interval"]
+        self.assertGreater(low, 0)
+        self.assertLessEqual(low, change["iqm_change"])
+        self.assertLessEqual(change["iqm_change"], high)
+
+    def test_missed_conflict_rate_pools_ticks(self):
+        from experiments import missed_conflict_change, missed_conflict_rate
+
+        def condition(pairs):
+            return {
+                "episodes": [
+                    {"seed": seed, "conflict_ticks": ticks, "missed_conflicts": missed}
+                    for seed, (ticks, missed) in enumerate(pairs)
+                ]
+            }
+
+        full = condition([(10, 0), (30, 3)])
+        limited = condition([(10, 5), (30, 27)])
+        self.assertEqual(missed_conflict_rate(full), 3 / 40)
+        self.assertEqual(missed_conflict_rate(limited, [1, 1]), 27 / 30)
+        change = missed_conflict_change(limited, full)
+        self.assertAlmostEqual(change["rate_change"], 32 / 40 - 3 / 40)
+
+    def test_go_rule(self):
+        from experiments import observability_go
+
+        def gain(value, low, high):
+            return {"iqm_difference": value, "iqm_difference_95_percent_interval": [low, high]}
+
+        up = {"hidden_item": {"rate_change": 0.5}, "view_1": {"rate_change": 0.7}}
+        good = {"full": gain(-1, -3, 1), "view_1": gain(24, 15, 30)}
+        self.assertTrue(observability_go(up, good))
+        # A small full gain whose interval excludes zero still passes.
+        self.assertTrue(observability_go(up, {**good, "full": gain(3, 1, 5)}))
+        self.assertFalse(observability_go(up, {**good, "full": gain(8, 4, 12)}))
+        self.assertFalse(observability_go(up, {**good, "view_1": gain(18, 10, 25)}))
+        self.assertFalse(observability_go(up, {**good, "view_1": gain(24, -1, 30)}))
+        self.assertFalse(observability_go({**up, "hidden_item": {"rate_change": 0}}, good))
+
+
 if __name__ == "__main__":
     unittest.main()

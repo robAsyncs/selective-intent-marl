@@ -123,6 +123,31 @@ HIDDEN_INTENT_CONDITIONS = {
 PUBLIC_CHOICE_CONDITIONS = ("blind_silent", "watching", "always_send")
 HIDDEN_INTENT_METRICS = TWO_RECIPE_METRICS + ("predictions", "wrong_predictions")
 
+# Observability check in both custom kitchens with the public nearest-task
+# script (no private choices) and the primary script. The watcher's
+# observe_level, from most to least seen, with view_range for "view". The
+# view range was chosen on calibration seeds 100-199: at range 1 the watcher
+# misses 80% of conflicts in the two-recipe kitchen, the only range at which
+# it misses at least half; from range 2 on it misses at most 22% and plays
+# like the full watcher. Ordered by the calibration miss rate at conflict
+# ticks (full 0%, hidden_item 57%, view_1 80%, blind 100%).
+OBSERVABILITY_LEVELS = {
+    "full": ("full", None),
+    "hidden_item": ("hidden_item", None),
+    "view_1": ("view", 1),
+    "blind": ("blind", None),
+}
+# The most limited level that still predicts, for GO criterion (b).
+MOST_LIMITED_LEVEL = "view_1"
+# GO (b): at full, always-send minus watching must have an interval that
+# includes zero or an IQM within this many points of zero.
+FEW_POINTS = 5
+OBSERVABILITY_METRICS = HIDDEN_INTENT_METRICS + (
+    "conflict_ticks",
+    "missed_conflicts",
+    "conflict_wrong_predictions",
+)
+
 # Paired adjusted-reward comparisons reported at every message cost.
 SWEEP_COMPARISONS = (
     ("learned", "silent"),
@@ -870,6 +895,188 @@ def run_hidden_intent():
     return results
 
 
+def paired_gain_change(trial_a, base_a, trial_b, base_b):
+    """(trial_a - base_a) - (trial_b - base_b) on the same seeds.
+
+    All four conditions ran on the same seeds, so each bootstrap resample
+    draws seeds with replacement once, from Random(0) as in compare_paired,
+    and uses them for every condition. Reported for the IQM differences
+    (headline) and the mean per-seed differences.
+    """
+    conditions = (trial_a, base_a, trial_b, base_b)
+    if not trial_a or any(condition.keys() != trial_a.keys() for condition in conditions):
+        raise ValueError("Paired comparisons require the same nonempty set of seeds")
+
+    def iqm_change(sample):
+        return (
+            iqm(trial_a[seed] for seed in sample) - iqm(base_a[seed] for seed in sample)
+        ) - (iqm(trial_b[seed] for seed in sample) - iqm(base_b[seed] for seed in sample))
+
+    def mean_change(sample):
+        return mean(
+            (trial_a[seed] - base_a[seed]) - (trial_b[seed] - base_b[seed])
+            for seed in sample
+        )
+
+    seeds = sorted(trial_a)
+    return {
+        "iqm_change": iqm_change(seeds),
+        "iqm_change_95_percent_interval": bootstrap_seeds(seeds, iqm_change),
+        "mean_change": mean_change(seeds),
+        "mean_change_95_percent_interval": bootstrap_seeds(seeds, mean_change),
+    }
+
+
+def missed_conflict_rate(condition, seeds=None):
+    """Share of conflict ticks the watcher missed, pooled over episodes."""
+    episodes = condition["episodes"]
+    if seeds is not None:
+        by_seed = {episode["seed"]: episode for episode in episodes}
+        episodes = [by_seed[seed] for seed in seeds]
+    ticks = sum(episode["conflict_ticks"] for episode in episodes)
+    return sum(episode["missed_conflicts"] for episode in episodes) / ticks if ticks else None
+
+
+def missed_conflict_change(limited, full):
+    """Increase in the pooled missed-conflict rate from ``full`` to ``limited``.
+
+    The interval resamples seeds with replacement from Random(0) and pools
+    each condition's conflict ticks over the resampled seeds.
+    """
+    require_one_episode_per_seed(limited, full)
+    seeds = sorted(episode["seed"] for episode in full["episodes"])
+
+    def change(sample):
+        return missed_conflict_rate(limited, sample) - missed_conflict_rate(full, sample)
+
+    return {
+        "rate_change": change(seeds),
+        "rate_change_95_percent_interval": bootstrap_seeds(seeds, change),
+    }
+
+
+def observability_go(manipulation, gains, most_limited=MOST_LIMITED_LEVEL, threshold=GO_MIN_IQM_GAIN):
+    """Apply the observability GO criteria in the two-recipe kitchen.
+
+    ``manipulation`` maps each limited level to missed_conflict_change
+    against full, and ``gains`` maps each level to always-send minus
+    watching from compare_paired. GO needs (a) a higher missed-conflict rate
+    at hidden_item and at the view level than at full; (b) a gain at full
+    whose interval includes zero or whose IQM is within FEW_POINTS of zero,
+    and a gain at the most limited level that still predicts of at least
+    ``threshold`` with an interval that excludes zero.
+    """
+    full = gains["full"]
+    low, high = full["iqm_difference_95_percent_interval"]
+    limited = gains[most_limited]
+    return (
+        all(change["rate_change"] > 0 for change in manipulation.values())
+        and (low <= 0 <= high or abs(full["iqm_difference"]) <= FEW_POINTS)
+        and limited["iqm_difference"] >= threshold
+        and excludes_zero(limited)
+    )
+
+
+def run_observability():
+    """Go/no-go check: does always-send beat watching once watching sees less?
+
+    Runs watching (silent) and the heuristic at every OBSERVABILITY_LEVELS
+    level, and always-send once (a message every tick replaces any
+    prediction, so the level does not matter), in both custom kitchens on
+    the held-out seeds, with the public script. Reports always-send and the
+    heuristic minus watching at each level, the missed-conflict rate, and
+    the trend from full to the most limited level. GO is decided in the
+    two-recipe kitchen; the one-recipe kitchen is a secondary reference.
+    Gate D is not refit and gate E (approximate Q) is still pending.
+    """
+    results = {
+        "horizon": HORIZON,
+        "evaluation_seeds": list(HELD_OUT_SEEDS),
+        "bootstrap_resamples": BOOTSTRAP_RESAMPLES,
+        "go_min_iqm_gain": GO_MIN_IQM_GAIN,
+        "few_points": FEW_POINTS,
+        "controller_options": PRIMARY_SCRIPT,
+        "levels": {
+            label: {"observe_level": level, "view_range": view_range}
+            for label, (level, view_range) in OBSERVABILITY_LEVELS.items()
+        },
+        "most_limited_level": MOST_LIMITED_LEVEL,
+        "layouts": {},
+    }
+    for layout in KITCHEN_SWEEP_LAYOUTS:
+        conditions = {}
+        for label, (level, view_range) in OBSERVABILITY_LEVELS.items():
+            controller = make_controller(
+                layout, observe=True, observe_level=level, view_range=view_range
+            )
+            conditions[f"watching_{label}"] = evaluate(
+                controller, HELD_OUT_SEEDS, lambda *_: silent
+            )
+            conditions[f"conflict_rule_{label}"] = evaluate(
+                controller, HELD_OUT_SEEDS, lambda *_: conflict_rule
+            )
+        conditions["always_send"] = evaluate(
+            make_controller(layout, observe=True, observe_level="full"),
+            HELD_OUT_SEEDS,
+            lambda *_: always_send,
+        )
+        reward = {
+            label: metric_by_seed(condition, "team_return")
+            for label, condition in conditions.items()
+        }
+        comparisons = {}
+        for label in OBSERVABILITY_LEVELS:
+            for trial in ("always_send", f"conflict_rule_{label}"):
+                comparisons[f"{trial}_vs_watching_{label}"] = {
+                    metric: compare_metric(conditions[trial], conditions[f"watching_{label}"], metric)
+                    for metric in OBSERVABILITY_METRICS
+                }
+        gains = {
+            label: comparisons[f"always_send_vs_watching_{label}"]["team_return"]
+            for label in OBSERVABILITY_LEVELS
+        }
+        manipulation = {
+            label: missed_conflict_change(conditions[f"watching_{label}"], conditions["watching_full"])
+            for label in ("hidden_item", MOST_LIMITED_LEVEL)
+        }
+        results["layouts"][layout] = {
+            "summaries": {
+                metric: {
+                    label: summarize(metric_by_seed(condition, metric))
+                    for label, condition in conditions.items()
+                }
+                for metric in OBSERVABILITY_METRICS
+            },
+            "missed_conflict_rate": {
+                label: missed_conflict_rate(condition)
+                for label, condition in conditions.items()
+                if label != "always_send"
+            },
+            "prediction_error_rate": {
+                label: prediction_error_rate(condition)
+                for label, condition in conditions.items()
+            },
+            "manipulation_check": manipulation,
+            "comparisons": comparisons,
+            # Gain at the most limited predicting level minus the gain at
+            # full; with always-send shared, this is watching at full minus
+            # watching at that level.
+            "trend": {
+                label: paired_gain_change(
+                    reward["always_send"], reward[f"watching_{label}"],
+                    reward["always_send"], reward["watching_full"],
+                )
+                for label in OBSERVABILITY_LEVELS
+                if label != "full"
+            },
+            "go": observability_go(manipulation, gains),
+            "conditions": conditions,
+        }
+    (two,) = TWO_RECIPE_LAYOUTS
+    results["go"] = results["layouts"][two]["go"]
+    return results
+
+
 def run_two_recipe(layouts=TWO_RECIPE_EXPERIMENT_LAYOUTS):
     """Go/no-go check: always-send against silence in the two-recipe kitchen.
 
@@ -941,7 +1148,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "experiment",
-        choices=("heuristic", "learned", "two-recipe", "kitchen-sweep", "hidden-intent"),
+        choices=(
+            "heuristic", "learned", "two-recipe", "kitchen-sweep", "hidden-intent",
+            "observability",
+        ),
     )
     parser.add_argument(
         "--layout-set", choices=tuple(LAYOUT_SETS), default="standard",
@@ -970,6 +1180,9 @@ def main():
         results = run_kitchen_sweep(
             DEFAULT_COSTS if args.costs is None else args.costs, workers=args.workers
         )
+    elif args.experiment == "observability":
+        # Always both custom kitchens, whatever --layout-set says.
+        results = run_observability()
     elif args.experiment == "hidden-intent":
         # Always both custom kitchens, whatever --layout-set says.
         results = run_hidden_intent()
