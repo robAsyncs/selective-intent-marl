@@ -69,6 +69,12 @@ EXCLUSIVE_TASKS = {
 # two-recipe kitchens.
 INGREDIENTS = ("onion", "tomato")
 CARRIED_ITEMS = ("onion", "tomato", "dish")
+# What a watching receiver can see of its teammate (Controller observe_level),
+# from most to least.
+OBSERVE_LEVELS = ("full", "hidden_item", "view", "blind")
+# Recipe of a predicted addition whose ingredient the watcher cannot see. It
+# differs from every real recipe, so it conflicts with any addition.
+UNKNOWN_RECIPE = "unknown"
 
 
 @dataclass(frozen=True)
@@ -148,6 +154,29 @@ class KitchenMetrics(RecipeMetrics):
     wrong_predictions: int = 0
 
 
+@dataclass
+class ObservationMetrics(KitchenMetrics):
+    """Metrics for a watcher with an explicit observe_level.
+
+    A conflict tick is a prediction tick on which the sender's actual intent
+    conflicts with what the receiver would choose with no information (see
+    Intent.conflicts_with). On those ticks the watcher misses the conflict
+    when its prediction does not conflict with that choice, so it cannot
+    give way. Exact mismatches are counted too.
+    """
+
+    conflict_ticks: int = 0
+    missed_conflicts: int = 0
+    conflict_wrong_predictions: int = 0
+
+    def record_conflict(self, sender_intent, prediction, uninformed):
+        """Count a prediction tick against the receiver's uninformed choice."""
+        if uninformed is not None and uninformed.conflicts_with(sender_intent):
+            self.conflict_ticks += 1
+            self.missed_conflicts += not uninformed.conflicts_with(prediction)
+            self.conflict_wrong_predictions += prediction != sender_intent
+
+
 @dataclass(frozen=True)
 class Tick:
     """One tick as seen by ``run_episode``'s ``observe_tick`` callback."""
@@ -223,6 +252,8 @@ class Controller:
         random_starts=False,
         observe=False,
         private_choice=False,
+        observe_level=None,
+        view_range=None,
     ):
         """Build the controller for one layout.
 
@@ -251,6 +282,16 @@ class Controller:
         prediction exactly as it would to a message. A message, when sent,
         replaces the prediction. Without this option a receiver plans as if
         its teammate were absent.
+        ``observe_level``: how much of the teammate a watching receiver can
+        see. None keeps the original watcher, which sees everything, and its
+        metrics. An explicit level also counts conflict ticks
+        (ObservationMetrics). One of OBSERVE_LEVELS:
+        "full" sees the teammate's position, facing and held item, as None
+        does; "hidden_item" sees whether the teammate holds something but
+        not what; "view" sees the teammate fully only within ``view_range``
+        tiles of Manhattan distance and predicts nothing beyond; "blind"
+        never predicts, which behaves exactly like a receiver without
+        ``observe``. See predict_intent.
         ``private_choice``: an agent holding an ingredient draws which pot
         to add it to at random instead of taking the nearest, and in
         two-recipe kitchens an empty-handed agent draws which ingredient to
@@ -264,7 +305,13 @@ class Controller:
         self.ingredients = tuple(ingredients)
         self.two_recipe = len(self.ingredients) > 1
         self.random_starts = random_starts
+        if observe_level not in (None, *OBSERVE_LEVELS):
+            raise ValueError(f"Unknown observe_level {observe_level!r}")
+        if (observe_level == "view") != (view_range is not None):
+            raise ValueError("view_range is required with, and only with, observe_level 'view'")
         self.observe = observe
+        self.observe_level = observe_level
+        self.view_range = view_range
         self.private_choice = private_choice
         self.begin_episode(None)
         self.floor = frozenset(mdp.get_valid_player_positions())
@@ -507,17 +554,56 @@ class Controller:
         ]
 
     def predict_intent(self, state, index):
-        """Predict player ``index``'s intent from the visible state only.
+        """Predict player ``index``'s intent from what its teammate can see.
 
         The public rule: the player's nearest candidate task by route, using
         what it holds, its position and facing, the pots and the counters,
         with ties kept in candidates() order. It ignores the player's private
         state, such as committed choices, so it can be wrong. None when the
         player has no reachable candidate.
+
+        observe_level limits what the watcher, the other player, sees:
+        "blind" predicts nothing; "view" predicts nothing when the player is
+        more than view_range tiles away (Manhattan distance); "hidden_item"
+        uses the public rule while the player is empty-handed, which is
+        visible, and otherwise assumes it carries an unknown ingredient to
+        the nearest pot with room (see hidden_item_intent).
         """
         player = state.players[index]
+        level = self.observe_level
+        if level == "blind":
+            return None
+        if level == "view":
+            watcher = state.players[1 - index].position
+            distance = sum(abs(a - b) for a, b in zip(player.position, watcher))
+            if distance > self.view_range:
+                return None
+        if level == "hidden_item" and player.has_object():
+            return self.hidden_item_intent(state, player)
+        return self.nearest_intent(player, self.candidates(state, player))
+
+    def hidden_item_intent(self, state, player):
+        """Prediction for a player seen holding something unknown.
+
+        It is assumed to carry an ingredient the watcher cannot name to the
+        nearest pot with room, so it conflicts with any ingredient the
+        watcher would add there (recipe UNKNOWN_RECIPE). In onion-only
+        kitchens recipes are not tracked, so additions never conflict.
+        """
+        pots = self.mdp.get_pot_states(state)
+        recipe = UNKNOWN_RECIPE if self.two_recipe else None
+        return self.nearest_intent(
+            player,
+            (
+                Intent("add_unknown", tile, recipe)
+                for tile in pots["empty"] + pots["1_items"] + pots["2_items"]
+            ),
+        )
+
+    def nearest_intent(self, player, intents):
+        """The intent with the shortest route, ties kept in order, or None."""
         best = None
-        for intent in self.candidates(state, player):
+        for intent in intents:
             route = self.route(
                 player.position, player.orientation, intent.target, None,
                 self.ROUTE_DIRECTIONS,
@@ -528,6 +614,8 @@ class Controller:
 
     def new_metrics(self):
         """Empty per-episode metrics with the fields this controller reports."""
+        if self.observe and self.observe_level is not None:
+            return ObservationMetrics()
         if self.observe or self.private_choice:
             return KitchenMetrics()
         return RecipeMetrics() if self.two_recipe else Metrics()
@@ -857,6 +945,15 @@ def run_episode(
             prediction = controller.predict_intent(state, sender)
             metrics.predictions += 1
             metrics.wrong_predictions += prediction != sender_intent
+            if controller.observe_level is not None:
+                # Side call: what the receiver would choose with no
+                # information. It must not change private choices.
+                saved = controller.private_state()
+                uninformed, _ = controller.decide(
+                    state, receiver, directions[receiver], back_off=receiver_back_off
+                )
+                controller.restore_private_state(saved)
+                metrics.record_conflict(sender_intent, prediction, uninformed)
         receiver_intent, receiver_action = controller.decide(
             state,
             receiver,
