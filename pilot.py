@@ -412,15 +412,19 @@ class Controller:
                 for tile in self.mdp.get_serving_locations()
             )
 
-    def decide(self, state, index, directions, message=None, back_off=()):
+    def decide(
+        self, state, index, directions, message=None, back_off=(), teammate=None
+    ):
         """Choose an intended task and the action to take this tick.
 
         Picks the nearest reachable candidate task. ``message`` is the
         teammate's announced intent, if one was sent this tick. ``back_off``
         lists directions to try stepping aside after a collision.
+        ``teammate`` is the teammate's player index, ``1 - index`` by default.
         """
+        teammate_index = 1 - index if teammate is None else teammate
         player = state.players[index]
-        teammate = state.players[1 - index]
+        teammate = state.players[teammate_index]
         if self.private_choice:
             self.drop_finished_choice(player, index)
         # After a collision, one player tries to step aside before choosing a task.
@@ -434,14 +438,20 @@ class Controller:
             candidates = self.private_candidates(
                 state, index, directions, message, candidates
             )
-        options = self._options(state, index, directions, message, candidates)
-        if not options and not self._options(state, index, directions, None, candidates):
+        options = self._options(
+            state, index, directions, message, candidates, teammate_index
+        )
+        if not options and not self._options(
+            state, index, directions, None, candidates, teammate_index
+        ):
             # Only reached when no direct task is reachable even without a
             # message, as in a split kitchen. A receiver that gives way still
             # waits, as before. Layouts where every target is reachable never
             # get here.
             options = self._options(
-                state, index, directions, message, self.handoffs(state, index, directions)
+                state, index, directions, message,
+                self.handoffs(state, index, directions, teammate_index),
+                teammate_index,
             )
             if not options and self.set_down and player.has_object():
                 # An agent holding an item it cannot use sets it down on the
@@ -456,6 +466,7 @@ class Controller:
                             for tile in self.mdp.get_counter_locations()
                             if tile not in on_counters
                         ),
+                        teammate_index,
                     )
         if options:
             # Equal distances keep the order from candidates().
@@ -705,10 +716,10 @@ class Controller:
         )
         return supply >= demand
 
-    def handoffs(self, state, index, directions):
+    def handoffs(self, state, index, directions, teammate=None):
         """Counter drops and pickups for an agent that cannot reach a pot itself."""
         player = state.players[index]
-        teammate = state.players[1 - index]
+        teammate = state.players[1 - index if teammate is None else teammate]
         on_counters = self.counter_objects(state)
         if player.has_object():
             item = player.get_object().name
@@ -729,10 +740,10 @@ class Controller:
                 ):
                     yield Intent(f"pickup_{item}", tile)
 
-    def _options(self, state, index, directions, message, intents):
+    def _options(self, state, index, directions, message, intents, teammate=None):
         """Score each reachable intent as (steps, intent, first action)."""
         player = state.players[index]
-        teammate = state.players[1 - index]
+        teammate = state.players[1 - index if teammate is None else teammate]
         options = []
         for intent in intents:
             if intent.task in ("fetch_onion", "fetch_tomato", "fetch_dish"):
@@ -841,6 +852,7 @@ def competition_distances(
     state: OvercookedState,
     sender: int,
     intent: Intent | None,
+    teammate: int | None = None,
 ) -> tuple[int, int] | None:
     """Find a reachable exclusive target the teammate could also use.
 
@@ -850,14 +862,16 @@ def competition_distances(
     Intent.conflicts_with) and the sender can get there at least as fast
     while routing around the receiver. In two-recipe kitchens that includes
     a teammate who could carry a different ingredient to the same empty pot.
-    This mirrors the give-way test in Controller.decide.
+    This mirrors the give-way test in Controller.decide. ``teammate`` is the
+    receiver's player index, ``1 - sender`` by default.
     """
     # A non-exclusive task can still conflict when it adds an ingredient to a
     # pot the teammate could fill with a different one.
     if intent is None or (intent.task not in EXCLUSIVE_TASKS and intent.recipe is None):
         return None
 
-    player, teammate = state.players[sender], state.players[1 - sender]
+    player = state.players[sender]
+    teammate = state.players[1 - sender if teammate is None else teammate]
     # Candidate eligibility depends on visible held objects and the kitchen.
     # The teammate's task choice and route tie-breaking are private.
     if not any(
