@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from experiments import (
     compare_metric,
+    compare_paired,
     learned_checks,
     compare_rewards,
     eligible_random_policy,
@@ -302,6 +303,86 @@ class ControllerVariantTests(unittest.TestCase):
         )
         self.assertGreater(default["frozen_share"]["dish"], 0.1)
         self.assertEqual(fixed["frozen_share"]["dish"], 0)
+
+
+class RouteAroundTests(unittest.TestCase):
+    """route_around only changes movement, and only when a message is sent."""
+
+    @classmethod
+    def setUpClass(cls):
+        from overcooked_ai_py.mdp.overcooked_mdp import OvercookedGridworld
+
+        from pilot import Controller
+
+        mdp = OvercookedGridworld.from_layout_name("coordination_ring")
+        cls.default = Controller(mdp)
+        cls.around = Controller(mdp, route_around=True)
+
+    def test_off_by_default_and_silent_episodes_unchanged(self):
+        from pilot import run_episode, silent
+
+        self.assertFalse(self.default.route_around)
+        for seed in range(2000, 2004):
+            self.assertEqual(
+                run_episode(self.default, seed, silent)[0],
+                run_episode(self.around, seed, silent)[0],
+            )
+
+    def test_route_avoids_listed_tiles(self):
+        from pilot import Controller
+
+        controller = self.around
+        start = next(iter(sorted(controller.floor)))
+        target = controller.mdp.get_serving_locations()[0]
+        path = controller.path_tiles(start, target)
+        self.assertTrue(path)
+        self.assertNotIn(start, path)
+        steps, _ = controller.route(start, (0, -1), target, None, Controller.ROUTE_DIRECTIONS)
+        detour = controller.route(
+            start, (0, -1), target, None, Controller.ROUTE_DIRECTIONS, path
+        )
+        # With the whole shortest path blocked, a route is longer or absent.
+        self.assertTrue(detour is None or detour[0] > steps)
+
+    def test_messages_reduce_blocked_moves_on_coordination_ring(self):
+        from pilot import always_send, run_episode
+
+        seeds = range(2000, 2008)
+        default = sum(run_episode(self.default, s, always_send)[0].blocked_moves for s in seeds)
+        around = sum(run_episode(self.around, s, always_send)[0].blocked_moves for s in seeds)
+        self.assertLess(around, default)
+
+
+class PrimaryTestTests(unittest.TestCase):
+    def test_holm_adjusts_in_input_order_and_stays_monotone(self):
+        from primary import holm
+
+        adjusted = holm([0.01, 0.04, 0.03])
+        for value, expected in zip(adjusted, [0.03, 0.06, 0.06]):
+            self.assertAlmostEqual(value, expected)
+        self.assertEqual(holm([0.5, 0.9]), [1.0, 1.0])
+
+    def test_bootstrap_p_value_for_no_and_clear_differences(self):
+        from primary import P_VALUE_RESAMPLES, paired_bootstrap
+
+        baseline = {seed: float(seed % 7) for seed in range(40)}
+        same = paired_bootstrap(baseline, baseline)
+        self.assertEqual(same["p_value"], 1.0)
+        shifted = paired_bootstrap({s: v + 10 for s, v in baseline.items()}, baseline)
+        self.assertEqual(shifted["p_value"], 2 / P_VALUE_RESAMPLES)
+        self.assertAlmostEqual(shifted["iqm_difference"], 10)
+
+    def test_interval_matches_the_readme_comparison(self):
+        from primary import paired_bootstrap
+
+        trial = {seed: float((seed * 13) % 11) for seed in range(30)}
+        baseline = {seed: float((seed * 7) % 5) for seed in range(30)}
+        reported = compare_paired(trial, baseline)
+        ours = paired_bootstrap(trial, baseline)
+        self.assertEqual(
+            ours["iqm_difference_95_percent_interval"],
+            reported["iqm_difference_95_percent_interval"],
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,2952 @@
+{
+  "cramped_room": [
+    {
+      "message_cost": 0.0,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 10.16,
+            "mean_95_percent_interval": [
+              10.094,
+              10.226
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 10.31,
+            "mean_95_percent_interval": [
+              10.242,
+              10.38
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 10.31,
+            "mean_95_percent_interval": [
+              10.242,
+              10.38
+            ]
+          },
+          "mean_messages": 42.076
+        },
+        "learned": {
+          "orders": {
+            "mean": 10.298,
+            "mean_95_percent_interval": [
+              10.228,
+              10.366
+            ]
+          },
+          "mean_messages": 18.204
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 10.24375,
+            "mean_95_percent_interval": [
+              10.19025,
+              10.2975
+            ]
+          },
+          "mean_messages": 18.57025
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 10.322,
+            "mean_95_percent_interval": [
+              10.254,
+              10.392
+            ]
+          },
+          "mean_messages": 35.318
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 10.30275,
+            "mean_95_percent_interval": [
+              10.2435,
+              10.36
+            ]
+          },
+          "mean_messages": 36.141
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0.15,
+          "mean_difference_95_percent_interval": [
+            0.078,
+            0.222
+          ],
+          "wins": 152,
+          "ties": 257,
+          "losses": 91
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0.138,
+          "mean_difference_95_percent_interval": [
+            0.062,
+            0.21
+          ],
+          "wins": 155,
+          "ties": 244,
+          "losses": 101
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": -0.012,
+          "mean_difference_95_percent_interval": [
+            -0.044,
+            0.02
+          ],
+          "wins": 28,
+          "ties": 438,
+          "losses": 34
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.05425,
+          "mean_difference_95_percent_interval": [
+            0.00425,
+            0.104
+          ],
+          "wins": 240,
+          "ties": 101,
+          "losses": 159
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.162,
+          "mean_difference_95_percent_interval": [
+            0.09,
+            0.234
+          ],
+          "wins": 155,
+          "ties": 256,
+          "losses": 89
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0.012,
+          "mean_difference_95_percent_interval": [
+            -0.002,
+            0.028
+          ],
+          "wins": 11,
+          "ties": 484,
+          "losses": 5
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.01925,
+          "mean_difference_95_percent_interval": [
+            -0.00725,
+            0.046
+          ],
+          "wins": 203,
+          "ties": 164,
+          "losses": 133
+        }
+      }
+    },
+    {
+      "message_cost": 0.1,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 10.16,
+            "mean_95_percent_interval": [
+              10.094,
+              10.226
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 10.31,
+            "mean_95_percent_interval": [
+              10.242,
+              10.38
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 10.31,
+            "mean_95_percent_interval": [
+              10.242,
+              10.38
+            ]
+          },
+          "mean_messages": 42.076
+        },
+        "learned": {
+          "orders": {
+            "mean": 10.31,
+            "mean_95_percent_interval": [
+              10.24,
+              10.378
+            ]
+          },
+          "mean_messages": 15.582
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 10.22725,
+            "mean_95_percent_interval": [
+              10.17425,
+              10.2825
+            ]
+          },
+          "mean_messages": 16.0975
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 10.316,
+            "mean_95_percent_interval": [
+              10.248,
+              10.382
+            ]
+          },
+          "mean_messages": 27.636
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 10.27575,
+            "mean_95_percent_interval": [
+              10.221,
+              10.3285
+            ]
+          },
+          "mean_messages": 28.0955
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0.15,
+          "mean_difference_95_percent_interval": [
+            0.078,
+            0.222
+          ],
+          "wins": 152,
+          "ties": 257,
+          "losses": 91
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0.15,
+          "mean_difference_95_percent_interval": [
+            0.082,
+            0.216
+          ],
+          "wins": 153,
+          "ties": 257,
+          "losses": 90
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            -0.052,
+            0.048
+          ],
+          "wins": 64,
+          "ties": 371,
+          "losses": 65
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.08275,
+          "mean_difference_95_percent_interval": [
+            0.0315,
+            0.13125
+          ],
+          "wins": 256,
+          "ties": 91,
+          "losses": 153
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.156,
+          "mean_difference_95_percent_interval": [
+            0.088,
+            0.23
+          ],
+          "wins": 150,
+          "ties": 262,
+          "losses": 88
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0.006,
+          "mean_difference_95_percent_interval": [
+            -0.016,
+            0.028
+          ],
+          "wins": 16,
+          "ties": 471,
+          "losses": 13
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.04025,
+          "mean_difference_95_percent_interval": [
+            0.0005,
+            0.08025
+          ],
+          "wins": 240,
+          "ties": 111,
+          "losses": 149
+        }
+      }
+    },
+    {
+      "message_cost": 0.25,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 10.16,
+            "mean_95_percent_interval": [
+              10.094,
+              10.226
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 10.31,
+            "mean_95_percent_interval": [
+              10.242,
+              10.38
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 10.31,
+            "mean_95_percent_interval": [
+              10.242,
+              10.38
+            ]
+          },
+          "mean_messages": 42.076
+        },
+        "learned": {
+          "orders": {
+            "mean": 10.266,
+            "mean_95_percent_interval": [
+              10.192,
+              10.338
+            ]
+          },
+          "mean_messages": 11.702
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 10.1955,
+            "mean_95_percent_interval": [
+              10.1405,
+              10.2495
+            ]
+          },
+          "mean_messages": 11.89025
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 10.272,
+            "mean_95_percent_interval": [
+              10.202,
+              10.344
+            ]
+          },
+          "mean_messages": 13.438
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 10.2175,
+            "mean_95_percent_interval": [
+              10.16325,
+              10.27075
+            ]
+          },
+          "mean_messages": 14.15125
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0.15,
+          "mean_difference_95_percent_interval": [
+            0.078,
+            0.222
+          ],
+          "wins": 152,
+          "ties": 257,
+          "losses": 91
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0.106,
+          "mean_difference_95_percent_interval": [
+            0.038,
+            0.172
+          ],
+          "wins": 142,
+          "ties": 265,
+          "losses": 93
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": -0.044,
+          "mean_difference_95_percent_interval": [
+            -0.106,
+            0.016
+          ],
+          "wins": 81,
+          "ties": 322,
+          "losses": 97
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.0705,
+          "mean_difference_95_percent_interval": [
+            0.0185,
+            0.12175
+          ],
+          "wins": 258,
+          "ties": 74,
+          "losses": 168
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.112,
+          "mean_difference_95_percent_interval": [
+            0.036,
+            0.184
+          ],
+          "wins": 151,
+          "ties": 243,
+          "losses": 106
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": -0.038,
+          "mean_difference_95_percent_interval": [
+            -0.064,
+            -0.01
+          ],
+          "wins": 16,
+          "ties": 449,
+          "losses": 35
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.0545,
+          "mean_difference_95_percent_interval": [
+            -0.003,
+            0.10825
+          ],
+          "wins": 249,
+          "ties": 77,
+          "losses": 174
+        }
+      }
+    },
+    {
+      "message_cost": 0.5,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 10.16,
+            "mean_95_percent_interval": [
+              10.094,
+              10.226
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 10.31,
+            "mean_95_percent_interval": [
+              10.242,
+              10.38
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 10.31,
+            "mean_95_percent_interval": [
+              10.242,
+              10.38
+            ]
+          },
+          "mean_messages": 42.076
+        },
+        "learned": {
+          "orders": {
+            "mean": 10.252,
+            "mean_95_percent_interval": [
+              10.182,
+              10.32
+            ]
+          },
+          "mean_messages": 3.752
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 10.16625,
+            "mean_95_percent_interval": [
+              10.11025,
+              10.2215
+            ]
+          },
+          "mean_messages": 3.9055
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 10.314,
+            "mean_95_percent_interval": [
+              10.246,
+              10.38
+            ]
+          },
+          "mean_messages": 5.926
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 10.16375,
+            "mean_95_percent_interval": [
+              10.11075,
+              10.21775
+            ]
+          },
+          "mean_messages": 5.99875
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0.15,
+          "mean_difference_95_percent_interval": [
+            0.078,
+            0.222
+          ],
+          "wins": 152,
+          "ties": 257,
+          "losses": 91
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0.092,
+          "mean_difference_95_percent_interval": [
+            0.026,
+            0.154
+          ],
+          "wins": 118,
+          "ties": 304,
+          "losses": 78
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": -0.058,
+          "mean_difference_95_percent_interval": [
+            -0.124,
+            0.008
+          ],
+          "wins": 98,
+          "ties": 279,
+          "losses": 123
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.08575,
+          "mean_difference_95_percent_interval": [
+            0.02775,
+            0.141
+          ],
+          "wins": 218,
+          "ties": 132,
+          "losses": 150
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.154,
+          "mean_difference_95_percent_interval": [
+            0.08,
+            0.224
+          ],
+          "wins": 150,
+          "ties": 265,
+          "losses": 85
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0.004,
+          "mean_difference_95_percent_interval": [
+            -0.024,
+            0.032
+          ],
+          "wins": 26,
+          "ties": 450,
+          "losses": 24
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.15025,
+          "mean_difference_95_percent_interval": [
+            0.09175,
+            0.208
+          ],
+          "wins": 252,
+          "ties": 104,
+          "losses": 144
+        }
+      }
+    }
+  ],
+  "coordination_ring": [
+    {
+      "message_cost": 0.0,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 7.078,
+            "mean_95_percent_interval": [
+              6.984,
+              7.172
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 7.496,
+            "mean_95_percent_interval": [
+              7.404,
+              7.594
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 7.496,
+            "mean_95_percent_interval": [
+              7.404,
+              7.594
+            ]
+          },
+          "mean_messages": 27.888
+        },
+        "learned": {
+          "orders": {
+            "mean": 7.408,
+            "mean_95_percent_interval": [
+              7.312,
+              7.506
+            ]
+          },
+          "mean_messages": 10.1
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 7.22425,
+            "mean_95_percent_interval": [
+              7.1595,
+              7.289
+            ]
+          },
+          "mean_messages": 9.57975
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 7.554,
+            "mean_95_percent_interval": [
+              7.458,
+              7.654
+            ]
+          },
+          "mean_messages": 17.114
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 7.35875,
+            "mean_95_percent_interval": [
+              7.2955,
+              7.426
+            ]
+          },
+          "mean_messages": 16.7255
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0.418,
+          "mean_difference_95_percent_interval": [
+            0.3,
+            0.538
+          ],
+          "wins": 230,
+          "ties": 141,
+          "losses": 129
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0.33,
+          "mean_difference_95_percent_interval": [
+            0.218,
+            0.448
+          ],
+          "wins": 207,
+          "ties": 171,
+          "losses": 122
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": -0.088,
+          "mean_difference_95_percent_interval": [
+            -0.18,
+            0.004
+          ],
+          "wins": 104,
+          "ties": 265,
+          "losses": 131
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.18375,
+          "mean_difference_95_percent_interval": [
+            0.09875,
+            0.2695
+          ],
+          "wins": 265,
+          "ties": 39,
+          "losses": 196
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.476,
+          "mean_difference_95_percent_interval": [
+            0.358,
+            0.598
+          ],
+          "wins": 239,
+          "ties": 149,
+          "losses": 112
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0.058,
+          "mean_difference_95_percent_interval": [
+            -0.004,
+            0.122
+          ],
+          "wins": 67,
+          "ties": 372,
+          "losses": 61
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.19525,
+          "mean_difference_95_percent_interval": [
+            0.12225,
+            0.26925
+          ],
+          "wins": 267,
+          "ties": 51,
+          "losses": 182
+        }
+      }
+    },
+    {
+      "message_cost": 0.1,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 7.078,
+            "mean_95_percent_interval": [
+              6.984,
+              7.172
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 7.496,
+            "mean_95_percent_interval": [
+              7.404,
+              7.594
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 7.496,
+            "mean_95_percent_interval": [
+              7.404,
+              7.594
+            ]
+          },
+          "mean_messages": 27.888
+        },
+        "learned": {
+          "orders": {
+            "mean": 7.382,
+            "mean_95_percent_interval": [
+              7.286,
+              7.486
+            ]
+          },
+          "mean_messages": 7.868
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 7.1975,
+            "mean_95_percent_interval": [
+              7.13425,
+              7.264
+            ]
+          },
+          "mean_messages": 7.858
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 7.538,
+            "mean_95_percent_interval": [
+              7.444,
+              7.638
+            ]
+          },
+          "mean_messages": 13.424
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 7.3015,
+            "mean_95_percent_interval": [
+              7.23875,
+              7.36625
+            ]
+          },
+          "mean_messages": 13.37225
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0.418,
+          "mean_difference_95_percent_interval": [
+            0.3,
+            0.538
+          ],
+          "wins": 230,
+          "ties": 141,
+          "losses": 129
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0.304,
+          "mean_difference_95_percent_interval": [
+            0.188,
+            0.426
+          ],
+          "wins": 204,
+          "ties": 169,
+          "losses": 127
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": -0.114,
+          "mean_difference_95_percent_interval": [
+            -0.212,
+            -0.014
+          ],
+          "wins": 111,
+          "ties": 249,
+          "losses": 140
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.1845,
+          "mean_difference_95_percent_interval": [
+            0.09425,
+            0.27675
+          ],
+          "wins": 262,
+          "ties": 40,
+          "losses": 198
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.46,
+          "mean_difference_95_percent_interval": [
+            0.342,
+            0.588
+          ],
+          "wins": 238,
+          "ties": 143,
+          "losses": 119
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0.042,
+          "mean_difference_95_percent_interval": [
+            -0.018,
+            0.106
+          ],
+          "wins": 72,
+          "ties": 364,
+          "losses": 64
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.2365,
+          "mean_difference_95_percent_interval": [
+            0.15825,
+            0.319
+          ],
+          "wins": 278,
+          "ties": 44,
+          "losses": 178
+        }
+      }
+    },
+    {
+      "message_cost": 0.25,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 7.078,
+            "mean_95_percent_interval": [
+              6.984,
+              7.172
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 7.496,
+            "mean_95_percent_interval": [
+              7.404,
+              7.594
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 7.496,
+            "mean_95_percent_interval": [
+              7.404,
+              7.594
+            ]
+          },
+          "mean_messages": 27.888
+        },
+        "learned": {
+          "orders": {
+            "mean": 7.372,
+            "mean_95_percent_interval": [
+              7.278,
+              7.47
+            ]
+          },
+          "mean_messages": 6.666
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 7.163,
+            "mean_95_percent_interval": [
+              7.097,
+              7.23025
+            ]
+          },
+          "mean_messages": 6.582
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 7.542,
+            "mean_95_percent_interval": [
+              7.448,
+              7.642
+            ]
+          },
+          "mean_messages": 7.006
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 7.17225,
+            "mean_95_percent_interval": [
+              7.107,
+              7.24075
+            ]
+          },
+          "mean_messages": 6.80475
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0.418,
+          "mean_difference_95_percent_interval": [
+            0.3,
+            0.538
+          ],
+          "wins": 230,
+          "ties": 141,
+          "losses": 129
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0.294,
+          "mean_difference_95_percent_interval": [
+            0.188,
+            0.412
+          ],
+          "wins": 202,
+          "ties": 176,
+          "losses": 122
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": -0.124,
+          "mean_difference_95_percent_interval": [
+            -0.224,
+            -0.026
+          ],
+          "wins": 121,
+          "ties": 230,
+          "losses": 149
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.209,
+          "mean_difference_95_percent_interval": [
+            0.125,
+            0.29825
+          ],
+          "wins": 269,
+          "ties": 46,
+          "losses": 185
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.464,
+          "mean_difference_95_percent_interval": [
+            0.348,
+            0.586
+          ],
+          "wins": 229,
+          "ties": 149,
+          "losses": 122
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0.046,
+          "mean_difference_95_percent_interval": [
+            -0.03,
+            0.12
+          ],
+          "wins": 105,
+          "ties": 307,
+          "losses": 88
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.36975,
+          "mean_difference_95_percent_interval": [
+            0.2805,
+            0.46775
+          ],
+          "wins": 288,
+          "ties": 47,
+          "losses": 165
+        }
+      }
+    },
+    {
+      "message_cost": 0.5,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 7.078,
+            "mean_95_percent_interval": [
+              6.984,
+              7.172
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 7.496,
+            "mean_95_percent_interval": [
+              7.404,
+              7.594
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 7.496,
+            "mean_95_percent_interval": [
+              7.404,
+              7.594
+            ]
+          },
+          "mean_messages": 27.888
+        },
+        "learned": {
+          "orders": {
+            "mean": 7.348,
+            "mean_95_percent_interval": [
+              7.258,
+              7.442
+            ]
+          },
+          "mean_messages": 4.878
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 7.1245,
+            "mean_95_percent_interval": [
+              7.0505,
+              7.202
+            ]
+          },
+          "mean_messages": 4.4015
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 7.37,
+            "mean_95_percent_interval": [
+              7.27,
+              7.47
+            ]
+          },
+          "mean_messages": 3.136
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 7.111,
+            "mean_95_percent_interval": [
+              7.035,
+              7.19275
+            ]
+          },
+          "mean_messages": 3.2715
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0.418,
+          "mean_difference_95_percent_interval": [
+            0.3,
+            0.538
+          ],
+          "wins": 230,
+          "ties": 141,
+          "losses": 129
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0.27,
+          "mean_difference_95_percent_interval": [
+            0.168,
+            0.38
+          ],
+          "wins": 190,
+          "ties": 202,
+          "losses": 108
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": -0.148,
+          "mean_difference_95_percent_interval": [
+            -0.252,
+            -0.048
+          ],
+          "wins": 124,
+          "ties": 210,
+          "losses": 166
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.2235,
+          "mean_difference_95_percent_interval": [
+            0.1385,
+            0.31275
+          ],
+          "wins": 264,
+          "ties": 63,
+          "losses": 173
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.292,
+          "mean_difference_95_percent_interval": [
+            0.194,
+            0.392
+          ],
+          "wins": 171,
+          "ties": 236,
+          "losses": 93
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": -0.126,
+          "mean_difference_95_percent_interval": [
+            -0.24,
+            -0.018
+          ],
+          "wins": 137,
+          "ties": 185,
+          "losses": 178
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.259,
+          "mean_difference_95_percent_interval": [
+            0.1695,
+            0.34925
+          ],
+          "wins": 255,
+          "ties": 74,
+          "losses": 171
+        }
+      }
+    }
+  ],
+  "forced_coordination": [
+    {
+      "message_cost": 0.0,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "learned": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        }
+      }
+    },
+    {
+      "message_cost": 0.1,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "learned": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        }
+      }
+    },
+    {
+      "message_cost": 0.25,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "learned": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        }
+      }
+    },
+    {
+      "message_cost": 0.5,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "learned": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 14,
+            "mean_95_percent_interval": [
+              14,
+              14
+            ]
+          },
+          "mean_messages": 0
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        }
+      }
+    }
+  ],
+  "asymmetric_advantages": [
+    {
+      "message_cost": 0.0,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 8,
+            "mean_95_percent_interval": [
+              8,
+              8
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 8,
+            "mean_95_percent_interval": [
+              8,
+              8
+            ]
+          },
+          "mean_messages": 124.5
+        },
+        "learned": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 3
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 3.34325
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": -1,
+          "mean_difference_95_percent_interval": [
+            -1,
+            -1
+          ],
+          "wins": 0,
+          "ties": 0,
+          "losses": 500
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 1,
+          "mean_difference_95_percent_interval": [
+            1,
+            1
+          ],
+          "wins": 500,
+          "ties": 0,
+          "losses": 0
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 1,
+          "mean_difference_95_percent_interval": [
+            1,
+            1
+          ],
+          "wins": 500,
+          "ties": 0,
+          "losses": 0
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        }
+      }
+    },
+    {
+      "message_cost": 0.1,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 8,
+            "mean_95_percent_interval": [
+              8,
+              8
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 8,
+            "mean_95_percent_interval": [
+              8,
+              8
+            ]
+          },
+          "mean_messages": 124.5
+        },
+        "learned": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 3
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 3.34325
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": -1,
+          "mean_difference_95_percent_interval": [
+            -1,
+            -1
+          ],
+          "wins": 0,
+          "ties": 0,
+          "losses": 500
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 1,
+          "mean_difference_95_percent_interval": [
+            1,
+            1
+          ],
+          "wins": 500,
+          "ties": 0,
+          "losses": 0
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 1,
+          "mean_difference_95_percent_interval": [
+            1,
+            1
+          ],
+          "wins": 500,
+          "ties": 0,
+          "losses": 0
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        }
+      }
+    },
+    {
+      "message_cost": 0.25,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 8,
+            "mean_95_percent_interval": [
+              8,
+              8
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 8,
+            "mean_95_percent_interval": [
+              8,
+              8
+            ]
+          },
+          "mean_messages": 124.5
+        },
+        "learned": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 3
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 3.34325
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": -1,
+          "mean_difference_95_percent_interval": [
+            -1,
+            -1
+          ],
+          "wins": 0,
+          "ties": 0,
+          "losses": 500
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 1,
+          "mean_difference_95_percent_interval": [
+            1,
+            1
+          ],
+          "wins": 500,
+          "ties": 0,
+          "losses": 0
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 1,
+          "mean_difference_95_percent_interval": [
+            1,
+            1
+          ],
+          "wins": 500,
+          "ties": 0,
+          "losses": 0
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        }
+      }
+    },
+    {
+      "message_cost": 0.5,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 8,
+            "mean_95_percent_interval": [
+              8,
+              8
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 8,
+            "mean_95_percent_interval": [
+              8,
+              8
+            ]
+          },
+          "mean_messages": 124.5
+        },
+        "learned": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 3
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 3.34325
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 9,
+            "mean_95_percent_interval": [
+              9,
+              9
+            ]
+          },
+          "mean_messages": 0
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": -1,
+          "mean_difference_95_percent_interval": [
+            -1,
+            -1
+          ],
+          "wins": 0,
+          "ties": 0,
+          "losses": 500
+        },
+        "learned_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 1,
+          "mean_difference_95_percent_interval": [
+            1,
+            1
+          ],
+          "wins": 500,
+          "ties": 0,
+          "losses": 0
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 1,
+          "mean_difference_95_percent_interval": [
+            1,
+            1
+          ],
+          "wins": 500,
+          "ties": 0,
+          "losses": 0
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0,
+          "mean_difference_95_percent_interval": [
+            0,
+            0
+          ],
+          "wins": 0,
+          "ties": 500,
+          "losses": 0
+        }
+      }
+    }
+  ],
+  "cramped_corridor": [
+    {
+      "message_cost": 0.0,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 2.846,
+            "mean_95_percent_interval": [
+              2.79,
+              2.9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 2.604,
+            "mean_95_percent_interval": [
+              2.516,
+              2.69
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 2.604,
+            "mean_95_percent_interval": [
+              2.516,
+              2.69
+            ]
+          },
+          "mean_messages": 28.34
+        },
+        "learned": {
+          "orders": {
+            "mean": 2.844,
+            "mean_95_percent_interval": [
+              2.79,
+              2.898
+            ]
+          },
+          "mean_messages": 5.674
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 2.78675,
+            "mean_95_percent_interval": [
+              2.74425,
+              2.83025
+            ]
+          },
+          "mean_messages": 6.08175
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 2.876,
+            "mean_95_percent_interval": [
+              2.82,
+              2.928
+            ]
+          },
+          "mean_messages": 7.562
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 2.75,
+            "mean_95_percent_interval": [
+              2.70675,
+              2.7925
+            ]
+          },
+          "mean_messages": 7.98775
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": -0.242,
+          "mean_difference_95_percent_interval": [
+            -0.34,
+            -0.142
+          ],
+          "wins": 105,
+          "ties": 231,
+          "losses": 164
+        },
+        "learned_vs_silent": {
+          "mean_difference": -0.002,
+          "mean_difference_95_percent_interval": [
+            -0.048,
+            0.048
+          ],
+          "wins": 50,
+          "ties": 400,
+          "losses": 50
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 0.24,
+          "mean_difference_95_percent_interval": [
+            0.146,
+            0.334
+          ],
+          "wins": 162,
+          "ties": 237,
+          "losses": 101
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.05725,
+          "mean_difference_95_percent_interval": [
+            0.016,
+            0.099
+          ],
+          "wins": 195,
+          "ties": 166,
+          "losses": 139
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.03,
+          "mean_difference_95_percent_interval": [
+            0.004,
+            0.058
+          ],
+          "wins": 31,
+          "ties": 452,
+          "losses": 17
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0.272,
+          "mean_difference_95_percent_interval": [
+            0.17,
+            0.37
+          ],
+          "wins": 167,
+          "ties": 232,
+          "losses": 101
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.126,
+          "mean_difference_95_percent_interval": [
+            0.0865,
+            0.1685
+          ],
+          "wins": 227,
+          "ties": 146,
+          "losses": 127
+        }
+      }
+    },
+    {
+      "message_cost": 0.1,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 2.846,
+            "mean_95_percent_interval": [
+              2.79,
+              2.9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 2.604,
+            "mean_95_percent_interval": [
+              2.516,
+              2.69
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 2.604,
+            "mean_95_percent_interval": [
+              2.516,
+              2.69
+            ]
+          },
+          "mean_messages": 28.34
+        },
+        "learned": {
+          "orders": {
+            "mean": 2.836,
+            "mean_95_percent_interval": [
+              2.78,
+              2.892
+            ]
+          },
+          "mean_messages": 5.072
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 2.7875,
+            "mean_95_percent_interval": [
+              2.74475,
+              2.83225
+            ]
+          },
+          "mean_messages": 5.8865
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 2.872,
+            "mean_95_percent_interval": [
+              2.816,
+              2.926
+            ]
+          },
+          "mean_messages": 5.348
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 2.78075,
+            "mean_95_percent_interval": [
+              2.7385,
+              2.825
+            ]
+          },
+          "mean_messages": 6.32825
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": -0.242,
+          "mean_difference_95_percent_interval": [
+            -0.34,
+            -0.142
+          ],
+          "wins": 105,
+          "ties": 231,
+          "losses": 164
+        },
+        "learned_vs_silent": {
+          "mean_difference": -0.01,
+          "mean_difference_95_percent_interval": [
+            -0.058,
+            0.038
+          ],
+          "wins": 46,
+          "ties": 405,
+          "losses": 49
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 0.232,
+          "mean_difference_95_percent_interval": [
+            0.138,
+            0.328
+          ],
+          "wins": 160,
+          "ties": 238,
+          "losses": 102
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.0485,
+          "mean_difference_95_percent_interval": [
+            0.007,
+            0.089
+          ],
+          "wins": 191,
+          "ties": 174,
+          "losses": 135
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.026,
+          "mean_difference_95_percent_interval": [
+            0.004,
+            0.048
+          ],
+          "wins": 22,
+          "ties": 468,
+          "losses": 10
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0.268,
+          "mean_difference_95_percent_interval": [
+            0.168,
+            0.364
+          ],
+          "wins": 165,
+          "ties": 235,
+          "losses": 100
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.09125,
+          "mean_difference_95_percent_interval": [
+            0.05625,
+            0.12725
+          ],
+          "wins": 202,
+          "ties": 175,
+          "losses": 123
+        }
+      }
+    },
+    {
+      "message_cost": 0.25,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 2.846,
+            "mean_95_percent_interval": [
+              2.79,
+              2.9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 2.604,
+            "mean_95_percent_interval": [
+              2.516,
+              2.69
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 2.604,
+            "mean_95_percent_interval": [
+              2.516,
+              2.69
+            ]
+          },
+          "mean_messages": 28.34
+        },
+        "learned": {
+          "orders": {
+            "mean": 2.83,
+            "mean_95_percent_interval": [
+              2.776,
+              2.884
+            ]
+          },
+          "mean_messages": 4.662
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 2.80775,
+            "mean_95_percent_interval": [
+              2.763,
+              2.85075
+            ]
+          },
+          "mean_messages": 4.9425
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 2.868,
+            "mean_95_percent_interval": [
+              2.812,
+              2.922
+            ]
+          },
+          "mean_messages": 3.582
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 2.8075,
+            "mean_95_percent_interval": [
+              2.761,
+              2.851
+            ]
+          },
+          "mean_messages": 4.581
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": -0.242,
+          "mean_difference_95_percent_interval": [
+            -0.34,
+            -0.142
+          ],
+          "wins": 105,
+          "ties": 231,
+          "losses": 164
+        },
+        "learned_vs_silent": {
+          "mean_difference": -0.016,
+          "mean_difference_95_percent_interval": [
+            -0.062,
+            0.03
+          ],
+          "wins": 43,
+          "ties": 407,
+          "losses": 50
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 0.226,
+          "mean_difference_95_percent_interval": [
+            0.132,
+            0.324
+          ],
+          "wins": 159,
+          "ties": 237,
+          "losses": 104
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.02225,
+          "mean_difference_95_percent_interval": [
+            -0.018,
+            0.063
+          ],
+          "wins": 170,
+          "ties": 190,
+          "losses": 140
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.022,
+          "mean_difference_95_percent_interval": [
+            0.006,
+            0.042
+          ],
+          "wins": 13,
+          "ties": 483,
+          "losses": 4
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0.264,
+          "mean_difference_95_percent_interval": [
+            0.164,
+            0.362
+          ],
+          "wins": 162,
+          "ties": 240,
+          "losses": 98
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.0605,
+          "mean_difference_95_percent_interval": [
+            0.03125,
+            0.0905
+          ],
+          "wins": 172,
+          "ties": 208,
+          "losses": 120
+        }
+      }
+    },
+    {
+      "message_cost": 0.5,
+      "conditions": {
+        "silent": {
+          "orders": {
+            "mean": 2.846,
+            "mean_95_percent_interval": [
+              2.79,
+              2.9
+            ]
+          },
+          "mean_messages": 0
+        },
+        "always_send": {
+          "orders": {
+            "mean": 2.604,
+            "mean_95_percent_interval": [
+              2.516,
+              2.69
+            ]
+          },
+          "mean_messages": 400
+        },
+        "conflict_rule": {
+          "orders": {
+            "mean": 2.604,
+            "mean_95_percent_interval": [
+              2.516,
+              2.69
+            ]
+          },
+          "mean_messages": 28.34
+        },
+        "learned": {
+          "orders": {
+            "mean": 2.826,
+            "mean_95_percent_interval": [
+              2.77,
+              2.882
+            ]
+          },
+          "mean_messages": 4.238
+        },
+        "random_matched_to_learned": {
+          "orders": {
+            "mean": 2.815,
+            "mean_95_percent_interval": [
+              2.77025,
+              2.86
+            ]
+          },
+          "mean_messages": 3.827
+        },
+        "learned_linear": {
+          "orders": {
+            "mean": 2.876,
+            "mean_95_percent_interval": [
+              2.82,
+              2.93
+            ]
+          },
+          "mean_messages": 2.578
+        },
+        "random_matched_to_learned_linear": {
+          "orders": {
+            "mean": 2.82025,
+            "mean_95_percent_interval": [
+              2.77325,
+              2.86675
+            ]
+          },
+          "mean_messages": 2.97575
+        }
+      },
+      "comparisons": {
+        "conflict_rule_vs_silent": {
+          "mean_difference": -0.242,
+          "mean_difference_95_percent_interval": [
+            -0.34,
+            -0.142
+          ],
+          "wins": 105,
+          "ties": 231,
+          "losses": 164
+        },
+        "learned_vs_silent": {
+          "mean_difference": -0.02,
+          "mean_difference_95_percent_interval": [
+            -0.066,
+            0.026
+          ],
+          "wins": 42,
+          "ties": 407,
+          "losses": 51
+        },
+        "learned_vs_conflict_rule": {
+          "mean_difference": 0.222,
+          "mean_difference_95_percent_interval": [
+            0.128,
+            0.32
+          ],
+          "wins": 160,
+          "ties": 235,
+          "losses": 105
+        },
+        "learned_vs_random_matched_to_learned": {
+          "mean_difference": 0.011,
+          "mean_difference_95_percent_interval": [
+            -0.02975,
+            0.0495
+          ],
+          "wins": 153,
+          "ties": 218,
+          "losses": 129
+        },
+        "learned_linear_vs_silent": {
+          "mean_difference": 0.03,
+          "mean_difference_95_percent_interval": [
+            0.01,
+            0.052
+          ],
+          "wins": 16,
+          "ties": 480,
+          "losses": 4
+        },
+        "learned_linear_vs_conflict_rule": {
+          "mean_difference": 0.272,
+          "mean_difference_95_percent_interval": [
+            0.172,
+            0.368
+          ],
+          "wins": 166,
+          "ties": 234,
+          "losses": 100
+        },
+        "learned_linear_vs_random_matched_to_learned_linear": {
+          "mean_difference": 0.05575,
+          "mean_difference_95_percent_interval": [
+            0.03075,
+            0.0815
+          ],
+          "wins": 140,
+          "ties": 265,
+          "losses": 95
+        }
+      }
+    }
+  ]
+}

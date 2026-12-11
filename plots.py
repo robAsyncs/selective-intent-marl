@@ -1,4 +1,9 @@
-"""Plot communication-adjusted reward against message cost for every condition."""
+"""Plot each condition's results against message cost, one panel per layout.
+
+Draws four figures from learned-results.json: adjusted reward
+(cost-sweep.png), blocked moves (blocked-moves.png), duplicate commitments
+(duplicate-commitments.png) and messages per episode (messages.png).
+"""
 
 import argparse
 import json
@@ -42,12 +47,62 @@ def spread_labels(positions, gap):
     return placed
 
 
-def plot_cost_sweep(results, output):
-    """Draw one panel per layout: IQM adjusted reward against message cost.
+def reward_series(layout_results, key):
+    """IQM adjusted reward and its interval at each cost, or None if missing."""
+    sweep = layout_results["cost_sweep"]
+    if any(key not in row["adjusted_return"] for row in sweep):
+        return None
+    summaries = [row["adjusted_return"][key] for row in sweep]
+    return (
+        [summary["iqm"] for summary in summaries],
+        [summary["iqm_95_percent_interval"][0] for summary in summaries],
+        [summary["iqm_95_percent_interval"][1] for summary in summaries],
+    )
 
-    Reads the ``cost_sweep`` rows written by ``experiments.py learned``. The
-    y-range fits the selective conditions and their intervals. Conditions in
-    OFF_SCALE are drawn anyway and labeled where they leave the panel.
+
+def coordination_series(metric):
+    """Series reader for one coordination count, such as blocked moves."""
+
+    def series(layout_results, key):
+        sweep = layout_results["cost_sweep"]
+        if any(key not in row["coordination"][metric]["summaries"] for row in sweep):
+            return None
+        summaries = [row["coordination"][metric]["summaries"][key] for row in sweep]
+        return (
+            [summary["iqm"] for summary in summaries],
+            [summary["iqm_95_percent_interval"][0] for summary in summaries],
+            [summary["iqm_95_percent_interval"][1] for summary in summaries],
+        )
+
+    return series
+
+
+def message_series(layout_results, key):
+    """IQM messages per episode at each cost. The results store no interval."""
+    sweep = layout_results["cost_sweep"]
+    if key in layout_results["baselines"]:
+        values = [layout_results["baselines"][key]["iqms"]["messages_sent"]] * len(sweep)
+    elif all(key in row for row in sweep):
+        values = [row[key]["iqms"]["messages_sent"] for row in sweep]
+    else:
+        return None
+    return values, values, values
+
+
+def plot_cost_sweep(results, output):
+    """Draw IQM adjusted reward against message cost. See plot_by_cost."""
+    plot_by_cost(results, output, reward_series, "Adjusted reward (IQM, 95% interval)")
+
+
+def plot_by_cost(results, output, read_series, ylabel, off_scale=OFF_SCALE, margin_floor=5.0):
+    """Draw one panel per layout: a per-condition value against message cost.
+
+    Reads the ``cost_sweep`` rows written by ``experiments.py learned``.
+    ``read_series(layout_results, key)`` returns (values, lows, highs) per
+    cost, or None for a condition the results lack, which is left out. The
+    y-range fits the conditions not in ``off_scale`` and their intervals.
+    Conditions in ``off_scale`` are drawn anyway and labeled where they
+    leave the panel.
     """
     layouts = list(results["layouts"])
     # At most three panels per row, so five layouts fit on a page.
@@ -61,34 +116,33 @@ def plot_cost_sweep(results, output):
     for unused in axes[len(layouts):]:
         unused.set_visible(False)
     axes = axes[: len(layouts)]
+    drawn = [
+        condition for condition in CONDITIONS
+        if all(read_series(results["layouts"][layout], condition[0]) for layout in layouts)
+    ]
     for axis, layout in zip(axes, layouts):
         sweep = results["layouts"][layout]["cost_sweep"]
         costs = [row["message_cost"] for row in sweep]
-        series = {}
-        for key, label, color in CONDITIONS:
-            summaries = [row["adjusted_return"][key] for row in sweep]
-            series[key] = (
-                [summary["iqm"] for summary in summaries],
-                [summary["iqm_95_percent_interval"][0] for summary in summaries],
-                [summary["iqm_95_percent_interval"][1] for summary in summaries],
-            )
-        on_scale = [values for key, values in series.items() if key not in OFF_SCALE]
+        series = {
+            key: read_series(results["layouts"][layout], key) for key, _, _ in drawn
+        }
+        on_scale = [values for key, values in series.items() if key not in off_scale]
         bottom = min(min(low) for _, low, _ in on_scale)
         top = max(max(high) for _, _, high in on_scale)
         # A floor on the margin keeps a flat panel (every selective condition
         # at the same reward, as on Forced Coordination) from collapsing.
-        margin = max(0.1 * (top - bottom), 5.0)
+        margin = max(0.1 * (top - bottom), margin_floor)
         bottom, top = bottom - margin, top + margin
 
         end_labels = []
-        for key, label, color in CONDITIONS:
+        for key, label, color in drawn:
             iqms, low, high = series[key]
             axis.fill_between(costs, low, high, color=color, alpha=0.12, linewidth=0)
             axis.plot(
                 costs, iqms, color=color, linewidth=2, marker="o", markersize=5,
                 label=label,
             )
-            if key in OFF_SCALE:
+            if key in off_scale:
                 # Label where the line leaves the bottom of the panel.
                 for (x0, y0), (x1, y1) in zip(zip(costs, iqms), zip(costs[1:], iqms[1:])):
                     if y0 >= bottom > y1:
@@ -100,19 +154,35 @@ def plot_cost_sweep(results, output):
                         )
                         break
                 else:
-                    end_labels.append((iqms[-1], label))
+                    if not bottom <= iqms[-1] <= top:
+                        # Entirely off the panel, such as always-send's 400
+                        # messages: label it at the edge it lies beyond.
+                        edge = top if iqms[-1] > top else bottom
+                        axis.annotate(
+                            f"{label}: {iqms[-1]:g} (off scale)", (costs[0], edge),
+                            xytext=(6, -12 if edge == top else 8),
+                            textcoords="offset points", fontsize=9, color=TEXT,
+                        )
+                    else:
+                        end_labels.append((iqms[-1], label))
             else:
                 end_labels.append((iqms[-1], label))
         # Lines that end at the same value share one label instead of overlapping.
         merged = {}
         for height, label in end_labels:
             merged.setdefault(round(height, 6), []).append(label)
-        end_labels = [
-            (height, labels[0] if len(labels) == 1 else ", ".join(
-                [labels[0]] + [name.lower() for name in labels[1:]]
-            ))
-            for height, labels in merged.items()
-        ]
+        def merged_label(labels):
+            if len(labels) == 1:
+                return labels[0]
+            if len(labels) == len(drawn):
+                return "All conditions"
+            # Two names per line keeps long merged labels from widening the grid.
+            names = [labels[0]] + [name.lower() for name in labels[1:]]
+            return ",\n".join(
+                ", ".join(names[start : start + 2]) for start in range(0, len(names), 2)
+            )
+
+        end_labels = [(height, merged_label(labels)) for height, labels in merged.items()]
         heights = spread_labels([height for height, _ in end_labels], 0.06 * (top - bottom))
         for height, (_, label) in zip(heights, end_labels):
             axis.annotate(
@@ -132,11 +202,11 @@ def plot_cost_sweep(results, output):
         axis.tick_params(colors=MUTED, labelsize=9)
         axis.set_xlim(costs[0], costs[-1] + 0.3 * (costs[-1] - costs[0]))
     for axis in axes[::columns]:
-        axis.set_ylabel("Adjusted reward (IQM, 95% interval)", color=MUTED)
+        axis.set_ylabel(ylabel, color=MUTED)
     handles, labels = axes[0].get_legend_handles_labels()
     figure.legend(
         handles, labels, frameon=False, fontsize=9, loc="outside upper left",
-        ncols=len(CONDITIONS),
+        ncols=len(drawn),
     )
     figure.savefig(output, dpi=150)
     plt.close(figure)
@@ -146,9 +216,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, default=Path("learned-results.json"))
     parser.add_argument("--output", type=Path, default=Path("figures/cost-sweep.png"))
+    parser.add_argument(
+        "--figures", type=Path, default=Path("figures"),
+        help="Folder for the coordination and message figures.",
+    )
     args = parser.parse_args()
+    results = json.loads(args.results.read_text(encoding="utf-8"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    plot_cost_sweep(json.loads(args.results.read_text(encoding="utf-8")), args.output)
+    args.figures.mkdir(parents=True, exist_ok=True)
+    plot_cost_sweep(results, args.output)
+    plot_by_cost(
+        results, args.figures / "blocked-moves.png",
+        coordination_series("blocked_moves"), "Blocked moves per episode (IQM, 95% interval)",
+        off_scale=(),
+    )
+    plot_by_cost(
+        results, args.figures / "duplicate-commitments.png",
+        coordination_series("duplicate_commitments"),
+        "Duplicate commitments per episode (IQM, 95% interval)",
+        off_scale=(), margin_floor=1.0,
+    )
+    # Always-send sends 400 messages per episode, far above the others.
+    plot_by_cost(
+        results, args.figures / "messages.png", message_series,
+        "Messages per episode (IQM)", margin_floor=1.0,
+    )
 
 
 if __name__ == "__main__":

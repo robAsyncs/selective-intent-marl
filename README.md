@@ -9,6 +9,9 @@ communication made no difference (see [Forced Coordination](#forced-coordination
 On Asymmetric Advantages and Cramped Corridor, sending lowered reward, and
 the learned gate learned to stay almost silent (see
 [Layouts where sending lowers reward](#layouts-where-sending-lowers-reward)).
+A second learned gate, which fits a linear model over richer features
+(teammate distance and path crossings), matches or beats the heuristic at
+every cost on every layout (see [Linear gate](#linear-gate)).
 
 ## What we built
 
@@ -170,12 +173,97 @@ conflict opportunities. We calibrated its per-opportunity probability on
 seeds 100–199 to approximate the learned gate's mean message count at each
 cost.
 
+### Linear gate
+
+The table above can only use what fits in a small lookup: the task, capped
+distance and lead. The proposal also called for the teammate's distance and
+whether the two agents' paths cross, and for approximate Q-learning with
+learned weights. The linear gate (`fit_linear_send_policy` in
+[`learned.py`](learned.py)) does both. At each eligible conflict it describes
+the situation with:
+
+- the sender's task (one indicator per task)
+- the sender's distance to its target and its lead over the teammate, each
+  divided by 10
+- the Manhattan distance to the teammate, divided by 10
+- path overlap: tiles shared by the two agents' shortest paths to the
+  sender's target, divided by 10
+- whether the sender's shortest path runs through the teammate's tile
+- the teammate's held item (one indicator per item)
+- ticks left, ticks left squared, and a constant
+
+It is trained on the same paired replays as the table, with the same targets,
+by fitted Q-iteration: compute targets from the current weights, refit one
+ridge regression for sending and one for staying silent (penalty 1.0), and
+repeat until the largest change in any target is below 0.001, up to 500
+rounds. The fit converged on every layout and cost. A linear model gives a
+value for any situation, so the gate needs no baseline for unseen
+successors. It sends when its predicted value for sending, minus the message
+cost, beats its predicted value for staying silent. It gets its own matched
+random gate, calibrated the same way.
+
+## Orders completed
+
+Adjusted reward subtracts a message cost we choose, so a gate that sends less
+scores higher on it partly by construction. Completed orders depend only on
+what the agents did, so [`metrics.py`](metrics.py) reports them as the
+outcome measure ([orders-results.json](orders-results.json)). Orders are whole
+numbers and most episodes tie, so these are means over the 500 held-out
+seeds, with paired bootstrap 95% intervals.
+
+![Orders completed against messages sent, by layout](figures/orders-vs-messages.png)
+
+Each filled point is a fixed gate. Each solid line is a learned gate across
+the four message costs, and the dashed line in the same color is its matched
+random gate. Up and to the left is better: more orders from fewer messages.
+
+The linear gate in orders per episode:
+
+| Layout | Cost | Linear − silent | Linear − heuristic | Linear − matched random | Linear vs silent: wins / ties / losses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cramped Room | 0.00 | +0.16 (+0.09 to +0.23) | +0.01 (−0.00 to +0.03) | +0.02 (−0.01 to +0.05) | 155 / 256 / 89 |
+| Cramped Room | 0.10 | +0.16 (+0.09 to +0.23) | +0.01 (−0.02 to +0.03) | +0.04 (+0.00 to +0.08) | 150 / 262 / 88 |
+| Cramped Room | 0.25 | +0.11 (+0.04 to +0.18) | −0.04 (−0.06 to −0.01) | +0.05 (−0.00 to +0.11) | 151 / 243 / 106 |
+| Cramped Room | 0.50 | +0.15 (+0.08 to +0.22) | +0.00 (−0.02 to +0.03) | +0.15 (+0.09 to +0.21) | 150 / 265 / 85 |
+| Coordination Ring | 0.00 | +0.48 (+0.36 to +0.60) | +0.06 (−0.00 to +0.12) | +0.20 (+0.12 to +0.27) | 239 / 149 / 112 |
+| Coordination Ring | 0.10 | +0.46 (+0.34 to +0.59) | +0.04 (−0.02 to +0.11) | +0.24 (+0.16 to +0.32) | 238 / 143 / 119 |
+| Coordination Ring | 0.25 | +0.46 (+0.35 to +0.59) | +0.05 (−0.03 to +0.12) | +0.37 (+0.28 to +0.47) | 229 / 149 / 122 |
+| Coordination Ring | 0.50 | +0.29 (+0.19 to +0.39) | −0.13 (−0.24 to −0.02) | +0.26 (+0.17 to +0.35) | 171 / 236 / 93 |
+| Asymmetric Advantages | 0.00 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
+| Asymmetric Advantages | 0.10 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
+| Asymmetric Advantages | 0.25 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
+| Asymmetric Advantages | 0.50 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
+| Cramped Corridor | 0.00 | +0.03 (+0.00 to +0.06) | +0.27 (+0.17 to +0.37) | +0.13 (+0.09 to +0.17) | 31 / 452 / 17 |
+| Cramped Corridor | 0.10 | +0.03 (+0.00 to +0.05) | +0.27 (+0.17 to +0.36) | +0.09 (+0.06 to +0.13) | 22 / 468 / 10 |
+| Cramped Corridor | 0.25 | +0.02 (+0.01 to +0.04) | +0.26 (+0.16 to +0.36) | +0.06 (+0.03 to +0.09) | 13 / 483 / 4 |
+| Cramped Corridor | 0.50 | +0.03 (+0.01 to +0.05) | +0.27 (+0.17 to +0.37) | +0.06 (+0.03 to +0.08) | 16 / 480 / 4 |
+
+- Talking adds orders only on the two shared kitchens. On Coordination Ring
+  the linear gate completes about 0.46 more orders per episode than silence
+  at costs 0 to 0.25 (+6.5%) and wins about twice as many episodes as it
+  loses. On Cramped Room the gain is about 0.15 orders (+1.5%). Always-send
+  with free messages gains no more (+0.15 and +0.42), so this is the most
+  communication can add to these controllers.
+- The linear gate completes as many orders as the heuristic on both shared
+  kitchens with 40–80% of its messages, but not more. At cost 0.50 on
+  Coordination Ring it sends 3.1 messages per episode and completes 0.13
+  fewer orders than the heuristic. Its lead over the heuristic in adjusted
+  reward on these kitchens comes from the message charge, not from more
+  orders.
+- It beats its matched random gate in orders at every cost on Coordination
+  Ring (+0.20 to +0.37) and Cramped Corridor, and at 0.50 on Cramped Room.
+  Sending the same number of messages at its chosen conflicts completes more
+  orders than sending them at random ones.
+- Where talking hurts, it avoids the loss. The heuristic completes 1 fewer
+  order in every episode on Asymmetric Advantages and 0.24 fewer per episode
+  on Cramped Corridor (−8.4%). The linear gate loses none on either.
+
 ## Cost sweep
 
-All four conditions are scored on the same 500 held-out seeds at each message
+All five conditions are scored on the same 500 held-out seeds at each message
 cost. Adjusted reward is team reward minus the cost times messages sent, per
 episode. Silent, always-send and the heuristic do not change with cost, so only
-their adjusted reward moves. The learned gate is refit for each cost.
+their adjusted reward moves. Both learned gates are refit for each cost.
 
 ![IQM adjusted reward against message cost for each condition](figures/cost-sweep.png)
 
@@ -183,37 +271,44 @@ Shaded bands are bootstrap 95% intervals for each condition's IQM.
 Always-send pays for 400 messages per episode and leaves the plotted range
 by a cost of 0.10.
 
-| Layout | Cost | Silent | Always send | Heuristic | Learned | Learned messages |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Cramped Room | 0.00 | 204.56 | 209.68 | 209.68 | 209.44 | 15.57 |
-| Cramped Room | 0.10 | 204.56 | 169.68 | 205.85 | 208.49 | 13.36 |
-| Cramped Room | 0.25 | 204.56 | 109.68 | 200.10 | 206.91 | 10.44 |
-| Cramped Room | 0.50 | 204.56 | 9.68 | 190.51 | 206.05 | 3.55 |
-| Coordination Ring | 0.00 | 141.92 | 150.80 | 150.80 | 148.08 | 9.94 |
-| Coordination Ring | 0.10 | 141.92 | 110.80 | 147.93 | 146.88 | 7.77 |
-| Coordination Ring | 0.25 | 141.92 | 50.80 | 143.62 | 146.21 | 6.46 |
-| Coordination Ring | 0.50 | 141.92 | −49.20 | 136.44 | 144.81 | 4.78 |
-| Forced Coordination | 0.00 | 280.00 | 280.00 | 280.00 | 280.00 | 0.00 |
-| Forced Coordination | 0.10 | 280.00 | 240.00 | 280.00 | 280.00 | 0.00 |
-| Forced Coordination | 0.25 | 280.00 | 180.00 | 280.00 | 280.00 | 0.00 |
-| Forced Coordination | 0.50 | 280.00 | 80.00 | 280.00 | 280.00 | 0.00 |
-| Asymmetric Advantages | 0.00 | 180.00 | 160.00 | 160.00 | 180.00 | 3.00 |
-| Asymmetric Advantages | 0.10 | 180.00 | 120.00 | 147.55 | 179.70 | 3.00 |
-| Asymmetric Advantages | 0.25 | 180.00 | 60.00 | 128.88 | 179.25 | 3.00 |
-| Asymmetric Advantages | 0.50 | 180.00 | −40.00 | 97.75 | 178.50 | 3.00 |
-| Cramped Corridor | 0.00 | 189.00 | 172.62 | 172.62 | 187.74 | 4.51 |
-| Cramped Corridor | 0.10 | 189.00 | 132.62 | 169.96 | 187.19 | 4.00 |
-| Cramped Corridor | 0.25 | 189.00 | 72.62 | 165.97 | 185.77 | 3.68 |
-| Cramped Corridor | 0.50 | 189.00 | −27.38 | 159.32 | 184.05 | 3.28 |
+`plots.py` draws three more figures in the same layout:
+[blocked moves](figures/blocked-moves.png),
+[duplicate commitments](figures/duplicate-commitments.png) and
+[messages per episode](figures/messages.png). Silent, always-send and the
+heuristic are flat because their episodes do not depend on the message cost.
 
-Values are IQM adjusted reward, and the last column is the learned gate's IQM
-messages per episode. At every cost the heuristic sends a mean of 42.08
+| Layout | Cost | Silent | Always send | Heuristic | Learned (table) | Learned (linear) | Table messages | Linear messages |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cramped Room | 0.00 | 204.56 | 209.68 | 209.68 | 209.44 | 209.76 | 15.57 | 31.14 |
+| Cramped Room | 0.10 | 204.56 | 169.68 | 205.85 | 208.49 | 207.25 | 13.36 | 22.74 |
+| Cramped Room | 0.25 | 204.56 | 109.68 | 200.10 | 206.91 | 206.60 | 10.44 | 11.92 |
+| Cramped Room | 0.50 | 204.56 | 9.68 | 190.51 | 206.05 | 206.57 | 3.55 | 6.02 |
+| Coordination Ring | 0.00 | 141.92 | 150.80 | 150.80 | 148.08 | 150.88 | 9.94 | 17.10 |
+| Coordination Ring | 0.10 | 141.92 | 110.80 | 147.93 | 146.88 | 149.37 | 7.77 | 13.30 |
+| Coordination Ring | 0.25 | 141.92 | 50.80 | 143.62 | 146.21 | 149.35 | 6.46 | 6.88 |
+| Coordination Ring | 0.50 | 141.92 | −49.20 | 136.44 | 144.81 | 146.08 | 4.78 | 2.95 |
+| Forced Coordination | 0.00 | 280.00 | 280.00 | 280.00 | 280.00 | 280.00 | 0.00 | 0.00 |
+| Forced Coordination | 0.10 | 280.00 | 240.00 | 280.00 | 280.00 | 280.00 | 0.00 | 0.00 |
+| Forced Coordination | 0.25 | 280.00 | 180.00 | 280.00 | 280.00 | 280.00 | 0.00 | 0.00 |
+| Forced Coordination | 0.50 | 280.00 | 80.00 | 280.00 | 280.00 | 280.00 | 0.00 | 0.00 |
+| Asymmetric Advantages | 0.00 | 180.00 | 160.00 | 160.00 | 180.00 | 180.00 | 3.00 | 0.00 |
+| Asymmetric Advantages | 0.10 | 180.00 | 120.00 | 147.55 | 179.70 | 180.00 | 3.00 | 0.00 |
+| Asymmetric Advantages | 0.25 | 180.00 | 60.00 | 128.88 | 179.25 | 180.00 | 3.00 | 0.00 |
+| Asymmetric Advantages | 0.50 | 180.00 | −40.00 | 97.75 | 178.50 | 180.00 | 3.00 | 0.00 |
+| Cramped Corridor | 0.00 | 189.00 | 172.62 | 172.62 | 187.74 | 189.00 | 4.51 | 5.52 |
+| Cramped Corridor | 0.10 | 189.00 | 132.62 | 169.96 | 187.19 | 188.51 | 4.00 | 3.39 |
+| Cramped Corridor | 0.25 | 189.00 | 72.62 | 165.97 | 185.77 | 188.29 | 3.68 | 1.46 |
+| Cramped Corridor | 0.50 | 189.00 | −27.38 | 159.32 | 184.05 | 188.39 | 3.28 | 0.09 |
+
+Values are IQM adjusted reward, and the last two columns are the learned
+gates' IQM messages per episode. At every cost the heuristic sends a mean of 42.08
 messages per episode on Cramped Room and 27.89 on Coordination Ring (IQMs
 38.49 and 27.84).
 
-Paired differences in IQM adjusted reward, with bootstrap 95% intervals:
+Paired differences in IQM adjusted reward for the table gate, with
+bootstrap 95% intervals:
 
-| Layout | Cost | Learned − silent | Learned − heuristic | Learned − random | Heuristic − silent |
+| Layout | Cost | Table − silent | Table − heuristic | Table − random | Heuristic − silent |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Cramped Room | 0.00 | +4.88 (+2.64 to +7.04) | −0.24 (−0.96 to +0.48) | +2.09 (+0.49 to +3.62) | +5.12 (+2.88 to +7.28) |
 | Cramped Room | 0.10 | +3.93 (+1.73 to +6.09) | +2.64 (+1.03 to +4.25) | +2.93 (+1.20 to +4.53) | +1.29 (−1.13 to +3.59) |
@@ -256,6 +351,44 @@ statistics can disagree. The gain over the matched random gate holds under
 both. See [learned-results.json](learned-results.json) for every pairwise
 comparison, both statistics and per-seed metrics.
 
+The same differences for the linear gate. "Random" is now the random gate
+matched to the linear gate's budget, and the last column compares the two
+learned gates:
+
+| Layout | Cost | Linear − silent | Linear − heuristic | Linear − random | Linear − table |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cramped Room | 0.00 | +5.20 (+2.96 to +7.36) | +0.08 (−0.24 to +0.40) | +0.68 (−0.08 to +1.50) | +0.32 (−0.40 to +1.04) |
+| Cramped Room | 0.10 | +2.69 (+0.34 to +5.02) | +1.41 (+0.92 to +1.86) | +1.50 (+0.14 to +2.87) | −1.24 (−2.77 to +0.35) |
+| Cramped Room | 0.25 | +2.04 (−0.37 to +4.34) | +6.50 (+5.77 to +7.19) | +3.16 (+1.37 to +4.89) | −0.31 (−2.22 to +1.67) |
+| Cramped Room | 0.50 | +2.01 (−0.13 to +4.14) | +16.05 (+14.60 to +17.61) | +4.41 (+2.75 to +6.10) | +0.51 (−1.50 to +2.56) |
+| Coordination Ring | 0.00 | +8.96 (+6.16 to +12.00) | +0.08 (−1.20 to +1.44) | +3.51 (+1.97 to +5.09) | +2.80 (+1.12 to +4.48) |
+| Coordination Ring | 0.10 | +7.45 (+4.72 to +10.47) | +1.44 (+0.16 to +2.79) | +4.42 (+2.90 to +6.09) | +2.50 (+0.64 to +4.34) |
+| Coordination Ring | 0.25 | +7.44 (+4.70 to +10.37) | +5.73 (+4.25 to +7.30) | +7.64 (+5.84 to +9.59) | +3.14 (+1.24 to +5.11) |
+| Coordination Ring | 0.50 | +4.16 (+1.71 to +6.82) | +9.64 (+7.52 to +11.64) | +5.61 (+3.85 to +7.54) | +1.27 (−0.96 to +3.47) |
+| Asymmetric Advantages | 0.00 | +0.00 (+0.00 to +0.00) | +20.00 (+20.00 to +20.00) | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) |
+| Asymmetric Advantages | 0.10 | +0.00 (+0.00 to +0.00) | +32.45 (+32.39 to +32.51) | +0.00 (+0.00 to +0.00) | +0.30 (+0.30 to +0.30) |
+| Asymmetric Advantages | 0.25 | +0.00 (+0.00 to +0.00) | +51.12 (+50.99 to +51.28) | +0.00 (+0.00 to +0.00) | +0.75 (+0.75 to +0.75) |
+| Asymmetric Advantages | 0.50 | +0.00 (+0.00 to +0.00) | +82.25 (+81.97 to +82.56) | +0.00 (+0.00 to +0.00) | +1.50 (+1.50 to +1.50) |
+| Cramped Corridor | 0.00 | +0.00 (+0.00 to +3.02) | +16.38 (+10.58 to +21.42) | +11.03 (+8.54 to +13.45) | +1.26 (+0.00 to +5.80) |
+| Cramped Corridor | 0.10 | −0.49 (−0.57 to +2.18) | +18.55 (+12.80 to +23.56) | +9.02 (+6.61 to +10.94) | +1.32 (−0.04 to +5.53) |
+| Cramped Corridor | 0.25 | −0.71 (−0.86 to +1.52) | +22.32 (+16.67 to +27.29) | +7.09 (+5.17 to +8.87) | +2.52 (+0.43 to +6.45) |
+| Cramped Corridor | 0.50 | −0.61 (−0.89 to +1.78) | +29.07 (+23.50 to +34.08) | +5.55 (+3.80 to +7.24) | +4.33 (+1.56 to +8.25) |
+
+The linear gate never trails the heuristic: it ties it at cost 0 on Cramped
+Room and Coordination Ring (+0.08 on both, intervals spanning zero) while
+sending fewer messages (31.14 and 17.10 per episode against the heuristic's
+38.49 and 27.84), and leads it at every other cost and layout. On
+Coordination Ring it beats the table gate at costs 0 to 0.25 (+2.50 to
++3.14), and on Cramped Corridor at 0.25 and 0.50 by sending almost nothing.
+On Asymmetric Advantages it learns to stay fully silent, which is the best
+policy there, while the table gate still sends 3 messages per episode. On
+Cramped Room the two learned gates are within noise of each other at every
+cost. Against its matched random gate it is ahead at every cost on
+Coordination Ring and Cramped Corridor, and from cost 0.10 on Cramped Room;
+at cost 0 on Cramped Room the interval includes zero (+0.68, −0.08 to +1.50).
+Against silence it gains +4.16 to +8.96 on Coordination Ring and is within
+about 1 of silence on Cramped Corridor, the layout where sending hurts.
+
 ### Checks
 
 Each layout's entry in [learned-results.json](learned-results.json) has a
@@ -269,23 +402,41 @@ Each layout's entry in [learned-results.json](learned-results.json) has a
   seeds. The check fails when the two differ by more than 5% of the learned
   gate's count.
 
-| Layout | Cost 0: learned − heuristic | Passes | Message gap at 0 / 0.10 / 0.25 / 0.50 | Passes |
-| --- | ---: | --- | --- | --- |
-| Cramped Room | −0.24 (−0.96 to +0.48) | no | 2.0% / 3.3% / 1.6% / 4.1% | yes |
+| Layout | Gate | Cost 0: gate − heuristic | Passes | Message gap at 0 / 0.10 / 0.25 / 0.50 | Passes |
+| --- | --- | ---: | --- | --- | --- |
+| Cramped Room | Table | −0.24 (−0.96 to +0.48) | no | 2.0% / 3.3% / 1.6% / 4.1% | yes |
+| Cramped Room | Linear | +0.08 (−0.24 to +0.40) | yes | 2.3% / 1.7% / 5.3% / 1.2% | no |
+| Coordination Ring | Table | −2.72 (−4.40 to −1.04) | no | 5.2% / 0.1% / 1.3% / 9.8% | no |
+| Coordination Ring | Linear | +0.08 (−1.20 to +1.44) | yes | 2.3% / 0.4% / 2.9% / 4.3% | yes |
+| Forced Coordination | Table | +0.00 (+0.00 to +0.00) | yes | 0.0% / 0.0% / 0.0% / 0.0% | yes |
+| Forced Coordination | Linear | +0.00 (+0.00 to +0.00) | yes | 0.0% / 0.0% / 0.0% / 0.0% | yes |
+| Asymmetric Advantages | Table | +20.00 (+20.00 to +20.00) | yes | 11.4% / 11.4% / 11.4% / 11.4% | no |
+| Asymmetric Advantages | Linear | +20.00 (+20.00 to +20.00) | yes | 0.0% / 0.0% / 0.0% / 0.0% | yes |
+| Cramped Corridor | Table | +15.12 (+8.32 to +20.16) | yes | 7.2% / 16.1% / 6.0% / 9.7% | no |
+| Cramped Corridor | Linear | +16.38 (+10.58 to +21.42) | yes | 5.6% / 18.3% / 27.9% / 15.4% | no |
 
-The cost-0 check fails on Coordination Ring, where the learned gate trails the
-heuristic by 2.72 with an interval that excludes zero, and on Cramped Room,
-where it trails by 0.24 within noise. On Coordination Ring the learned gate
-sends 9.94 messages per episode at cost 0 against the heuristic's 27.84, so
-it still stays silent at some conflicts where a free message would help.
+Both checks are run for each learned gate.
 
-The budget check fails on three layouts. On the calibration seeds the random
-rate matches the learned gate's message count within 0.4 messages per
-episode on every layout, but the learned gate's own count differs between
-calibration and held-out seeds, for example 5.80 against 5.07 on Cramped
-Corridor at cost 0.10. On Asymmetric Advantages the learned gate sends
-exactly 3 messages on every seed and the random gate 3.34, a gap of 0.34
-messages per episode.
+The table gate fails the cost-0 check on Coordination Ring, where it trails
+the heuristic by 2.72 with an interval that excludes zero, and on Cramped
+Room, where it trails by 0.24 within noise. On Coordination Ring it sends
+9.94 messages per episode at cost 0 against the heuristic's 27.84, so it
+still stays silent at some conflicts where a free message would help. The
+linear gate passes the cost-0 check on every layout.
+
+The budget check fails for the table gate on three layouts and for the
+linear gate on two. On the calibration seeds the random rate matches each
+learned gate's message count within 0.4 messages per episode on every
+layout, but a learned gate's own count differs between calibration and
+held-out seeds, for example 5.80 against 5.07 for the table gate on Cramped
+Corridor at cost 0.10. The largest gaps are on Cramped Corridor, where the
+linear gate sends 3.58 messages per episode at cost 0.25 and its random gate
+4.58. Where the random gate sends more, it also pays for more messages, so
+part of the learned gate's lead there comes from sending less. On
+Coordination Ring (table gate, costs 0 and 0.50) and on Cramped Corridor at
+cost 0.50 the random gate sends less instead. On Asymmetric
+Advantages the table gate sends exactly 3 messages on every seed and the
+random gate 3.34.
 
 ### Coordination
 
@@ -533,6 +684,107 @@ Whether sending helps, hurts or barely matters therefore depends on the
 controller. These comparisons use the 500 held-out seeds. The committed
 default keeps the original controller.
 
+## Messages that address blocked moves (exploratory)
+
+In every result above, a message can only change which task the receiver
+picks. It never changes how the receiver walks, so it cannot prevent two
+agents from blocking each other on the way to different targets. The
+`Controller` option `route_around` (default off) adds that: a receiver that
+keeps its task after a message steps off the tiles on the sender's
+announced path, when a detour at most `ROUTE_AROUND_SLACK` (2) steps longer
+exists. Task choice is unchanged.
+
+[`route_around.py`](route_around.py) reruns silent, always-send and the
+heuristic on the 500 held-out seeds with the option off and on
+([route-around-results.json](route-around-results.json)). Silent sends no
+messages, so its episodes are identical either way, which the script
+checks. It does not refit the learned gates. Option on minus option off, IQM
+per episode with paired bootstrap 95% intervals:
+
+| Layout | Always send: blocked moves | Always send: team reward | Heuristic: blocked moves | Heuristic: team reward |
+| --- | ---: | ---: | ---: | ---: |
+| Cramped Room | +7.98 (+6.88 to +9.11) | −2.40 (−4.32 to −0.56) | −0.03 (−0.10 to +0.00) | −0.08 (−0.24 to +0.00) |
+| Coordination Ring | −46.21 (−51.46 to −41.21) | +9.44 (+6.40 to +12.72) | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) |
+| Forced Coordination | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) |
+| Asymmetric Advantages | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) |
+| Cramped Corridor | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) |
+
+On Coordination Ring, routing around the announced path cuts always-send's
+blocked moves from 191.77 to 145.56 and raises its IQM team reward from
+150.80 to 160.24, 18.32 above silent. So messages can prevent physical
+obstruction there, which supports the proposal's claim. The heuristic gets
+none of this benefit, because it only sends when the receiver's task choice
+could change, and those are not the ticks when paths cross. On Cramped Room
+detours add blocked moves and cost reward, and on the other three layouts
+the option made no difference. A gate that sends when paths are about to
+cross would be the natural follow-up.
+
+## Primary comparison
+
+The README reports many paired intervals, so a few exclude zero by chance.
+We therefore name one family of primary tests: for each learned gate,
+layout and message cost, the learned gate's IQM adjusted reward minus that
+of its matched random gate. Both send about the same number of messages at
+the same eligible conflicts, so a positive difference means the gate picks
+better moments to send, not just a better amount.
+[`primary.py`](primary.py) computes two-sided paired bootstrap p-values
+(10,000 resamples) and Holm-corrects them across the whole family
+(`python primary.py --markdown`). The intervals are the ones in the
+comparisons above. Every other comparison in this README is exploratory.
+
+| Gate | Layout | Cost | Gate − matched random | 95% interval | Holm p |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Table | Cramped Room | 0.00 | +2.09 | +0.49 to +3.62 | 0.170 |
+| Table | Cramped Room | 0.10 | +2.93 | +1.20 to +4.53 | 0.009 ✓ |
+| Table | Cramped Room | 0.25 | +3.56 | +1.82 to +5.30 | 0.008 ✓ |
+| Table | Cramped Room | 0.50 | +2.92 | +1.19 to +4.53 | 0.009 ✓ |
+| Table | Coordination Ring | 0.00 | +3.33 | +1.52 to +5.11 | 0.009 ✓ |
+| Table | Coordination Ring | 0.10 | +3.72 | +1.90 to +5.56 | 0.008 ✓ |
+| Table | Coordination Ring | 0.25 | +4.81 | +2.94 to +6.63 | 0.008 ✓ |
+| Table | Coordination Ring | 0.50 | +4.69 | +2.85 to +6.56 | 0.008 ✓ |
+| Table | Forced Coordination | 0.00 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Table | Forced Coordination | 0.10 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Table | Forced Coordination | 0.25 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Table | Forced Coordination | 0.50 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Table | Asymmetric Advantages | 0.00 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Table | Asymmetric Advantages | 0.10 | +0.03 | +0.03 to +0.04 | 0.008 ✓ |
+| Table | Asymmetric Advantages | 0.25 | +0.08 | +0.07 to +0.10 | 0.008 ✓ |
+| Table | Asymmetric Advantages | 0.50 | +0.17 | +0.14 to +0.20 | 0.008 ✓ |
+| Table | Cramped Corridor | 0.00 | +6.99 | +3.18 to +9.10 | 0.008 ✓ |
+| Table | Cramped Corridor | 0.10 | +6.99 | +3.29 to +9.13 | 0.008 ✓ |
+| Table | Cramped Corridor | 0.25 | +5.00 | +1.41 to +7.45 | 0.151 |
+| Table | Cramped Corridor | 0.50 | +2.76 | -0.86 to +5.42 | 1.000 |
+| Linear | Cramped Room | 0.00 | +0.68 | -0.08 to +1.50 | 1.000 |
+| Linear | Cramped Room | 0.10 | +1.50 | +0.14 to +2.87 | 0.477 |
+| Linear | Cramped Room | 0.25 | +3.16 | +1.37 to +4.89 | 0.019 ✓ |
+| Linear | Cramped Room | 0.50 | +4.41 | +2.75 to +6.10 | 0.008 ✓ |
+| Linear | Coordination Ring | 0.00 | +3.51 | +1.97 to +5.09 | 0.008 ✓ |
+| Linear | Coordination Ring | 0.10 | +4.42 | +2.90 to +6.09 | 0.008 ✓ |
+| Linear | Coordination Ring | 0.25 | +7.64 | +5.84 to +9.59 | 0.008 ✓ |
+| Linear | Coordination Ring | 0.50 | +5.61 | +3.85 to +7.54 | 0.008 ✓ |
+| Linear | Forced Coordination | 0.00 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Linear | Forced Coordination | 0.10 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Linear | Forced Coordination | 0.25 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Linear | Forced Coordination | 0.50 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Linear | Asymmetric Advantages | 0.00 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Linear | Asymmetric Advantages | 0.10 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Linear | Asymmetric Advantages | 0.25 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Linear | Asymmetric Advantages | 0.50 | +0.00 | +0.00 to +0.00 | 1.000 |
+| Linear | Cramped Corridor | 0.00 | +11.03 | +8.54 to +13.45 | 0.008 ✓ |
+| Linear | Cramped Corridor | 0.10 | +9.02 | +6.61 to +10.94 | 0.008 ✓ |
+| Linear | Cramped Corridor | 0.25 | +7.09 | +5.17 to +8.87 | 0.008 ✓ |
+| Linear | Cramped Corridor | 0.50 | +5.55 | +3.80 to +7.24 | 0.008 ✓ |
+
+✓ marks a Holm-corrected p-value below 0.05 across all 40 tests. The table
+gate passes on Cramped Room from cost 0.10, on Coordination Ring at every
+cost, and on Cramped Corridor at costs 0 and 0.10. The linear gate passes on
+Coordination Ring and Cramped Corridor at every cost and on Cramped Room
+from cost 0.25. Forced Coordination is 0 throughout because neither gate
+ever has an eligible conflict there. On Asymmetric Advantages the linear
+gate and its random gate both send nothing, and the table gate's small
+passing differences (+0.03 to +0.17) come from sending 0.34 fewer messages
+per episode than its random gate, not from better timing.
+
 ## Statistics
 
 Each condition is summarized by its interquartile mean (IQM) over evaluation
@@ -577,8 +829,11 @@ collects them again. Starting settings can be put in the URL, for example
 | [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, and the learned gate's checks. |
 | [`diagnostics.py`](diagnostics.py) | Counts agent decisions frozen holding a dish or an onion, and deliveries by agent, for silent and the heuristic. |
 | [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
-| [`plots.py`](plots.py) | Draws the cost-sweep figure from `learned-results.json`. |
-| [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching and the statistics. |
+| [`route_around.py`](route_around.py) | Reruns the baselines with the `route_around` controller option off and on. |
+| [`primary.py`](primary.py) | The primary test: each learned gate against its matched random gate, Holm-corrected. |
+| [`metrics.py`](metrics.py) | Orders completed by condition and cost, paired differences, win/tie/loss, and the orders-against-messages figure. |
+| [`plots.py`](plots.py) | Draws the cost-sweep, blocked-move, duplicate-commitment and message figures from `learned-results.json`. |
+| [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching, the statistics, the primary test and `route_around`. |
 | [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
 | [`test_viewer.py`](test_viewer.py) | Tests that the viewer's per-tick frames match the episode metrics. |
 
@@ -598,15 +853,21 @@ cmp heuristic-results.json /tmp/overcooked-heuristic.json
 .venv/bin/python experiments.py learned --workers 2 --output /tmp/overcooked-learned.json
 cmp learned-results.json /tmp/overcooked-learned.json
 .venv/bin/python plots.py --results learned-results.json --output figures/cost-sweep.png
+.venv/bin/python primary.py --markdown
+.venv/bin/python metrics.py --markdown
 .venv/bin/python diagnostics.py --output /tmp/overcooked-diagnostics.json
 cmp diagnostics-results.json /tmp/overcooked-diagnostics.json
 .venv/bin/python controller_variants.py --output /tmp/overcooked-variants.json
 cmp controller-variants-results.json /tmp/overcooked-variants.json
+.venv/bin/python route_around.py --workers 2 --output /tmp/overcooked-route-around.json
+cmp route-around-results.json /tmp/overcooked-route-around.json
 ```
 
 The learned sweep takes about 77 minutes with `--workers 2`, one layout per
 process. The worker count does not change the results. The variants
-comparison takes about 25 minutes and the rest a few minutes each.
+comparison takes about 25 minutes, the route-around comparison about 4
+minutes with `--workers 2`, the primary test about 2 minutes, and the rest a
+few minutes each.
 
 [`pilot-results.json`](pilot-results.json) contains both conditions' metrics
 for each seed and one controlled trace per map.
