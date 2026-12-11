@@ -98,10 +98,14 @@ class Controller:
     # whether a route exists, not which shortest route is taken.
     ROUTE_DIRECTIONS = tuple(Direction.ALL_DIRECTIONS)
 
-    def __init__(self, mdp, *, set_down=False, fetch_limit=False):
+    # With ``route_around``, a receiver takes a detour around the sender's
+    # announced path only if it is at most this many steps longer.
+    ROUTE_AROUND_SLACK = 2
+
+    def __init__(self, mdp, *, set_down=False, fetch_limit=False, route_around=False):
         """Build the controller for one layout.
 
-        Both options default to off, which is the controller every committed
+        All options default to off, which is the controller every committed
         result uses. Without them, an agent holding an item it cannot use has
         no task and stands still (see diagnostics.py).
 
@@ -112,23 +116,59 @@ class Controller:
         items already held or on counters fall short of what the pots need.
         This reads the teammate's held item, so it overlaps with what a
         message tells the receiver.
+        ``route_around``: a receiver that keeps its task after a message
+        routes around the tiles on the sender's announced path, when such a
+        detour is at most ROUTE_AROUND_SLACK steps longer. Task choice is
+        unchanged, so this only changes how messages affect movement. It
+        tests whether messages can prevent physical obstruction, not just
+        duplicate commitments (see route_around.py).
         """
         self.mdp = mdp
         self.set_down = set_down
         self.fetch_limit = fetch_limit
+        self.route_around = route_around
         self.floor = frozenset(mdp.get_valid_player_positions())
 
         # Per-instance cache: every argument is hashable, and routes depend only
         # on the static layout plus these arguments.
         self.route = lru_cache(maxsize=8192)(self._route)
+        self.path_tiles = lru_cache(maxsize=8192)(self._path_tiles)
 
-    def _route(self, position, facing, target, occupied, directions):
+    def _path_tiles(self, position, target):
+        """Floor tiles on one shortest walk from ``position`` to beside ``target``.
+
+        Breadth-first search over floor tiles in a fixed direction order,
+        ignoring facing and the other agent. Returns a frozenset that excludes
+        ``position``, or an empty set when ``target`` cannot be reached.
+        """
+        goals = {
+            Action.move_in_direction(target, direction) for direction in self.ROUTE_DIRECTIONS
+        }
+        previous = {position: None}
+        queue = deque([position])
+        while queue:
+            tile = queue.popleft()
+            if tile in goals:
+                path = []
+                while previous[tile] is not None:
+                    path.append(tile)
+                    tile = previous[tile]
+                return frozenset(path)
+            for direction in self.ROUTE_DIRECTIONS:
+                step = Action.move_in_direction(tile, direction)
+                if step in self.floor and step not in previous:
+                    previous[step] = tile
+                    queue.append(step)
+        return frozenset()
+
+    def _route(self, position, facing, target, occupied, directions, avoid=frozenset()):
         """Return the number of steps and the first action needed to interact.
 
         Breadth-first search over (tile, facing) pairs, because an agent must
         face the target tile to interact with it. The step count includes the
         final INTERACT. ``occupied`` is a tile to route around, such as the
-        teammate's position. ``directions`` fixes the expansion order, which
+        teammate's position, and ``avoid`` is a set of further tiles to route
+        around. ``directions`` fixes the expansion order, which
         breaks ties between equally short routes. Returns None if the target
         cannot be reached.
         """
@@ -143,7 +183,7 @@ class Controller:
                 )
             for direction in directions:
                 destination = Action.move_in_direction(tile, direction)
-                if destination == occupied:
+                if destination == occupied or destination in avoid:
                     continue
                 # Stepping toward a counter changes facing without moving.
                 next_tile = destination if destination in self.floor else tile
@@ -338,7 +378,8 @@ class Controller:
             distance, action = route
             if intent.conflicts_with(message):
                 # Give way if the sender can get there as quickly while avoiding
-                # us. This is the only place a message changes behavior.
+                # us. With route_around off, this is the only place a message
+                # changes behavior.
                 sender_route = self.route(
                     teammate.position,
                     teammate.orientation,
@@ -348,6 +389,19 @@ class Controller:
                 )
                 if sender_route is not None and sender_route[0] <= distance:
                     continue
+            if self.route_around and message is not None and message.target is not None:
+                # Keep the task, but step off the sender's announced path when
+                # a short detour exists. The task is still ranked by its
+                # undetoured distance, so the choice of task does not change.
+                avoid = self.path_tiles(teammate.position, message.target) - {
+                    player.position
+                }
+                detour = self.route(
+                    player.position, player.orientation, intent.target, None,
+                    directions, avoid,
+                )
+                if detour is not None and detour[0] <= distance + self.ROUTE_AROUND_SLACK:
+                    action = detour[1]
             # Walk to a cooking pot with a dish, then wait until the soup is ready.
             if (
                 intent.task == "plate_soup"
