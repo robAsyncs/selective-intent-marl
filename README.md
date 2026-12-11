@@ -202,6 +202,62 @@ successors. It sends when its predicted value for sending, minus the message
 cost, beats its predicted value for staying silent. It gets its own matched
 random gate, calibrated the same way.
 
+## Orders completed
+
+Adjusted reward subtracts a message cost we choose, so a gate that sends less
+scores higher on it partly by construction. Completed orders depend only on
+what the agents did, so [`metrics.py`](metrics.py) reports them as the
+outcome measure ([orders-results.json](orders-results.json)). Orders are whole
+numbers and most episodes tie, so these are means over the 500 held-out
+seeds, with paired bootstrap 95% intervals.
+
+![Orders completed against messages sent, by layout](figures/orders-vs-messages.png)
+
+Each filled point is a fixed gate. Each solid line is a learned gate across
+the four message costs, and the dashed line in the same color is its matched
+random gate. Up and to the left is better: more orders from fewer messages.
+
+The linear gate in orders per episode:
+
+| Layout | Cost | Linear − silent | Linear − heuristic | Linear − matched random | Linear vs silent: wins / ties / losses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cramped Room | 0.00 | +0.16 (+0.09 to +0.23) | +0.01 (−0.00 to +0.03) | +0.02 (−0.01 to +0.05) | 155 / 256 / 89 |
+| Cramped Room | 0.10 | +0.16 (+0.09 to +0.23) | +0.01 (−0.02 to +0.03) | +0.04 (+0.00 to +0.08) | 150 / 262 / 88 |
+| Cramped Room | 0.25 | +0.11 (+0.04 to +0.18) | −0.04 (−0.06 to −0.01) | +0.05 (−0.00 to +0.11) | 151 / 243 / 106 |
+| Cramped Room | 0.50 | +0.15 (+0.08 to +0.22) | +0.00 (−0.02 to +0.03) | +0.15 (+0.09 to +0.21) | 150 / 265 / 85 |
+| Coordination Ring | 0.00 | +0.48 (+0.36 to +0.60) | +0.06 (−0.00 to +0.12) | +0.20 (+0.12 to +0.27) | 239 / 149 / 112 |
+| Coordination Ring | 0.10 | +0.46 (+0.34 to +0.59) | +0.04 (−0.02 to +0.11) | +0.24 (+0.16 to +0.32) | 238 / 143 / 119 |
+| Coordination Ring | 0.25 | +0.46 (+0.35 to +0.59) | +0.05 (−0.03 to +0.12) | +0.37 (+0.28 to +0.47) | 229 / 149 / 122 |
+| Coordination Ring | 0.50 | +0.29 (+0.19 to +0.39) | −0.13 (−0.24 to −0.02) | +0.26 (+0.17 to +0.35) | 171 / 236 / 93 |
+| Asymmetric Advantages | 0.00 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
+| Asymmetric Advantages | 0.10 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
+| Asymmetric Advantages | 0.25 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
+| Asymmetric Advantages | 0.50 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
+| Cramped Corridor | 0.00 | +0.03 (+0.00 to +0.06) | +0.27 (+0.17 to +0.37) | +0.13 (+0.09 to +0.17) | 31 / 452 / 17 |
+| Cramped Corridor | 0.10 | +0.03 (+0.00 to +0.05) | +0.27 (+0.17 to +0.36) | +0.09 (+0.06 to +0.13) | 22 / 468 / 10 |
+| Cramped Corridor | 0.25 | +0.02 (+0.01 to +0.04) | +0.26 (+0.16 to +0.36) | +0.06 (+0.03 to +0.09) | 13 / 483 / 4 |
+| Cramped Corridor | 0.50 | +0.03 (+0.01 to +0.05) | +0.27 (+0.17 to +0.37) | +0.06 (+0.03 to +0.08) | 16 / 480 / 4 |
+
+- Talking adds orders only on the two shared kitchens. On Coordination Ring
+  the linear gate completes about 0.46 more orders per episode than silence
+  at costs 0 to 0.25 (+6.5%) and wins about twice as many episodes as it
+  loses. On Cramped Room the gain is about 0.15 orders (+1.5%). Always-send
+  with free messages gains no more (+0.15 and +0.42), so this is the most
+  communication can add to these controllers.
+- The linear gate completes as many orders as the heuristic on both shared
+  kitchens with 40–80% of its messages, but not more. At cost 0.50 on
+  Coordination Ring it sends 3.1 messages per episode and completes 0.13
+  fewer orders than the heuristic. Its lead over the heuristic in adjusted
+  reward on these kitchens comes from the message charge, not from more
+  orders.
+- It beats its matched random gate in orders at every cost on Coordination
+  Ring (+0.20 to +0.37) and Cramped Corridor, and at 0.50 on Cramped Room.
+  Sending the same number of messages at its chosen conflicts completes more
+  orders than sending them at random ones.
+- Where talking hurts, it avoids the loss. The heuristic completes 1 fewer
+  order in every episode on Asymmetric Advantages and 0.24 fewer per episode
+  on Cramped Corridor (−8.4%). The linear gate loses none on either.
+
 ## Cost sweep
 
 All five conditions are scored on the same 500 held-out seeds at each message
@@ -775,6 +831,7 @@ collects them again. Starting settings can be put in the URL, for example
 | [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
 | [`route_around.py`](route_around.py) | Reruns the baselines with the `route_around` controller option off and on. |
 | [`primary.py`](primary.py) | The primary test: each learned gate against its matched random gate, Holm-corrected. |
+| [`metrics.py`](metrics.py) | Orders completed by condition and cost, paired differences, win/tie/loss, and the orders-against-messages figure. |
 | [`plots.py`](plots.py) | Draws the cost-sweep, blocked-move, duplicate-commitment and message figures from `learned-results.json`. |
 | [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching, the statistics, the primary test and `route_around`. |
 | [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
@@ -797,6 +854,7 @@ cmp heuristic-results.json /tmp/overcooked-heuristic.json
 cmp learned-results.json /tmp/overcooked-learned.json
 .venv/bin/python plots.py --results learned-results.json --output figures/cost-sweep.png
 .venv/bin/python primary.py --markdown
+.venv/bin/python metrics.py --markdown
 .venv/bin/python diagnostics.py --output /tmp/overcooked-diagnostics.json
 cmp diagnostics-results.json /tmp/overcooked-diagnostics.json
 .venv/bin/python controller_variants.py --output /tmp/overcooked-variants.json
