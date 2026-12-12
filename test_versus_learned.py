@@ -47,7 +47,7 @@ class VersusLearnedTests(unittest.TestCase):
         metrics = run_versus_episode(controller, 1000, eligible_send, 1.0)
         self.assertEqual(sum(trajectory.rewards), metrics.own_return)
         self.assertNotEqual(metrics.opponent_return, 0)
-        self.assertTrue(all(sent for _, sent in trajectory.decisions.values()))
+        self.assertTrue(all(sent for _, sent, _ in trajectory.decisions.values()))
 
     def test_probes_do_not_depend_on_the_pool(self):
         seeds = range(1000, 1003)

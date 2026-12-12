@@ -140,7 +140,8 @@ def versus_rollout(
         choice = draw < rate
         if override is not None and tick == override[0]:
             choice = override[1]
-        trajectory.decisions[tick] = features, choice
+        # No linear-gate inputs: Gate E is not fitted in the 2v2 kitchen.
+        trajectory.decisions[tick] = features, choice, None
         return choice
 
     if decision == "announcement":
@@ -200,7 +201,7 @@ def collect_versus_replays(
         for tick in rng.sample(
             list(original.decisions), min(PROBES_PER_EPISODE, len(original.decisions))
         ):
-            features, sent = original.decisions[tick]
+            features, sent, _ = original.decisions[tick]
             jobs.append((seed, rate, leak_rate, decision, tick, not sent))
             keys.append((original, tick, features, sent))
     alternates = run(_alternate, jobs)

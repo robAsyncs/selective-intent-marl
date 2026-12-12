@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from experiments import (
     compare_metric,
+    compare_paired,
     learned_checks,
     compare_rewards,
     eligible_random_policy,
@@ -50,8 +51,13 @@ class SendPolicyTests(unittest.TestCase):
     def test_replay_stops_before_the_next_eligible_action(self):
         start = ("fetch_dish", 1, 0)
         successor = ("plate_soup", 1, 0)
-        rollout = Rollout({1: (start, True), 3: (successor, False)}, [8, 2, 3, 5, 7])
-        self.assertEqual(rollout.outcome(1), Outcome(2, successor, ((0, 2), (1, 3))))
+        rollout = Rollout(
+            {1: (start, True, (0.1,)), 3: (successor, False, (0.3,))}, [8, 2, 3, 5, 7]
+        )
+        # The successor's linear-gate inputs travel with it.
+        self.assertEqual(
+            rollout.outcome(1), Outcome(2, successor, ((0, 2), (1, 3)), (0.3,))
+        )
         self.assertEqual(rollout.outcome(3), Outcome(2, None, ((0, 5), (1, 7))))
 
     @patch("learned.competition_distances", side_effect=[(1, 1), None])
@@ -68,6 +74,71 @@ class SendPolicyTests(unittest.TestCase):
         self.assertEqual(match_message_budget(lambda rate: 40 * rate, 15), (0.375, 15))
         self.assertEqual(match_message_budget(lambda rate: 40 * rate, 40), (1.0, 40))
         self.assertEqual(match_message_budget(lambda rate: 40 * rate, 0), (0.0, 0.0))
+
+
+class LinearGateTests(unittest.TestCase):
+    """Approximate Q-learning gate (fit_linear_send_policy)."""
+
+    @staticmethod
+    def inputs(**set_to_one):
+        from learned import LINEAR_INPUTS
+
+        return tuple(float(name in set_to_one) for name in LINEAR_INPUTS)
+
+    def test_learns_from_inputs_when_sending_pays(self):
+        from learned import fit_linear_send_policy
+
+        crossing = self.inputs(**{"task=fetch_dish": 1, "path_through_teammate": 1})
+        clear = self.inputs(**{"task=fetch_dish": 1})
+        # Sending earns 10 when the paths cross and nothing otherwise.
+        probes = {
+            "crossing": [
+                Probe(100, Outcome(1, None, ()), Outcome(1, None, ((0, 10),)), crossing)
+            ]
+            * 200,
+            "clear": [Probe(100, Outcome(1, None, ()), Outcome(1, None, ()), clear)]
+            * 200,
+        }
+        policy = fit_linear_send_policy(probes, 1.0)
+        self.assertTrue(policy.fit_stats["converged"])
+        state = SimpleNamespace(timestep=HORIZON - 100)
+        with patch("learned.linear_inputs", return_value=crossing):
+            self.assertTrue(policy(None, state, 0, Intent("fetch_dish", (0, 0))))
+        with patch("learned.linear_inputs", return_value=clear):
+            self.assertFalse(policy(None, state, 0, Intent("fetch_dish", (0, 0))))
+
+    def test_bootstraps_value_from_the_next_decision(self):
+        from learned import fit_linear_send_policy, linear_row
+
+        first = self.inputs(**{"task=fetch_dish": 1})
+        later = self.inputs(**{"task=plate_soup": 1})
+        probes = {
+            # Staying silent leads to a later decision where silence earns 5.
+            # Sending earns nothing and ends the chain.
+            "first": [
+                Probe(10, Outcome(2, ("x",), (), later), Outcome(2, None, ()), first)
+            ]
+            * 200,
+            "later": [Probe(8, Outcome(1, None, ((0, 5),)), Outcome(1, None, ()), later)]
+            * 200,
+        }
+        policy = fit_linear_send_policy(probes, 0.0)
+        row = linear_row(first, 10)
+        weights = policy.weights
+        q_silent = sum(
+            value * weights["silent"][name]
+            for value, name in zip(row, weights["silent"])
+        )
+        self.assertAlmostEqual(q_silent, 5.0, delta=0.5)
+        state = SimpleNamespace(timestep=HORIZON - 10)
+        with patch("learned.linear_inputs", return_value=first):
+            self.assertFalse(policy(None, state, 0, Intent("fetch_dish", (0, 0))))
+
+    def test_no_probes_never_sends(self):
+        from learned import fit_linear_send_policy
+
+        policy = fit_linear_send_policy({}, 0.0)
+        self.assertFalse(policy(None, SimpleNamespace(timestep=0), 0, None))
 
 
 class LearnedCheckTests(unittest.TestCase):
@@ -232,6 +303,86 @@ class ControllerVariantTests(unittest.TestCase):
         )
         self.assertGreater(default["frozen_share"]["dish"], 0.1)
         self.assertEqual(fixed["frozen_share"]["dish"], 0)
+
+
+class RouteAroundTests(unittest.TestCase):
+    """route_around only changes movement, and only when a message is sent."""
+
+    @classmethod
+    def setUpClass(cls):
+        from overcooked_ai_py.mdp.overcooked_mdp import OvercookedGridworld
+
+        from pilot import Controller
+
+        mdp = OvercookedGridworld.from_layout_name("coordination_ring")
+        cls.default = Controller(mdp)
+        cls.around = Controller(mdp, route_around=True)
+
+    def test_off_by_default_and_silent_episodes_unchanged(self):
+        from pilot import run_episode, silent
+
+        self.assertFalse(self.default.route_around)
+        for seed in range(2000, 2004):
+            self.assertEqual(
+                run_episode(self.default, seed, silent)[0],
+                run_episode(self.around, seed, silent)[0],
+            )
+
+    def test_route_avoids_listed_tiles(self):
+        from pilot import Controller
+
+        controller = self.around
+        start = next(iter(sorted(controller.floor)))
+        target = controller.mdp.get_serving_locations()[0]
+        path = controller.path_tiles(start, target)
+        self.assertTrue(path)
+        self.assertNotIn(start, path)
+        steps, _ = controller.route(start, (0, -1), target, None, Controller.ROUTE_DIRECTIONS)
+        detour = controller.route(
+            start, (0, -1), target, None, Controller.ROUTE_DIRECTIONS, path
+        )
+        # With the whole shortest path blocked, a route is longer or absent.
+        self.assertTrue(detour is None or detour[0] > steps)
+
+    def test_messages_reduce_blocked_moves_on_coordination_ring(self):
+        from pilot import always_send, run_episode
+
+        seeds = range(2000, 2008)
+        default = sum(run_episode(self.default, s, always_send)[0].blocked_moves for s in seeds)
+        around = sum(run_episode(self.around, s, always_send)[0].blocked_moves for s in seeds)
+        self.assertLess(around, default)
+
+
+class PrimaryTestTests(unittest.TestCase):
+    def test_holm_adjusts_in_input_order_and_stays_monotone(self):
+        from primary import holm
+
+        adjusted = holm([0.01, 0.04, 0.03])
+        for value, expected in zip(adjusted, [0.03, 0.06, 0.06]):
+            self.assertAlmostEqual(value, expected)
+        self.assertEqual(holm([0.5, 0.9]), [1.0, 1.0])
+
+    def test_bootstrap_p_value_for_no_and_clear_differences(self):
+        from primary import P_VALUE_RESAMPLES, paired_bootstrap
+
+        baseline = {seed: float(seed % 7) for seed in range(40)}
+        same = paired_bootstrap(baseline, baseline)
+        self.assertEqual(same["p_value"], 1.0)
+        shifted = paired_bootstrap({s: v + 10 for s, v in baseline.items()}, baseline)
+        self.assertEqual(shifted["p_value"], 2 / P_VALUE_RESAMPLES)
+        self.assertAlmostEqual(shifted["iqm_difference"], 10)
+
+    def test_interval_matches_the_readme_comparison(self):
+        from primary import paired_bootstrap
+
+        trial = {seed: float((seed * 13) % 11) for seed in range(30)}
+        baseline = {seed: float((seed * 7) % 5) for seed in range(30)}
+        reported = compare_paired(trial, baseline)
+        ours = paired_bootstrap(trial, baseline)
+        self.assertEqual(
+            ours["iqm_difference_95_percent_interval"],
+            reported["iqm_difference_95_percent_interval"],
+        )
 
 
 if __name__ == "__main__":
