@@ -13,6 +13,11 @@ A second learned gate, which fits a linear model over richer features
 (teammate distance and path crossings), matches or beats the heuristic at
 every cost on every layout (see [Linear gate](#linear-gate)).
 
+After the check-in we built custom kitchens, a watching receiver with
+limited observation, a 2v2 eavesdropping kitchen, and learned gates refit on
+each. [FINDINGS.md](FINDINGS.md) summarizes what they show, organized by
+the check-in feedback; the sections below have the full results.
+
 ## What we built
 
 [`pilot.py`](pilot.py) runs two scripted agents in Overcooked-AI. The agents
