@@ -4,8 +4,8 @@ With the default --figure cost-sweep, draws four figures from
 learned-results.json: adjusted reward (cost-sweep.png), blocked moves
 (blocked-moves.png), duplicate commitments (duplicate-commitments.png) and
 messages per episode (messages.png). --figure kitchen-benefit plots the
-benefit of communication in the custom kitchens, and --figure gate-visibility
-the gate visibility results.
+benefit of communication in the custom kitchens, --figure gate-visibility
+the gate visibility results and --figure gate-recipe the gate recipe results.
 """
 
 import argparse
@@ -58,6 +58,14 @@ VISIBILITY_GATES = (
     ("conflict_rule", "Heuristic", "#6b6b6b", "-.", "D"),
     ("always_send", "Always send", "#6b6b6b", "--", "v"),
     ("watching", "Watching", "#6b6b6b", ":", "x"),
+)
+# Gate D recipe figure: the same slots and references, with the recipe gate
+# in the first slot and the original features in the second. The gate with
+# visibility and recipe features is left to the README table.
+RECIPE_GATES = (
+    ("learned", "Learned, recipe", "#f47230", "-", "o"),
+    ("learned_original", "Learned, original", "#257de0", "-", "s"),
+    *VISIBILITY_GATES[2:],
 )
 LEVEL_NAMES = {
     "full": "Full",
@@ -327,10 +335,11 @@ def plot_kitchen_benefit(results, output):
     plt.close(figure)
 
 
-def plot_gate_visibility(results, output, cost):
+def plot_gate_visibility(results, output, cost, gates=VISIBILITY_GATES):
     """Messages and orders per episode against observation level, one line per gate.
 
-    Reads ``gate_visibility.py`` results at one message cost. Levels run from
+    Reads ``gate_visibility.py`` results at one message cost, or
+    ``gate_recipe.py`` results with ``gates=RECIPE_GATES``. Levels run from
     most to least the watcher sees. Points are IQMs; the orders panel shades
     the bootstrap 95% interval of the three gates that change with the
     cost. Always-send's 400 messages are left off the messages panel and
@@ -354,7 +363,7 @@ def plot_gate_visibility(results, output, cost):
     )
     for axis, (metric, ylabel, skip) in zip(axes, panels):
         ends = []
-        for key, label, color, style, marker in VISIBILITY_GATES:
+        for key, label, color, style, marker in gates:
             if key in skip:
                 continue
             summaries = [rows[level]["summaries"][metric][key] for level in levels]
@@ -400,7 +409,7 @@ def plot_gate_visibility(results, output, cost):
     handles, labels = axes[1].get_legend_handles_labels()
     figure.legend(
         handles, labels, frameon=False, fontsize=9, loc="outside upper left",
-        ncols=len(VISIBILITY_GATES),
+        ncols=len(gates),
     )
     figure.savefig(output, dpi=150)
     plt.close(figure)
@@ -411,13 +420,16 @@ def main():
     parser.add_argument("--results", type=Path, default=Path("learned-results.json"))
     parser.add_argument("--output", type=Path, default=Path("figures/cost-sweep.png"))
     parser.add_argument(
-        "--figure", choices=("cost-sweep", "kitchen-benefit", "gate-visibility"),
+        "--figure",
+        choices=("cost-sweep", "kitchen-benefit", "gate-visibility", "gate-recipe"),
         default="cost-sweep",
         help="cost-sweep reads learned-results.json; kitchen-benefit reads the "
-        "kitchen sweep results; gate-visibility reads gate_visibility.py results.",
+        "kitchen sweep results; gate-visibility reads gate_visibility.py results "
+        "and gate-recipe gate_recipe.py results.",
     )
     parser.add_argument(
-        "--cost", type=float, default=0.1, help="Message cost for gate-visibility."
+        "--cost", type=float, default=0.1,
+        help="Message cost for gate-visibility and gate-recipe.",
     )
     parser.add_argument(
         "--figures", type=Path, default=Path("figures"),
@@ -428,6 +440,9 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.figure == "gate-visibility":
         plot_gate_visibility(results, args.output, args.cost)
+        return
+    if args.figure == "gate-recipe":
+        plot_gate_visibility(results, args.output, args.cost, RECIPE_GATES)
         return
     if args.figure == "kitchen-benefit":
         plot_kitchen_benefit(results, args.output)

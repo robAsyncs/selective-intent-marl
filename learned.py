@@ -48,14 +48,21 @@ TIME_BIN_WIDTH = 25
 # With visibility, three flags follow (see visibility_features): whether the
 # receiver has the sender in view, whether it can see what the sender holds,
 # and whether its watcher prediction already covers the conflict.
-Features = tuple[str, int, int] | tuple[str, int, int, bool, bool, bool]
+#
+# With recipe, three entries follow those (see recipe_features): the sender
+# intent's recipe, whether the conflict is a mixing race, and whether a pot
+# holds a mixed soup.
+Features = tuple
 
 
-def send_features(controller, state, sender, intent, visibility=False) -> Features | None:
+def send_features(
+    controller, state, sender, intent, visibility=False, recipe=False
+) -> Features | None:
     """Gate D's state at an eligible decision, or None when ineligible.
 
-    Eligibility never depends on ``visibility``, which only appends the
-    flags from visibility_features.
+    Eligibility never depends on ``visibility`` or ``recipe``, which only
+    append the entries from visibility_features and recipe_features, in
+    that order.
     """
     # An eligible message can only redirect a teammate with a conflicting task.
     # Neither that task nor the sender's can deliver a soup on the final tick.
@@ -68,6 +75,8 @@ def send_features(controller, state, sender, intent, visibility=False) -> Featur
     features = intent.task, min(sender_steps, 4), min(teammate_steps - sender_steps, 3)
     if visibility:
         features += visibility_features(controller, state, sender, intent)
+    if recipe:
+        features += recipe_features(controller, state, sender, intent)
     return features
 
 
@@ -126,6 +135,52 @@ def visibility_features(controller, state, sender, intent):
     """
     in_view, item_visible = receiver_view(controller, state, sender)
     return in_view, item_visible, prediction_covers(controller, state, sender, intent)
+
+
+def mixing_conflict(controller, state, sender, intent):
+    """Whether the teammate could add a different ingredient to the sender's pot.
+
+    True when some task the teammate could choose conflicts with the
+    sender's intent only through its recipe (Intent.conflicts_with), not
+    because both tasks are exclusive. Reads the same candidates as
+    competition_distances: the teammate's visible held item and the kitchen.
+    """
+    teammate = state.players[1 - sender]
+    return any(
+        intent.conflicts_with(task)
+        and not (intent.task in EXCLUSIVE_TASKS and task.task in EXCLUSIVE_TASKS)
+        for task in controller.candidates(state, teammate)
+    )
+
+
+def mixed_pot(controller, state):
+    """Whether any pot holds a soup with more than one kind of ingredient.
+
+    Every order is three of one ingredient, so such a soup is ruined: it
+    cooks, occupies the pot and is delivered for nothing. The pots are
+    shared kitchen state, visible to both agents.
+    """
+    return any(
+        state.has_object(tile) and len(set(state.get_object(tile).ingredients)) > 1
+        for tile in controller.mdp.get_pot_locations()
+    )
+
+
+def recipe_features(controller, state, sender, intent):
+    """(recipe, mixing race, mixed pot) for an eligible decision.
+
+    ``recipe`` is the ingredient the sender is adding (Intent.recipe: None,
+    "onion" or "tomato"); ``mixing race`` is mixing_conflict; ``mixed pot``
+    is mixed_pot. Each uses only what the sender knows: its own intent, the
+    teammate's visible held item and the kitchen. The mixed-pot flag marks
+    the damage a race leaves behind, so that the bootstrap at the next
+    decision can see it.
+    """
+    return (
+        intent.recipe,
+        mixing_conflict(controller, state, sender, intent),
+        mixed_pot(controller, state),
+    )
 
 
 # Inputs for the linear gate, in this order. Distances are in steps divided
@@ -334,21 +389,26 @@ class Rollout:
 
 
 def rollout(
-    controller, seed, rate, override: tuple[int, bool] | None = None, visibility=False
+    controller,
+    seed,
+    rate,
+    override: tuple[int, bool] | None = None,
+    visibility=False,
+    recipe=False,
 ):
     """Run one episode with epsilon-style random sending at eligible conflicts.
 
     ``rate`` is the send probability at each eligible decision. ``override``
     forces one decision ``(tick, sent)``. Replaying a seed with the opposite
-    choice at one tick gives the paired branch. ``visibility`` records the
-    longer features; it does not change any decision, since eligibility and
-    the random draws do not depend on it.
+    choice at one tick gives the paired branch. ``visibility`` and
+    ``recipe`` record the longer features; they do not change any decision,
+    since eligibility and the random draws do not depend on them.
     """
     rng = Random(f"training-rollout:{seed}")
     trajectory = Rollout({}, [])
 
     def send(controller, state, sender, intent):
-        features = send_features(controller, state, sender, intent, visibility)
+        features = send_features(controller, state, sender, intent, visibility, recipe)
         # Draw on every call, eligible or not, so the paired branches use the
         # same random numbers at the same ticks after they diverge.
         draw = rng.random()
@@ -437,12 +497,13 @@ def collect_send_probes(controller, run_rollouts=None, project=None):
     return probes
 
 
-def fit_send_policy(probes, cost: float, visibility=False) -> SendPolicy:
+def fit_send_policy(probes, cost: float, visibility=False, recipe=False) -> SendPolicy:
     """Fit Q with undiscounted Bellman targets, starting at the end of the episode.
 
     ``values[t][x]`` holds ``(Q_silent, Q_send)`` for ``t`` ticks left. ``t = 1``
     (the final tick) stays empty because the gate never sends there.
-    ``visibility`` must match the features the probes are keyed by.
+    ``visibility`` and ``recipe`` must match the features the probes are
+    keyed by.
     """
     values = [{} for _ in range(HORIZON + 1)]
     # baseline[t]: mean silent-branch target over every probe fitted at t,
@@ -479,7 +540,7 @@ def fit_send_policy(probes, cost: float, visibility=False) -> SendPolicy:
             baseline[remaining] = sum(silent_targets) / len(silent_targets)
 
     def send(controller, state, sender, intent):
-        features = send_features(controller, state, sender, intent, visibility)
+        features = send_features(controller, state, sender, intent, visibility, recipe)
         if features is None:
             return False
         q_silence, q_send = values[HORIZON - state.timestep].get(features, (0.0, 0.0))
