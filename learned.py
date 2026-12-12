@@ -132,7 +132,10 @@ def visibility_features(controller, state, sender, intent):
 # by 10, so most inputs fall in [0, 1]. The time inputs and a bias are added
 # when the gate is fitted or used, because probes are re-timed (see
 # linear_row).
-LINEAR_TASKS = tuple(sorted(EXCLUSIVE_TASKS))
+# Gate E is fit only on the onion-only kitchens, like HELD_ITEMS, so its task
+# inputs leave out the two-recipe kitchens' tomato tasks. Those would be
+# always-zero columns that only perturb the ridge solve.
+LINEAR_TASKS = tuple(sorted(task for task in EXCLUSIVE_TASKS if "tomato" not in task))
 HELD_ITEMS = ("nothing", "onion", "dish", "soup")
 LINEAR_INPUTS = (
     *(f"task={task}" for task in LINEAR_TASKS),
