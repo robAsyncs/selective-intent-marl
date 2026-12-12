@@ -10,8 +10,8 @@ ablation. Both fits share the same training rollouts, recorded once with the
 longer features and projected for the ablation. The random gate is matched
 to the visibility gate's calibration budget with the learned gate's
 eligibility, as in the learned experiment. Everything is evaluated on
-held-out seeds 2000-2499. Gate E (approximate Q) is not in the repository,
-so its results are still pending.
+held-out seeds 2000-2499. Gate E (the linear gate) is
+not run here; the "gate_e_approximate_q" label predates its merge.
 
     python gate_visibility.py --workers 6 --output gate-visibility-results.json
 """

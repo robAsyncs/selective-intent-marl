@@ -893,8 +893,10 @@ the same geometry, start tiles and primary script, with a second onion crate
 in place of the tomatoes and onion orders only, so any carried onion fits
 any open pot. Each kitchen has silent, always-send, the heuristic, the
 learned gate (gate D, refit at each cost on training seeds 1000–1999) and
-its matched random gate, all on held-out seeds 2000–2499. Gate E
-(approximate Q) is not in the repository, so its results are still pending.
+its matched random gate, all on held-out seeds 2000–2499. Gate E (the
+linear gate, see [Linear gate](#linear-gate)) was not run on these kitchens.
+The results file still labels it "pending: not in the repository", from
+before it was merged.
 The sweep (`experiments.py kitchen-sweep --workers 8`) took 21 minutes for
 eight costs on 8 processes. See
 [kitchen-sweep-results.json](kitchen-sweep-results.json).
@@ -1165,8 +1167,7 @@ beat watching by a soup. A kitchen where hidden intent pays would need a
 receiver that uses the message for something watching cannot do, such as
 committing early to a far pot before the teammate's choice is visible, or
 costs that are paid before the pot reveals the choice. That is a change to
-the controller, not to the gate. Gate E (approximate Q) results are still
-pending.
+the controller, not to the gate. Gate E was not run on this design.
 
 ## Controlling observability (go/no-go)
 
@@ -1283,8 +1284,8 @@ and +29.44 (+26.96 to +31.68) blind. **GO.**
 eligibility and features would have to include what the receiver can see,
 for example whether the teammate is in view and whether its held item is
 visible. The current features (task, steps to target, lead) are the same
-whether or not the receiver can already infer the message. Gate E
-(approximate Q) results are still pending.
+whether or not the receiver can already infer the message. Gate E was
+not run on this design.
 
 ## Gate D with visibility features
 
@@ -1294,8 +1295,9 @@ the public nearest-task script, the primary script and a watching receiver
 1, blind). It was fit at every message cost on training seeds 1000–1999,
 and evaluated on held-out seeds 2000–2499 against watching (the silent
 gate), always-send, the heuristic and a random gate. The random gate has
-the learned gate's eligibility and its calibration budget. Gate E
-(approximate Q) results are still pending.
+the learned gate's eligibility and its calibration budget. Gate E was
+not run on this design (the results file still labels it "pending: not in
+the repository", from before it was merged).
 
 **Visibility features** (`send_features(..., visibility=True)`, off by
 default). Three flags follow the original (task, steps, lead):
@@ -1770,8 +1772,8 @@ induction are the ones in [Q update](#q-update). The episodes run in the
 2v2 kitchen at leak rate `p`, and the reward the fit sees is team A's own
 reward. Training uses seeds 1000–1999 (about 20,000 paired decisions per
 `p`), the matched random gate is calibrated on seeds 100–199, and every
-condition is scored on the held-out seeds 2000–2499. Gate E (approximate
-Q) is not in this repository, so its 2v2 results are still pending.
+condition is scored on the held-out seeds 2000–2499. Gate E was not run
+in the 2v2 kitchen.
 
 **One decision per announcement.** Most eligible conflicts here are
 `plate_soup`: an agent with a dish waits at a cooking pot and announces the

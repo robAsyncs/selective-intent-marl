@@ -699,8 +699,9 @@ def run_kitchen_sweep(costs=DEFAULT_COSTS, workers=1, layouts=KITCHEN_SWEEP_LAYO
     where the kitchen reports them. Training rollouts run in parallel, the
     fixed baselines alongside them, and then every (layout, cost) row is its
     own job. Every random draw is seeded, so ``workers`` never changes the
-    results. Gate E (approximate Q) is not in the repository, so its results
-    are still pending.
+    results. Gate E (the linear gate) is not run here (linear=False). The
+    "gate_e_approximate_q" label predates its merge and is kept so the
+    committed results reproduce.
     """
     results = {
         "horizon": HORIZON,
@@ -911,8 +912,7 @@ def run_hidden_intent():
     Runs every HIDDEN_INTENT_CONDITIONS condition with private choices in
     both custom kitchens on the held-out seeds, plus the
     PUBLIC_CHOICE_CONDITIONS reference without private choices. The primary
-    comparison is always-send minus watching. Gate D and gate E (approximate
-    Q, still pending) are not run.
+    comparison is always-send minus watching. Gate D and gate E are not run.
     """
     comparisons = (
         ("watching", "blind_silent"),
@@ -1051,7 +1051,7 @@ def run_observability():
     heuristic minus watching at each level, the missed-conflict rate, and
     the trend from full to the most limited level. GO is decided in the
     two-recipe kitchen; the one-recipe kitchen is a secondary reference.
-    Gate D is not refit and gate E (approximate Q) is still pending.
+    Neither gate D nor gate E is refit.
     """
     results = {
         "horizon": HORIZON,
@@ -1148,8 +1148,8 @@ def run_two_recipe(layouts=TWO_RECIPE_EXPERIMENT_LAYOUTS):
     each script setting, summarizes every two-recipe metric, and compares
     always-send and the heuristic with silence, paired by seed. Two
     diagnostic gates send every tick only before or only from tick
-    OPENING_TICKS. The learned gates are not run. Gate E (approximate Q)
-    results are still pending.
+    OPENING_TICKS. The learned gates (gate D
+    and gate E) are not run.
     """
     results = {
         "horizon": HORIZON,
