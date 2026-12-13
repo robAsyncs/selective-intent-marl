@@ -118,12 +118,18 @@ class VersusLearnedTests(unittest.TestCase):
             len(announced.decisions), sum(entry[2] for entry in announced.sends.values())
         )
 
+    @staticmethod
+    def inputs():
+        from learned import LINEAR_INPUTS
+
+        return tuple(float(name == "task=fetch_dish") for name in LINEAR_INPUTS)
+
     def replay(self):
         # Silence earns 20. Sending earns 21 but the announcement repeats,
         # sending three messages before the episode ends.
-        silence = Rollout({0: (FEATURES, False)}, [0, 0, 20])
+        silence = Rollout({0: (FEATURES, False, self.inputs())}, [0, 0, 20])
         silence.messages = [0, 0, 0]
-        send = Rollout({0: (FEATURES, True)}, [0, 0, 21])
+        send = Rollout({0: (FEATURES, True, self.inputs())}, [0, 0, 21])
         send.messages = [1, 1, 1]
         return [(0, FEATURES, silence, send)]
 
@@ -143,6 +149,26 @@ class VersusLearnedTests(unittest.TestCase):
             fit_versus_policy(self.replay(), 0.5, "announcement")(None, start, 0, None)
         )
         self.assertTrue(fit_versus_policy(self.replay(), 0.0, "announcement")(None, start, 0, None))
+
+    def test_gate_e_charges_cost_the_same_way(self):
+        start = SimpleNamespace(timestep=0)
+        with patch("learned.linear_inputs", return_value=self.inputs()):
+            for cost, decision, sends in (
+                (0.5, "tick", True),
+                (0.5, "announcement", False),
+                (0.0, "announcement", True),
+            ):
+                policy = fit_versus_policy(self.replay(), cost, decision, linear=True)
+                self.assertEqual(policy(None, start, 0, None), sends, (cost, decision))
+                self.assertIn("teammate_holds=soup", policy.weights["send"])
+
+    def test_rollouts_record_gate_e_inputs(self):
+        from learned import LINEAR_INPUTS
+
+        trajectory = versus_rollout(_controller(), 1000, 0.5, 0.5)
+        self.assertTrue(trajectory.decisions)
+        for _, _, inputs in trajectory.decisions.values():
+            self.assertEqual(len(inputs), len(LINEAR_INPUTS))
 
     def test_adjusted_reward_charges_each_message(self):
         condition = {"episodes": [{"seed": 1, "own_return": 100, "messages_sent": 40}]}

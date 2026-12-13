@@ -1860,8 +1860,10 @@ induction are the ones in [Q update](#q-update). The episodes run in the
 2v2 kitchen at leak rate `p`, and the reward the fit sees is team A's own
 reward. Training uses seeds 1000–1999 (about 20,000 paired decisions per
 `p`), the matched random gate is calibrated on seeds 100–199, and every
-condition is scored on the held-out seeds 2000–2499. Gate E was not run
-in the 2v2 kitchen.
+condition is scored on the held-out seeds 2000–2499. Gate E is fit on the
+same replays at every cost and leak rate, with its own matched random gate
+(see [Gate E under eavesdropping](#gate-e-under-eavesdropping)). Adding it
+left every gate D number in both results files unchanged.
 
 **One decision per announcement.** Most eligible conflicts here are
 `plate_soup`: an agent with a dish waits at a cooking pot and announces the
@@ -1892,12 +1894,14 @@ decision, as in the two-player fit, the two are the same.
 
 One cost and leak rate took 138 seconds of replay collection per `p` and
 93 seconds per cost on 7 workers, so the full grid of 4 costs and 4 leak
-rates took 30 minutes.
+rates took 30 minutes. With Gate E, each decision scope took about 3.2
+hours on 3 workers while other runs shared the machine.
 
 ![Own orders and messages against the leak rate, one line per gate](figures/versus-leak-sweep.png)
 
-Shaded bands are bootstrap 95% intervals for each gate's IQM. The
-per-tick fit's figure is
+Shaded bands are bootstrap 95% intervals for each gate's IQM. The purple
+line is Gate E; the gray one is gate D's matched random gate. The per-tick
+fit's figure is
 [figures/versus-leak-sweep-per-tick.png](figures/versus-leak-sweep-per-tick.png).
 
 The primary comparison is learned minus heuristic own orders at `p = 1`,
@@ -1949,6 +1953,47 @@ The per-announcement results are in
 fit's are in
 [versus-learned-per-tick-results.json](versus-learned-per-tick-results.json)
 and are reproduced by `versus_learned.py --decision tick`.
+
+### Gate E under eavesdropping
+
+Gate E uses its original inputs here (the 2v2 kitchen is onion-only and
+nobody watches), fit on the same paired replays and charged for messages the
+same way as gate D. Both decision scopes apply to it. The fit converged at
+every cost and leak rate.
+
+**Gate E is the only gate that stops talking when it is overheard, and only
+at cost 0.50.** There its IQM messages fall from 24.97 at `p = 0` to 3.32 at
+`p = 1` (−21.64, −22.48 to −20.80), and the opponent steals an IQM of 0.03
+soups per episode from it at `p = 1`, against 1.37 from gate D and
+2.24 from the heuristic. At costs 0
+to 0.25 its messages do not fall with `p` (paired `p = 1` − `p = 0`: +1.05,
+−0.76, −0.75, all intervals across zero). The per-tick Gate E sends under 4
+messages per episode at cost 0.50 at every `p`, so it has no room to cut.
+
+At `p = 1`, own orders, paired IQM differences with bootstrap 95% intervals
+and the mean difference in parentheses, per-announcement fit:
+
+| Cost | Gate E − heuristic | Gate E − its random | Gate E − silent | Gate E − gate D | Gate E messages |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | +0.14 (−0.04 to +0.30) (+0.15) | +0.16 (+0.00 to +0.32) (+0.19) | +0.32 (+0.10 to +0.57) (+0.39) | +0.11 (−0.14 to +0.35) (+0.03) | 52.86 |
+| 0.10 | +0.24 (+0.01 to +0.45) (+0.21) | +0.28 (+0.09 to +0.48) (+0.25) | +0.42 (+0.18 to +0.69) (+0.45) | +0.21 (−0.04 to +0.48) (+0.16) | 47.26 |
+| 0.25 | −0.05 (−0.28 to +0.15) (−0.10) | +0.05 (−0.10 to +0.21) (−0.00) | +0.13 (−0.08 to +0.34) (+0.13) | +0.04 (−0.18 to +0.23) (−0.08) | 37.08 |
+| 0.50 | −0.25 (−0.51 to −0.04) (−0.32) | −0.01 (−0.18 to +0.17) (−0.05) | −0.07 (−0.26 to +0.13) (−0.09) | −0.17 (−0.38 to +0.02) (−0.25) | 3.32 |
+
+**At cost 0.50 that silence costs soups.** Gate E delivers 0.25 fewer own
+orders than the heuristic at `p = 1` (interval −0.51 to −0.04) and no more
+than silence, while gate D matches the heuristic. Gate E's own adjusted
+reward still leads the heuristic by +20.94 (+15.76 to +25.77), against
+gate D's +16.09, because it pays for 3.32 messages instead of 20.42. At
+cost 0.10 Gate E beats the heuristic on orders at `p = 1` (+0.24, +0.01 to
++0.45), the only cost where a learned gate does.
+
+**Against its matched random gate** Gate E gains own orders at six of the
+twelve cells with `p` below 1 under either decision scope, against five
+for the per-announcement gate D and none for the per-tick gate D. Against
+gate D directly it is within noise at most cells. Per announcement it is
+ahead on orders at two cells and behind at one (`p = 0.25`, cost 0.50:
+−0.48, −0.72 to −0.25). Per tick it is ahead at five and never behind.
 
 ## Statistics
 

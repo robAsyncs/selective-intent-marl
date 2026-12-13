@@ -7,7 +7,8 @@ fit sees is team A's own reward. Probes depend on ``p`` but not on the
 message cost, so they are collected once per ``p`` and refit per cost.
 
 Conditions per (cost, p): silent, always-send, the heuristic, the learned
-gate and a random gate matched to the learned gate's message budget on the
+gate (gate D), Gate E (the linear gate, fit on the same replays), and for
+each fitted gate a random gate matched to its message budget on the
 calibration seeds, all scored on the held-out seeds.
 """
 
@@ -39,7 +40,10 @@ from learned import (
     TRAINING_SEEDS,
     Probe,
     Rollout,
+    fit_linear_send_policy,
     fit_send_policy,
+    linear_input_names,
+    linear_inputs,
     send_features,
     time_bin,
 )
@@ -49,7 +53,17 @@ from versus import LEAK_RATES, TEAM, _controller, run_versus_episode
 # The two-player cost grid. One (cost, p) took 83 s on 7 workers after
 # 107 s of probe collection per p, so the full grid takes about 30 minutes.
 VERSUS_COSTS = DEFAULT_COSTS
-GATES = ("silent", "always_send", "conflict_rule", "learned", "random_matched_to_learned")
+GATES = (
+    "silent",
+    "always_send",
+    "conflict_rule",
+    "learned",
+    "random_matched_to_learned",
+    "learned_linear",
+    "random_matched_to_learned_linear",
+)
+# Conditions refit at every (cost, p), and so stored at every cost.
+FITTED = ("learned", "random_matched_to_learned", "learned_linear", "random_matched_to_learned_linear")
 # Per-episode metrics summarized for every condition.
 METRICS = (
     "own_return",
@@ -67,6 +81,11 @@ COMPARISONS = (
     ("learned", "always_send"),
     ("learned", "random_matched_to_learned"),
     ("conflict_rule", "silent"),
+    ("learned_linear", "conflict_rule"),
+    ("learned_linear", "silent"),
+    ("learned_linear", "always_send"),
+    ("learned_linear", "random_matched_to_learned_linear"),
+    ("learned_linear", "learned"),
 )
 
 
@@ -140,8 +159,11 @@ def versus_rollout(
         choice = draw < rate
         if override is not None and tick == override[0]:
             choice = override[1]
-        # No linear-gate inputs: Gate E is not fitted in the 2v2 kitchen.
-        trajectory.decisions[tick] = features, choice, None
+        trajectory.decisions[tick] = (
+            features,
+            choice,
+            linear_inputs(controller, state, sender, intent),
+        )
         return choice
 
     if decision == "announcement":
@@ -236,8 +258,10 @@ def probes_from_replays(replays, cost=None):
         if cost is not None:
             silence, send = charged(silence, cost), charged(send, cost)
         remaining = HORIZON - tick
+        # Both branches share the state at ``tick``, so either holds its inputs.
+        inputs = silence.decisions[tick][2]
         probes[time_bin(remaining), features].append(
-            Probe(remaining, silence.outcome(tick), send.outcome(tick))
+            Probe(remaining, silence.outcome(tick), send.outcome(tick), inputs)
         )
     return probes
 
@@ -247,11 +271,21 @@ def collect_versus_probes(leak_rate, seeds=TRAINING_SEEDS, pool=None, decision="
     return probes_from_replays(collect_versus_replays(leak_rate, seeds, pool, decision))
 
 
-def fit_versus_policy(replays, cost, decision):
-    """Fit the gate for one cost. See probes_from_replays for how cost is charged."""
+def fit_versus_policy(replays, cost, decision, linear=False):
+    """Fit gate D, or Gate E with ``linear``, for one cost.
+
+    See probes_from_replays for how cost is charged.
+    """
+    if linear:
+        names = linear_input_names(_controller())
+
+        def fit(probes, cost):
+            return fit_linear_send_policy(probes, cost, names)
+    else:
+        fit = fit_send_policy
     if decision == "tick":
-        return fit_send_policy(probes_from_replays(replays), cost)
-    return fit_send_policy(probes_from_replays(replays, cost), 0.0)
+        return fit(probes_from_replays(replays), cost)
+    return fit(probes_from_replays(replays, cost), 0.0)
 
 
 # Set before a pool forks, so workers can run a gate that does not pickle.
@@ -362,12 +396,10 @@ def run_leak_rate(
             )["means"]["messages_sent"]
         return message_cache[rate]
 
-    rows = []
-    for cost in costs:
-        start = perf_counter()
-        policy = fit_versus_policy(replays, cost, decision)
+    def gate_and_matched_random(policy, name):
+        """Held-out runs of a fitted gate and its budget-matched random gate."""
         calibration = evaluate_versus(
-            "learned-calibration",
+            f"{name}-calibration",
             learned_gate(policy, decision),
             CALIBRATION_SEEDS,
             leak_rate,
@@ -375,24 +407,43 @@ def run_leak_rate(
         )
         target = calibration["means"]["messages_sent"]
         rate, matched = match_message_budget(messages_at_rate, target)
+        gate = evaluate_versus(
+            name, learned_gate(policy, decision), HELD_OUT_SEEDS, leak_rate, workers=workers
+        )
+        random_matched = evaluate_versus(
+            f"random-{rate}",
+            random_gate(rate, decision),
+            HELD_OUT_SEEDS,
+            leak_rate,
+            repeats=RANDOM_REPEATS,
+            workers=workers,
+        )
+        return gate, random_matched, {
+            "calibrated_random_rate": rate,
+            "calibration_learned_messages": target,
+            "calibration_random_messages": matched,
+        }
+
+    rows = []
+    for cost in costs:
+        start = perf_counter()
+        policy = fit_versus_policy(replays, cost, decision)
+        learned, random_matched, calibration = gate_and_matched_random(policy, "learned")
+        gate_e = fit_versus_policy(replays, cost, decision, linear=True)
+        linear, random_linear, linear_calibration = gate_and_matched_random(
+            gate_e, "learned_linear"
+        )
         conditions = {
             **fixed,
-            "learned": evaluate_versus(
-                "learned", learned_gate(policy, decision), HELD_OUT_SEEDS, leak_rate,
-                workers=workers,
-            ),
-            "random_matched_to_learned": evaluate_versus(
-                f"random-{rate}",
-                random_gate(rate, decision),
-                HELD_OUT_SEEDS,
-                leak_rate,
-                repeats=RANDOM_REPEATS,
-                workers=workers,
-            ),
+            "learned": learned,
+            "random_matched_to_learned": random_matched,
+            "learned_linear": linear,
+            "random_matched_to_learned_linear": random_linear,
         }
         rows.append(
             sweep_row(
-                leak_rate, cost, policy, rate, target, matched, conditions, cost == costs[0]
+                leak_rate, cost, (policy, gate_e), (calibration, linear_calibration),
+                conditions, cost == costs[0],
             )
         )
         timings[f"cost_{cost:g}"] = perf_counter() - start
@@ -400,15 +451,24 @@ def run_leak_rate(
     return rows, fixed["silent"], timings
 
 
-def sweep_row(leak_rate, cost, policy, rate, target, matched, conditions, first_cost):
+def sweep_row(leak_rate, cost, policies, calibrations, conditions, first_cost):
+    """One (cost, p) row. ``policies`` and ``calibrations`` are (gate D, Gate E)."""
     metrics = ("own_adjusted",) + METRICS
+    (policy, gate_e), (calibration, linear_calibration) = policies, calibrations
     return {
         "leak_rate": leak_rate,
         "message_cost": cost,
         "fit": policy.fit_stats,
-        "calibrated_random_rate": rate,
-        "calibration_learned_messages": target,
-        "calibration_random_messages": matched,
+        **calibration,
+        "fit_linear": gate_e.fit_stats,
+        "linear_weights": gate_e.weights,
+        "calibrated_random_rate_linear": linear_calibration["calibrated_random_rate"],
+        "calibration_learned_linear_messages": linear_calibration[
+            "calibration_learned_messages"
+        ],
+        "calibration_random_linear_messages": linear_calibration[
+            "calibration_random_messages"
+        ],
         "summaries": {
             metric: {
                 name: summarize(by_seed(conditions[name], metric, cost)) for name in GATES
@@ -430,7 +490,7 @@ def sweep_row(leak_rate, cost, policy, rate, target, matched, conditions, first_
         "conditions": {
             name: conditions[name]
             for name in GATES
-            if name in ("learned", "random_matched_to_learned")
+            if name in FITTED
             or (first_cost and (name != "silent" or leak_rate == LEAK_RATES[0]))
         },
     }

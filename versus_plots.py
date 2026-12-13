@@ -11,7 +11,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from plots import CONDITIONS, GRID, MUTED, TEXT  # noqa: E402
 
-GATES = CONDITIONS + (("random_matched_to_learned", "Random (matched)", "#8a63d2"),)
+# CONDITIONS includes Gate E (learned_linear), so the results must too. Gate
+# D's matched random gate is gray, apart from Gate E's purple.
+GATES = CONDITIONS + (("random_matched_to_learned", "Random (matched to table)", MUTED),)
 PANELS = (("own_orders", "Own orders per episode (IQM)"), ("messages_sent", "Messages per episode (IQM)"))
 # Always-send's 400 messages would flatten the other gates' lines.
 MESSAGE_CEILING = 80
