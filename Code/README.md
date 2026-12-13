@@ -42,6 +42,12 @@ talking more or less in real time. Stop the server with Ctrl+C. The live viewer 
 trained gates in `results/gates/` for the learned options; otherwise it offers
 never/always/heuristic only.
 
+The kitchens are drawn with three.js (r170, vendored in `cacl/static/` and inlined into both
+pages, so they work offline). **3D / Top** switches between an isometric and a top-down camera.
+When a chef messages its teammate, a speech bubble shows the announced task, and its announced
+route stays on the floor as a dotted line ending in a pin. The route stays visible while the chef
+keeps to it, which is the same rule the teammate uses to keep trusting the message.
+
 ## Code map
 
 | File | Role |
@@ -56,8 +62,9 @@ never/always/heuristic only.
 | `cacl/counterfactual.py` | speak-vs-silent rollouts that produce training labels |
 | `cacl/train_gate.py` | counterfactual Q-fitting and online TD Q-learning |
 | `cacl/run_experiments.py`, `cacl/analysis.py` | evaluation grid, IQM/CI tables, plots |
-| `cacl/visualize.py` | frame capture + shared drawing code; offline HTML replay |
+| `cacl/visualize.py` | frame capture, page assembly (inlines `cacl/static/`); offline HTML replay |
 | `cacl/live.py` | live viewer: local server, sim thread, server-sent event stream |
+| `cacl/static/` | viewer page style (`viewer.css`), three.js board (`board.js`), vendored three.js |
 
 See `docs/cacl_overview.html` for diagrams.
 

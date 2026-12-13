@@ -29,7 +29,8 @@ from .gates import SILENT, SPEAK, AlwaysGate, Gate, HeuristicGate, LearnedGate, 
 from .kitchen import LAYOUTS, Kitchen
 from .team import Team
 from .train_gate import gate_path
-from .visualize import DRAW_JS, LEGEND, LEGEND_BUTTON, STYLE, layout_info, step_and_capture
+from .visualize import (DRAW_JS, KEY_STRIP, LEGEND, LEGEND_BUTTON, STYLE, VIEW_TOGGLE, layout_info,
+                        step_and_capture)
 
 LIVE_C = "learned (live c)"
 SPEEDS = (2, 4, 8, 16, 40)  # steps per second offered in the page
@@ -180,8 +181,9 @@ class Session:
 
 
 def make_handler(session: Session):
-    page = (LIVE_TEMPLATE.replace("__STYLE__", STYLE).replace("__DRAW_JS__", DRAW_JS)
-            .replace("__LEGEND__", LEGEND).replace("__LEGEND_BUTTON__", LEGEND_BUTTON)).encode()
+    page = (LIVE_TEMPLATE.replace("__STYLE__", STYLE).replace("__LEGEND__", LEGEND)
+            .replace("__LEGEND_BUTTON__", LEGEND_BUTTON).replace("__VIEW_TOGGLE__", VIEW_TOGGLE)
+            .replace("__KEY_STRIP__", KEY_STRIP).replace("__DRAW_JS__", DRAW_JS)).encode()  # last: three.js is large and has no placeholders
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):  # keep the terminal quiet
@@ -293,88 +295,85 @@ LIVE_TEMPLATE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CACL Live Viewer</title>
-<style>__STYLE__
-  .row2 { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; width:100%; }
-  #conn { font-size:.8rem; color:var(--muted); }
-  #conn::before { content:"●"; margin-right:5px; color:var(--good); }
-  #conn.off::before { color:var(--bad); }
-  #costBox { display:flex; gap:8px; align-items:center; font-size:.85rem; color:var(--muted); }
-  #costBox input { width:160px; flex:none; }
-  #costBox.disabled { opacity:.45; }
-  #costVal { font-variant-numeric:tabular-nums; min-width:2.5em; color:var(--text); }
-</style>
+<style>__STYLE__</style>
 </head>
 <body>
 <main>
-  <div class="controls">
-    <div class="row2">
-      <label>Layout <select id="layout"></select></label>
-      <label>Seed <input type="number" id="seed" min="0" value="0"></label>
-      <label title="Episode length: total steps before the episode ends">Steps <input type="number" id="steps" min="10" max="5000" step="50" value="400"></label>
-      <button id="restart">↺ Restart</button>
-      <span id="conn">Connecting…</span>
-    </div>
-    <div class="row2">
-      <button class="primary" id="play">▶ Play</button>
-      <button id="step" title="Advance one step (→ when live)">Step</button>
-      <label>Speed <select id="speed"></select></label>
-      <span id="costBox" title="Message cost for the 'learned (live c)' gate: it speaks when predicted benefit exceeds c">
-        Cost c <input type="range" id="cost" min="0" max="6" step="0.1" value="1"> <span id="costVal">1.0</span>
-      </span>
-    </div>
-    <div class="row2">
-      <input type="range" id="scrub" min="0" max="0" value="0">
-      <button id="live" title="Jump back to the newest step">● Live</button>
-      <span id="stepLabel"></span>
+  <header class="bar">
+    <div class="row">
+      <select id="layout" class="title-select" aria-label="Layout"></select>
+      <label class="field">Seed <input type="number" id="seed" min="0" value="0"></label>
+      <label class="field" title="Episode length: total steps before the episode ends">Steps <select id="steps"></select></label>
+      <span class="spacer"></span>
+      <span id="conn" class="conn">Connecting…</span>
       __LEGEND_BUTTON__
+      __VIEW_TOGGLE__
     </div>
-  </div>
+    <div class="row">
+      <button class="btn primary" id="play">▶ Play</button>
+      <button class="btn" id="step" title="Advance one step (→ when live)">Step</button>
+      <button class="btn icon" id="restart" title="Restart the episode" aria-label="Restart">↻</button>
+      <select id="speed" title="Steps per second"></select>
+      <input type="range" id="scrub" class="scrub" min="0" max="0" value="0" aria-label="Step">
+      <button class="pill" id="live" title="Jump back to the newest step" hidden>Live</button>
+      <span id="stepLabel" class="count"></span>
+    </div>
+  </header>
+  __KEY_STRIP__
   <div class="panels">
-    <div class="panel">
-      <div class="panel-head"><label>Gate <select id="left" aria-label="Left panel gate"></select></label><span class="note" id="noteL"></span></div>
+    <section class="panel">
+      <div class="panel-head"><div><h2>Baseline</h2><span class="note" id="noteL"></span></div>
+        <div class="tools"><label class="costBox" id="costBoxL" hidden title="Message cost: the learned rule only talks when it expects the message to be worth more than this">Cost <input type="range" class="cost" data-cost min="0" max="6" step="0.1" value="1"><span class="val" data-costval>1.0</span></label><select id="left" aria-label="Baseline: when chefs talk"></select></div></div>
       <div id="pL"></div>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><label>Gate <select id="right" aria-label="Right panel gate"></select></label><span class="note" id="noteR"></span></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><h2>Candidate</h2><span class="note" id="noteR"></span></div>
+        <div class="tools"><label class="costBox" id="costBoxR" hidden title="Message cost: the learned rule only talks when it expects the message to be worth more than this">Cost <input type="range" class="cost" data-cost min="0" max="6" step="0.1" value="1"><span class="val" data-costval>1.0</span></label><select id="right" aria-label="Candidate: when chefs talk"></select></div></div>
       <div id="pR"></div>
-    </div>
+    </section>
   </div>
   __LEGEND__
 </main>
 <script>
 __DRAW_JS__
 const LIVE_C = "learned (live c)";
+const STEP_CHOICES = [100, 200, 400, 800, 1600];
 let cfg = null, history = [], follow = true, view = 0, playing = false, finished = false, PL, PR;
 
 function send(cmd, extra = {}) {
   return fetch("/control", {method: "POST", headers: {"Content-Type": "application/json"},
                             body: JSON.stringify({cmd, ...extra})}).catch(() => {});
 }
-function note(name) { return name === LIVE_C ? `Threshold c = ${(+$("cost").value).toFixed(1)}` : ""; }
+let cost = 1;
+const costInputs = () => document.querySelectorAll("[data-cost]");
 function setPlaying(p) { playing = p; $("play").textContent = p ? "❚❚ Pause" : "▶ Play"; }
 function setSpeed(v) { setStepInterval(1000 / v); }
-setupLegend();
+setupLegend(); setupViewToggle();
+// The message-cost slider only matters for the learned (live c) rule, so it sits in that panel's header.
 function updateCostBox() {
-  const used = cfg && (cfg.left === LIVE_C || cfg.right === LIVE_C);
-  $("costBox").classList.toggle("disabled", !used);
-  if (cfg) { $("noteL").textContent = note(cfg.left); $("noteR").textContent = note(cfg.right); }
+  if (!cfg) return;
+  $("costBoxL").hidden = cfg.left !== LIVE_C; $("costBoxR").hidden = cfg.right !== LIVE_C;
+  costInputs().forEach(r => { r.value = cost; paintRange(r); });
+  document.querySelectorAll("[data-costval]").forEach(v => v.textContent = cost.toFixed(1));
+  describeGate($("noteL"), cfg.left); describeGate($("noteR"), cfg.right);
 }
 function show(i) {
-  if (!history.length) { drawFrame(PL, null); drawFrame(PR, null); $("stepLabel").textContent = "Waiting for first step…"; return; }
+  $("live").hidden = follow || !history.length;
+  if (!history.length) { drawFrame(PL, null); drawFrame(PR, null); $("stepLabel").textContent = `0 / ${cfg ? cfg.horizon : 0}`; return; }
   view = Math.max(0, Math.min(i, history.length - 1));
   const ev = history[view];
-  drawFrame(PL, ev.L); drawFrame(PR, ev.R);
-  $("scrub").max = history.length - 1; $("scrub").value = view;
-  const tag = finished && view === history.length - 1 ? "Finished" : follow ? "● Live" : "History";
-  $("stepLabel").textContent = `Step ${ev.L.t + 1} / ${cfg.horizon} · ${tag}`;
+  drawFrame(PL, ev.L); drawFrame(PR, ev.R, ev.L);
+  $("scrub").max = history.length - 1; $("scrub").value = view; paintRange($("scrub"));
+  const done = finished && view === history.length - 1 ? " · Done" : "";
+  $("stepLabel").textContent = `${ev.L.t + 1} / ${cfg.horizon}${done}`;
 }
 function fill(sel, options, value, fmt = String) {
-  sel.innerHTML = options.map(o => `<option value="${o}">${fmt(o)}</option>`).join(""); sel.value = value;
+  sel.innerHTML = options.map(o => `<option value="${o}">${fmt(o)}</option>`).join(""); sel.value = String(value);
 }
 
 const es = new EventSource("/stream");
 es.onopen = () => { $("conn").textContent = "Connected"; $("conn").classList.remove("off"); };
-es.onerror = () => { $("conn").textContent = "Disconnected: is `python -m cacl.live` still running?"; $("conn").classList.add("off"); };
+es.onerror = () => { $("conn").textContent = "Disconnected"; $("conn").title = "Is `python -m cacl.live` still running?"; $("conn").classList.add("off"); };
 es.onmessage = e => {
   const ev = JSON.parse(e.data);
   if (ev.type === "reset") {
@@ -382,17 +381,18 @@ es.onmessage = e => {
     fill($("layout"), ev.layouts, ev.layout, prettyLayout);
     fill($("left"), ev.gates, ev.left, prettyGate);
     fill($("right"), ev.gates, ev.right, prettyGate);
-    fill($("speed"), ev.speeds.map(String), String(ev.speed));
-    if (!ev.speeds.includes(ev.speed)) { $("speed").insertAdjacentHTML("beforeend", `<option>${ev.speed}</option>`); $("speed").value = String(ev.speed); }
+    const speeds = ev.speeds.includes(ev.speed) ? ev.speeds : [...ev.speeds, ev.speed].sort((a, b) => a - b);
+    fill($("speed"), speeds, ev.speed, v => `${v}×`);
+    const steps = STEP_CHOICES.includes(ev.horizon) ? STEP_CHOICES : [...STEP_CHOICES, ev.horizon].sort((a, b) => a - b);
+    fill($("steps"), steps, ev.horizon);
     $("seed").value = ev.seed;
-    $("steps").value = ev.horizon;
-    $("cost").value = ev.cost; $("costVal").textContent = (+ev.cost).toFixed(1);
+    cost = +ev.cost;
     PL = buildPanel($("pL"), ev.info, ev.left);
     PR = buildPanel($("pR"), ev.info, ev.right);
     setPlaying(ev.playing); setSpeed(ev.speed); updateCostBox(); show(0);
   } else if (ev.type === "frame") {
     history.push(ev);
-    if (follow) show(history.length - 1); else $("scrub").max = history.length - 1;
+    if (follow) show(history.length - 1); else { $("scrub").max = history.length - 1; paintRange($("scrub")); }
   } else if (ev.type === "status") {
     setPlaying(ev.playing); setSpeed(ev.speed);
   } else if (ev.type === "done") {
@@ -410,7 +410,7 @@ $("restart").onclick = () => config();
 $("play").onclick = () => send(playing ? "pause" : "play");
 $("step").onclick = () => { follow = true; send("step"); };
 $("speed").onchange = () => { setSpeed(+$("speed").value); send("speed", {value: +$("speed").value}); };
-$("cost").oninput = () => { $("costVal").textContent = (+$("cost").value).toFixed(1); updateCostBox(); send("cost", {value: +$("cost").value}); };
+costInputs().forEach(r => r.oninput = () => { cost = +r.value; updateCostBox(); send("cost", {value: cost}); });
 $("scrub").oninput = e => { follow = +e.target.value === history.length - 1; show(+e.target.value); };
 $("live").onclick = () => { follow = true; show(history.length - 1); };
 document.addEventListener("keydown", e => {
@@ -418,7 +418,7 @@ document.addEventListener("keydown", e => {
   if (e.code === "Space") { e.preventDefault(); $("play").click(); }
   if (e.code === "ArrowLeft") { follow = false; show(view - 1); }
   if (e.code === "ArrowRight") {
-    if (view < history.length - 1) { show(view + 1); follow = view === history.length - 1; }
+    if (view < history.length - 1) { show(view + 1); follow = view === history.length - 1; $("live").hidden = follow; }
     else $("step").click();
   }
 });

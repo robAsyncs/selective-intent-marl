@@ -98,3 +98,26 @@ def test_steps_setting_changes_episode_length(server):
     while not session.done and time.time() < deadline:
         time.sleep(0.05)
     assert session.done and session.teams["L"].sim.t == 30
+
+
+def test_intent_path_starts_at_chef_and_needs_a_message():
+    k = Kitchen("coordination_ring")
+    from cacl.gates import AlwaysGate
+    for f in record(k, NeverGate(), seed=0, steps=30):
+        assert f["ip"] == [None, None]
+    seen = 0
+    for f in record(k, AlwaysGate(), seed=0, steps=30):
+        for i, ip in enumerate(f["ip"]):
+            if ip:
+                seen += 1
+                assert ip["path"][0] == f["p"][i][:2]
+                assert ip["task"]
+    assert seen > 0
+
+
+def test_pages_embed_three_and_board():
+    from cacl.live import LIVE_TEMPLATE
+    from cacl.visualize import DRAW_JS, render_replay
+    assert "window.THREE=" in DRAW_JS and "function buildPanel" in DRAW_JS
+    assert "__" not in render_replay({"seed": 0, "layouts": {}}).split("<script>")[0]
+    assert "__VIEW_TOGGLE__" in LIVE_TEMPLATE
