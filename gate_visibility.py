@@ -9,9 +9,10 @@ learned.visibility_features, and without them (the original features) as an
 ablation. Both fits share the same training rollouts, recorded once with the
 longer features and projected for the ablation. The random gate is matched
 to the visibility gate's calibration budget with the learned gate's
-eligibility, as in the learned experiment. Everything is evaluated on
-held-out seeds 2000-2499. Gate E (the linear gate) is
-not run here; the "gate_e_approximate_q" label predates its merge.
+eligibility, as in the learned experiment. Gate E (the linear gate) is fit
+on the same probes at every cost, with the two-recipe and visibility inputs
+of learned.linear_input_names, and gets its own matched random gate.
+Everything is evaluated on held-out seeds 2000-2499.
 
     python gate_visibility.py --workers 6 --output gate-visibility-results.json
 """
@@ -35,12 +36,19 @@ from experiments import (
     compare_rewards,
     eligible_random_policy,
     evaluate,
+    gate_and_matched_random,
     match_message_budget,
     metric_by_seed,
     summarize,
     adjusted_returns,
 )
-from learned import collect_send_probes, fit_send_policy, rollout
+from learned import (
+    collect_send_probes,
+    fit_linear_send_policy,
+    fit_send_policy,
+    linear_input_names,
+    rollout,
+)
 from pilot import HORIZON, PRIMARY_SCRIPT, always_send, conflict_rule, make_controller, silent
 
 LAYOUT = "two_recipe"
@@ -64,6 +72,11 @@ COMPARISONS = (
     ("learned_without_visibility", "watching"),
     ("always_send", "watching"),
     ("conflict_rule", "watching"),
+    ("learned_linear", "random_matched_to_learned_linear"),
+    ("learned_linear", "learned"),
+    ("learned_linear", "conflict_rule"),
+    ("learned_linear", "watching"),
+    ("learned_linear", "always_send"),
 )
 
 
@@ -108,7 +121,7 @@ def per_seed(condition):
 
 
 def cost_row(level, probes, ablation_probes, baselines, cost):
-    """Fit both gates at one (level, cost), budget-match random, evaluate, compare."""
+    """Fit the gates at one (level, cost), budget-match random, evaluate, compare."""
     controller = controller_for(level)
     if level not in _message_counts:
         _message_counts[level] = calibrated_message_counts(controller)
@@ -117,6 +130,10 @@ def cost_row(level, probes, ablation_probes, baselines, cost):
     calibration = evaluate(controller, CALIBRATION_SEEDS, lambda *_: policy)
     target = calibration["means"]["messages_sent"]
     rate, matched = match_message_budget(_message_counts[level], target)
+    gate_e = fit_linear_send_policy(probes, cost, linear_input_names(controller))
+    linear, random_linear, linear_rate, linear_target, linear_matched = (
+        gate_and_matched_random(controller, gate_e, _message_counts[level])
+    )
     conditions = {
         **baselines,
         "learned": evaluate(controller, HELD_OUT_SEEDS, lambda *_: policy),
@@ -126,6 +143,8 @@ def cost_row(level, probes, ablation_probes, baselines, cost):
         "random_matched_to_learned": evaluate(
             controller, HELD_OUT_SEEDS, eligible_random_policy(rate), repeats=RANDOM_REPEATS
         ),
+        "learned_linear": linear,
+        "random_matched_to_learned_linear": random_linear,
     }
     return {
         "message_cost": cost,
@@ -134,6 +153,11 @@ def cost_row(level, probes, ablation_probes, baselines, cost):
         "calibrated_random_rate": rate,
         "calibration_learned_messages": target,
         "calibration_random_messages": matched,
+        "fit_linear": gate_e.fit_stats,
+        "linear_weights": gate_e.weights,
+        "calibrated_random_rate_linear": linear_rate,
+        "calibration_learned_linear_messages": linear_target,
+        "calibration_random_linear_messages": linear_matched,
         "adjusted_return": {
             name: summarize(adjusted_returns(condition, cost))
             for name, condition in conditions.items()
@@ -157,7 +181,13 @@ def cost_row(level, probes, ablation_probes, baselines, cost):
         },
         "per_seed": {
             name: per_seed(conditions[name])
-            for name in ("learned", "learned_without_visibility", "random_matched_to_learned")
+            for name in (
+                "learned",
+                "learned_without_visibility",
+                "random_matched_to_learned",
+                "learned_linear",
+                "random_matched_to_learned_linear",
+            )
         },
     }
 
@@ -196,7 +226,9 @@ def run(levels=tuple(OBSERVABILITY_LEVELS), costs=COSTS, workers=1):
             for level in levels
         },
         "visibility_features": ["in_view", "item_visible", "prediction_covers"],
-        "gate_e_approximate_q": "pending: not in the repository",
+        "linear_inputs": {
+            level: list(linear_input_names(level_controller(level))) for level in levels
+        },
         "results": {},
     }
     with Pool(workers) as pool:

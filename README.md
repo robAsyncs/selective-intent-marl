@@ -1372,8 +1372,10 @@ and +29.44 (+26.96 to +31.68) blind. **GO.**
 eligibility and features would have to include what the receiver can see,
 for example whether the teammate is in view and whether its held item is
 visible. The current features (task, steps to target, lead) are the same
-whether or not the receiver can already infer the message. Gate E was
-not run on this design.
+whether or not the receiver can already infer the message. Both learned
+gates were later refit on this design: see [Gate D with visibility
+features](#gate-d-with-visibility-features) and [Gate E at each observation
+level](#gate-e-at-each-observation-level).
 
 ## Gate D with visibility features
 
@@ -1383,9 +1385,10 @@ the public nearest-task script, the primary script and a watching receiver
 1, blind). It was fit at every message cost on training seeds 1000–1999,
 and evaluated on held-out seeds 2000–2499 against watching (the silent
 gate), always-send, the heuristic and a random gate. The random gate has
-the learned gate's eligibility and its calibration budget. Gate E was
-not run on this design (the results file still labels it "pending: not in
-the repository", from before it was merged).
+the learned gate's eligibility and its calibration budget. Gate E is fit
+on the same probes with its own matched random gate; see [Gate E at each
+observation level](#gate-e-at-each-observation-level). Adding it left every
+gate D number in the results file unchanged.
 
 **Visibility features** (`send_features(..., visibility=True)`, off by
 default). Three flags follow the original (task, steps, lead):
@@ -1411,7 +1414,8 @@ ablation (`collect_send_probes(..., project=...)`).
 **Run time.** One (level, cost) cell took 11 minutes on 6 workers,
 including that level's training rollouts. The grid of four levels and
 eight costs (0 to 2, the custom-kitchen sweep grid) took 59 minutes on 6
-workers (`python gate_visibility.py --workers 6`). See
+workers (`python gate_visibility.py --workers 6`). With Gate E it took
+200 minutes on 5 workers while other runs shared the machine. See
 [gate-visibility-results.json](gate-visibility-results.json).
 
 ![Messages and orders per episode against observation level, one line per gate, at message cost 0.1](figures/gate-visibility.png)
@@ -1529,6 +1533,65 @@ and distance, for example a larger view range in a larger kitchen. The
 gap to the heuristic at view range 1 and blind (0.5 to 0.6 orders at cost
 0.10) is the same gap the custom-kitchen sweep found. Closing it needs
 features that tell a mixing race from other conflicts, not visibility.
+(Gate E, below, closes it up to cost 0.50 at view range 1.)
+
+### Gate E at each observation level
+
+Gate E's inputs here are the two-recipe inputs of [Gate E in the custom
+kitchens](#gate-e-in-the-custom-kitchens) plus the three visibility flags
+above, as numbers (`linear_input_names` in [`learned.py`](learned.py)). The
+fit converged at every level and cost (249 to 281 rounds). Blind gives the
+same episodes as the two-recipe kitchen sweep, so its Gate E results are
+the same as there.
+
+**Full view: silent, like gate D.** Gate E sends no messages at any cost
+when the receiver sees everything.
+
+**View range 1, costs 0 to 0.50: Gate E matches the heuristic's orders with
+fewer messages and ruins no soups.** Its completed orders are within 0.09
+of the heuristic's (IQM differences from +0.09 to −0.01), while it sends
+60.23 messages per episode at cost 0 and 8.94 at cost 0.50, against the
+heuristic's 92.48. It ruins no soups, against 0.63 for watching and 1.23 to
+1.39 for gate D, and completes 0.67 to 0.77 more orders than gate D. It beats
+its matched random gate at every cost up to 1.0 (+0.14 to +1.08). From cost
+0.75 it sends under 2 messages and falls behind the heuristic.
+
+**Item hidden: as good as the heuristic at cost 0, then silent too early.**
+At cost 0 Gate E matches the heuristic and gate D on orders. It sends 14.42
+messages at cost 0.10 and 4.11 at 0.25, and none from 0.50. Gate D keeps
+sending 4 to 9 messages there and completes 0.68 to 0.84 more orders than
+Gate E at costs 0.50 and above. This is the shutdown seen in the one-recipe
+control: messages were still worth their cost, and the linear value did not
+find the states where they were.
+
+Completed orders per episode, paired IQM differences with bootstrap 95%
+intervals and the mean difference; messages and ruined soups are means per
+held-out episode:
+
+| Level | Cost | Gate E − its random | Gate E − gate D | Mean | Gate E − heuristic | Mean | Gate E messages | Gate D messages | Gate E ruined | Gate D ruined |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| View range 1 | 0.00 | +0.14 (+0.07 to +0.22) | +0.75 (+0.61 to +0.90) | +0.97 | +0.09 (+0.01 to +0.15) | +0.10 | 60.23 | 22.93 | 0.00 | 1.23 |
+| View range 1 | 0.10 | +0.43 (+0.36 to +0.51) | +0.69 (+0.55 to +0.84) | +0.97 | +0.06 (−0.01 to +0.12) | +0.10 | 36.13 | 20.50 | 0.00 | 1.28 |
+| View range 1 | 0.25 | +0.66 (+0.61 to +0.74) | +0.77 (+0.63 to +0.91) | +0.95 | +0.02 (−0.06 to +0.08) | +0.02 | 24.66 | 18.03 | 0.00 | 1.37 |
+| View range 1 | 0.50 | +1.08 (+1.02 to +1.14) | +0.67 (+0.56 to +0.80) | +0.83 | −0.01 (−0.09 to +0.00) | −0.09 | 8.94 | 14.85 | 0.00 | 1.39 |
+| View range 1 | 0.75 | +0.49 (+0.35 to +0.63) | +0.01 (−0.19 to +0.22) | −0.02 | −0.78 (−0.94 to −0.64) | −1.04 | 1.63 | 12.20 | 0.00 | 1.45 |
+| View range 1 | 1.00 | +0.26 (+0.16 to +0.35) | −0.27 (−0.47 to −0.08) | −0.22 | −1.08 (−1.24 to −0.94) | −1.24 | 0.57 | 10.51 | 0.26 | 1.45 |
+| View range 1 | 1.50 | +0.00 (+0.00 to +0.00) | −0.58 (−0.74 to −0.39) | −0.43 | −1.36 (−1.50 to −1.23) | −1.46 | 0.00 | 8.11 | 0.63 | 1.42 |
+| View range 1 | 2.00 | +0.00 (+0.00 to +0.00) | −0.45 (−0.63 to −0.27) | −0.30 | −1.36 (−1.50 to −1.23) | −1.46 | 0.00 | 6.66 | 0.63 | 1.38 |
+| Item hidden | 0.00 | +0.02 (−0.02 to +0.08) | +0.02 (−0.02 to +0.07) | +0.05 | −0.00 (−0.02 to +0.01) | −0.01 | 63.17 | 14.89 | 0.00 | 0.00 |
+| Item hidden | 0.10 | +0.44 (+0.36 to +0.48) | +0.00 (−0.09 to +0.00) | −0.08 | −0.02 (−0.11 to +0.00) | −0.13 | 14.42 | 13.83 | 0.00 | 0.00 |
+| Item hidden | 0.25 | +0.56 (+0.46 to +0.66) | −0.16 (−0.23 to −0.06) | −0.30 | −0.19 (−0.30 to −0.10) | −0.44 | 4.11 | 11.07 | 0.00 | 0.00 |
+| Item hidden | 0.50 | +0.00 (+0.00 to +0.00) | −0.84 (−0.98 to −0.69) | −0.87 | −0.86 (−1.01 to −0.71) | −1.00 | 0.00 | 8.66 | 0.00 | 0.00 |
+| Item hidden | 0.75 | +0.00 (+0.00 to +0.00) | −0.84 (−0.98 to −0.69) | −0.81 | −0.86 (−1.01 to −0.71) | −1.00 | 0.00 | 6.95 | 0.00 | 0.00 |
+| Item hidden | 1.00 | +0.00 (+0.00 to +0.00) | −0.84 (−0.97 to −0.68) | −0.74 | −0.86 (−1.01 to −0.71) | −1.00 | 0.00 | 6.05 | 0.00 | 0.00 |
+| Item hidden | 1.50 | +0.00 (+0.00 to +0.00) | −0.75 (−0.91 to −0.60) | −0.66 | −0.86 (−1.01 to −0.71) | −1.00 | 0.00 | 5.12 | 0.00 | 0.00 |
+| Item hidden | 2.00 | +0.00 (+0.00 to +0.00) | −0.68 (−0.83 to −0.54) | −0.60 | −0.86 (−1.01 to −0.71) | −1.00 | 0.00 | 4.18 | 0.00 | 0.00 |
+
+Gate D here is the visibility gate (`learned`). In adjusted reward Gate E
+beats the heuristic at every level and every cost from 0.10, since it sends
+far fewer messages. At view range 1 it also does at cost 0 (+1.84, +0.24
+to +2.96). Gate D does so only from cost 0.10 at full and with the item
+hidden, from 0.50 at view range 1 and from 0.25 blind.
 
 ## Gate D with a recipe feature
 
