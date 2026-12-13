@@ -8,10 +8,10 @@ Q-learning under a per-message cost `c`.
 ## Run
 
 ```bash
-uv sync                          # installs deps from pyproject.toml into .venv
-uv run python main.py            # train gates, evaluate 20 seeds, write results/ (~3.5 min CPU)
-uv run python main.py --quick    # smoke test
-uv run pytest -q
+# uses the shared venv at the repo root; set it up there with: uv pip install -r requirements.txt
+../.venv/bin/python main.py            # train gates, evaluate 20 seeds, write results/ (~3.5 min CPU)
+../.venv/bin/python main.py --quick    # smoke test
+../.venv/bin/python -m pytest -q
 ```
 
 Individual stages:
@@ -29,9 +29,9 @@ Outputs: `results/episodes.csv` (one row per episode), `results/summary.csv`
 ## Watching the agents
 
 ```bash
-./live.sh                          # same as: uv run python -m cacl.live (args pass through)
-uv run python -m cacl.live         # live: Python steps the sim and streams it to http://127.0.0.1:8000
-uv run python -m cacl.visualize    # offline: records episodes into results/replay.html
+./live.sh                          # same as: ../.venv/bin/python -m cacl.live (args pass through)
+../.venv/bin/python -m cacl.live         # live: Python steps the sim and streams it to http://127.0.0.1:8000
+../.venv/bin/python -m cacl.visualize    # offline: records episodes into results/replay.html
 ```
 
 Both show two gates side by side on the same seed. In the live viewer you can switch

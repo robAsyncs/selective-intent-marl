@@ -1,7 +1,7 @@
 """Run the full CACL pipeline: train gates -> evaluate all conditions -> analyse.
 
-    uv run python main.py            # full run (a few minutes on a laptop CPU)
-    uv run python main.py --quick    # smoke test
+    ../.venv/bin/python main.py            # full run (a few minutes on a laptop CPU)
+    ../.venv/bin/python main.py --quick    # smoke test
 """
 import argparse
 import subprocess

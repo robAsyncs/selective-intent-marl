@@ -1,7 +1,7 @@
 """Live viewer: Python runs the simulation and streams each step to the browser as it happens.
 
-    uv run python -m cacl.live                 # opens http://127.0.0.1:8000
-    uv run python -m cacl.live --port 8010 --layout cramped_room --no-browser
+    ../.venv/bin/python -m cacl.live                 # opens http://127.0.0.1:8000
+    ../.venv/bin/python -m cacl.live --port 8010 --layout cramped_room --no-browser
 
 Architecture (standard library only):
     browser --POST /control {cmd: play|pause|step|speed|cost|config}--> Python
