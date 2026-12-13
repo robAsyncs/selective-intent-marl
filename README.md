@@ -10,8 +10,8 @@ On Asymmetric Advantages and Cramped Corridor, sending lowered reward, and
 the learned gate learned to stay almost silent (see
 [Layouts where sending lowers reward](#layouts-where-sending-lowers-reward)).
 A second learned gate, which fits a linear model over richer features
-(teammate distance and path crossings), matches or beats the heuristic at
-every cost on every layout (see [Linear gate](#linear-gate)).
+(teammate distance and path crossings), matches or beats the heuristic in
+adjusted reward at every cost on every layout (see [Linear gate](#linear-gate)).
 
 After the check-in we built custom kitchens, a watching receiver with
 limited observation, a 2v2 eavesdropping kitchen, and learned gates refit on
@@ -1478,10 +1478,11 @@ the item hidden, 19.60 at view range 1 and 27.89 blind.
 | 2.00 | +0.00 (+0.00 to +0.00) | +0.57 (+0.47 to +0.67) | +0.22 (+0.09 to +0.36) | +0.28 (+0.14 to +0.41) |
 
 With the item hidden the learned gate beats random sending by +0.43 to
-+0.68 orders at every cost. It matches the heuristic's orders (within
-−0.03 up to cost 1) with 4 to 14 messages instead of about 91. At view
-range 1 and blind it beats random only from cost 0.25 or 0.50 on, and
-trails the heuristic by 0.5 to 1.0 orders.
++0.68 orders at every cost. Up to cost 1 its orders are within noise of
+the heuristic's (IQM differences −0.02 to −0.03, intervals reaching zero;
+the mean differences grow from −0.05 to −0.25) with 4 to 14 messages
+instead of about 91. At view range 1 and blind it beats random only from
+cost 0.25 or 0.50 on, and trails the heuristic by 0.5 to 1.0 orders.
 
 **With versus without visibility features, at view range 1:**
 
@@ -1548,9 +1549,11 @@ the same as there.
 **Full view: silent, like gate D.** Gate E sends no messages at any cost
 when the receiver sees everything.
 
-**View range 1, costs 0 to 0.50: Gate E matches the heuristic's orders with
-fewer messages and ruins no soups.** Its completed orders are within 0.09
-of the heuristic's (IQM differences from +0.09 to −0.01), while it sends
+**View range 1, costs 0 to 0.50: Gate E shows no detectable loss of orders
+against the heuristic with fewer messages, and ruins no soups.** It is
+slightly ahead at cost 0 (+0.09, +0.01 to +0.15) and within noise from 0.10
+to 0.50 (at 0.50 the interval just reaches zero: −0.01, −0.09 to +0.00,
+mean −0.09). It sends
 60.23 messages per episode at cost 0 and 8.94 at cost 0.50, against the
 heuristic's 92.48. It ruins no soups, against 0.63 for watching and 1.23 to
 1.39 for gate D, and completes 0.67 to 0.77 more orders than gate D. It beats
