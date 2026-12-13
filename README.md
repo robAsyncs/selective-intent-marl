@@ -899,12 +899,13 @@ in place of the tomatoes and onion orders only, so any carried onion fits
 any open pot. Each kitchen has silent, always-send, the heuristic, the
 learned gate (gate D, refit at each cost on training seeds 1000–1999) and
 its matched random gate, all on held-out seeds 2000–2499. Gate E (the
-linear gate, see [Linear gate](#linear-gate)) was not run on these kitchens.
-The results file still labels it "pending: not in the repository", from
-before it was merged.
-The sweep (`experiments.py kitchen-sweep --workers 8`) took 21 minutes for
-eight costs on 8 processes. See
-[kitchen-sweep-results.json](kitchen-sweep-results.json).
+linear gate, see [Linear gate](#linear-gate)) is fit on the same probes with
+its own matched random gate; see [Gate E in the custom
+kitchens](#gate-e-in-the-custom-kitchens). Adding it left every gate D number
+in the file unchanged. Without Gate E the sweep
+(`experiments.py kitchen-sweep --workers 8`) took 21 minutes for eight costs
+on 8 processes; with it, 112 minutes on 5 processes while other runs shared
+the machine. See [kitchen-sweep-results.json](kitchen-sweep-results.json).
 
 ![Benefit of communication over silence against message cost, one-recipe and two-recipe kitchens](figures/kitchen-benefit.png)
 
@@ -1029,6 +1030,88 @@ a pot, and its features (task, steps to target, lead) cannot tell a mixing
 race from any other conflict, so it rarely pays for the one message that
 would prevent it. This is an interpretation of the traces, not a tested
 cause.
+
+### Gate E in the custom kitchens
+
+Gate E sees more than gate D. In the two-recipe kitchen its inputs add every
+tomato task, a held tomato, the sender's recipe, and the mixing-race and
+mixed-pot flags of [Gate D with a recipe feature](#gate-d-with-a-recipe-feature)
+(`linear_input_names` in [`learned.py`](learned.py)). The one-recipe control
+keeps the original inputs. The fit converged at every cost in both kitchens
+(257 to 281 rounds).
+
+**Two recipes, costs 0 to 1.0: Gate E stops every ruined soup.** It ruins
+0.00 soups per episode at each of these costs, against 0.51 for silence and
+1.07 to 1.21 for gate D (Gate E − silent −0.51, −0.58 to −0.45, by mean).
+At cost 0 it completes as many orders as the heuristic (14.17 by mean for
+both; IQM difference −0.02, −0.07 to +0.04) with 57.80 messages per episode
+against the heuristic's 93.13 (means), and 0.50 (+0.41 to +0.62) more than gate D.
+Its largest fitted gap between sending and silence is on path overlap
+(+1.63 per 10 shared tiles), then the sender's steps (−0.78) and lead
+(−0.67), then the mixing-race flag (+0.53). Through cost 1.0 it beats its
+matched random gate on orders (+0.12 to +0.81).
+
+**From cost 0.5 it sends almost nothing, and in the control that costs
+orders.** In the one-recipe control Gate E sends 2.21 messages per episode
+at cost 0.5 and none from cost 1.0, so it completes no more orders than
+silence (13.46 by mean). Gate D still sends 7.93 to 14.55 messages there,
+completes 14.68 to 14.95 orders, and beats silence on adjusted reward at
+every cost. So messages were worth their cost and Gate E stopped anyway. Its
+linear value cannot single out the few states where one message pays, which
+the table can. In the two-recipe kitchen the same thing shows from cost 0.5
+(−0.36 orders against gate D at 0.5, −0.49 at 1.5 and 2.0). At cost 1.5 and
+above it is silent there too.
+
+Completed orders per episode, paired differences: IQM with bootstrap 95%
+interval, and the mean difference.
+
+| Kitchen | Cost | Gate E − its random | Mean | Gate E − gate D | Mean | Gate E − heuristic | Mean | Gate E messages | Gate D messages |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Two recipes | 0.00 | +0.12 (+0.07 to +0.19) | +0.27 | +0.50 (+0.41 to +0.62) | +0.71 | −0.02 (−0.07 to +0.04) | +0.00 | 57.80 | 32.92 |
+| Two recipes | 0.10 | +0.26 (+0.23 to +0.33) | +0.40 | +0.46 (+0.38 to +0.57) | +0.68 | −0.04 (−0.10 to +0.02) | −0.05 | 42.14 | 28.79 |
+| Two recipes | 0.25 | +0.81 (+0.73 to +0.87) | +0.60 | +0.47 (+0.36 to +0.58) | +0.38 | −0.06 (−0.17 to +0.00) | −0.42 | 18.87 | 24.80 |
+| Two recipes | 0.50 | +0.31 (+0.17 to +0.45) | +0.30 | −0.36 (−0.55 to −0.15) | −0.26 | −1.00 (−1.17 to −0.85) | −1.16 | 4.17 | 19.96 |
+| Two recipes | 0.75 | +0.36 (+0.22 to +0.49) | +0.34 | −0.19 (−0.38 to +0.02) | −0.08 | −0.97 (−1.13 to −0.82) | −1.13 | 3.50 | 15.64 |
+| Two recipes | 1.00 | +0.38 (+0.24 to +0.51) | +0.35 | −0.08 (−0.29 to +0.12) | −0.02 | −0.98 (−1.15 to −0.82) | −1.15 | 1.99 | 11.51 |
+| Two recipes | 1.50 | +0.02 (+0.00 to +0.05) | +0.03 | −0.49 (−0.66 to −0.32) | −0.30 | −1.44 (−1.56 to −1.31) | −1.50 | 0.08 | 7.99 |
+| Two recipes | 2.00 | +0.00 (+0.00 to +0.00) | +0.00 | −0.49 (−0.64 to −0.33) | −0.30 | −1.47 (−1.58 to −1.34) | −1.52 | 0.00 | 5.86 |
+| One recipe | 0.00 | +0.37 (+0.21 to +0.51) | +0.25 | −0.04 (−0.22 to +0.13) | −0.01 | +0.07 (−0.12 to +0.25) | +0.02 | 53.86 | 25.26 |
+| One recipe | 0.10 | +0.50 (+0.34 to +0.64) | +0.46 | −0.13 (−0.32 to +0.05) | −0.03 | −0.11 (−0.30 to +0.08) | −0.06 | 27.77 | 22.95 |
+| One recipe | 0.25 | +0.50 (+0.40 to +0.65) | +0.69 | −0.56 (−0.74 to −0.36) | −0.29 | −0.60 (−0.76 to −0.38) | −0.33 | 10.85 | 19.88 |
+| One recipe | 0.50 | −0.01 (−0.08 to +0.07) | −0.10 | −1.30 (−1.48 to −1.13) | −1.46 | −1.47 (−1.65 to −1.30) | −1.56 | 2.21 | 14.55 |
+| One recipe | 0.75 | +0.01 (−0.03 to +0.05) | −0.03 | −1.06 (−1.24 to −0.89) | −1.36 | −1.48 (−1.66 to −1.32) | −1.59 | 0.32 | 12.17 |
+| One recipe | 1.00 | +0.00 (+0.00 to +0.00) | +0.00 | −1.00 (−1.17 to −0.85) | −1.31 | −1.50 (−1.67 to −1.33) | −1.59 | 0.00 | 10.15 |
+| One recipe | 1.50 | +0.00 (+0.00 to +0.00) | +0.00 | −0.95 (−1.11 to −0.78) | −1.26 | −1.50 (−1.67 to −1.33) | −1.59 | 0.00 | 8.59 |
+| One recipe | 2.00 | +0.00 (+0.00 to +0.00) | +0.00 | −0.90 (−1.06 to −0.74) | −1.22 | −1.50 (−1.67 to −1.33) | −1.59 | 0.00 | 7.93 |
+
+Adjusted reward, paired IQM differences with bootstrap 95% intervals:
+
+| Kitchen | Cost | Gate E − its random | Gate E − gate D | Gate E − heuristic | Gate E − silent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Two recipes | 0.00 | +2.34 (+1.43 to +3.76) | +10.08 (+8.24 to +12.32) | −0.40 (−1.44 to +0.72) | +28.96 (+26.80 to +31.12) |
+| Two recipes | 0.10 | +5.43 (+4.77 to +6.66) | +8.18 (+6.48 to +10.29) | +4.35 (+3.17 to +5.56) | +24.62 (+22.58 to +26.68) |
+| Two recipes | 0.25 | +15.70 (+14.20 to +16.82) | +10.64 (+8.48 to +12.90) | +16.16 (+14.25 to +17.51) | +22.78 (+20.29 to +24.78) |
+| Two recipes | 0.50 | +5.99 (+3.26 to +8.73) | +1.43 (−2.25 to +5.39) | +23.36 (+20.20 to +26.48) | +7.19 (+4.26 to +9.99) |
+| Two recipes | 0.75 | +7.07 (+4.42 to +9.69) | +5.98 (+2.51 to +9.56) | +46.34 (+43.10 to +49.44) | +7.35 (+4.43 to +10.07) |
+| Two recipes | 1.00 | +7.33 (+4.76 to +9.86) | +8.28 (+4.46 to +11.99) | +69.46 (+65.83 to +73.01) | +7.70 (+5.00 to +10.20) |
+| Two recipes | 1.50 | +0.41 (+0.03 to +0.87) | +2.06 (−0.90 to +5.16) | +108.02 (+104.98 to +111.54) | +0.41 (+0.03 to +0.87) |
+| Two recipes | 2.00 | +0.00 (+0.00 to +0.00) | +1.95 (−0.78 to +4.83) | +154.18 (+150.70 to +157.88) | +0.00 (+0.00 to +0.00) |
+| One recipe | 0.00 | +7.38 (+4.28 to +10.23) | −0.88 (−4.40 to +2.64) | +1.36 (−2.32 to +5.04) | +31.28 (+27.84 to +34.80) |
+| One recipe | 0.10 | +10.03 (+7.03 to +12.79) | −2.99 (−6.57 to +0.60) | +4.71 (+1.01 to +8.36) | +25.00 (+21.65 to +28.26) |
+| One recipe | 0.25 | +10.36 (+8.35 to +13.23) | −8.53 (−11.98 to −4.55) | +9.74 (+6.66 to +13.61) | +15.60 (+13.05 to +18.71) |
+| One recipe | 0.50 | −0.29 (−1.80 to +1.25) | −19.75 (−22.95 to −16.51) | +17.58 (+14.72 to +20.39) | −0.70 (−2.25 to +0.87) |
+| One recipe | 0.75 | +0.25 (−0.59 to +1.13) | −12.76 (−15.88 to −9.65) | +42.45 (+39.61 to +45.31) | −0.04 (−0.89 to +0.81) |
+| One recipe | 1.00 | +0.00 (+0.00 to +0.00) | −10.63 (−13.55 to −7.82) | +66.66 (+63.88 to +69.42) | +0.00 (+0.00 to +0.00) |
+| One recipe | 1.50 | +0.00 (+0.00 to +0.00) | −6.92 (−9.85 to −4.04) | +114.94 (+111.76 to +118.12) | +0.00 (+0.00 to +0.00) |
+| One recipe | 2.00 | +0.00 (+0.00 to +0.00) | −3.31 (−6.04 to −0.62) | +162.95 (+159.32 to +166.74) | +0.00 (+0.00 to +0.00) |
+
+Messages are means per held-out episode. The cost-0 check (Gate E −
+heuristic ≥ 0 in adjusted reward) passes in the control (+1.36) and fails
+narrowly in the two-recipe kitchen (−0.40, −1.44 to +0.72). Gate E's held-out
+message budget misses the 5% match at several costs where it sends few
+messages: two recipes at 0, 0.5, 1.0 and 1.5 (7%, 11%, 6%, and 0.08 against 0
+messages), and the control at 0.5 and 0.75 (13% and 26%, at 2.21 and 0.32
+messages). Its comparisons with random at those costs are less exact.
 
 ## Hidden intent (go/no-go)
 

@@ -665,10 +665,8 @@ def _baselines_job(layout):
 
 def _cost_job(layout, probes, baselines, cost):
     controller = kitchen_controller(layout)
-    # Gate E was not run on the custom kitchens (see run_kitchen_sweep).
     return learned_cost_row(
-        controller, probes, baselines, cost, calibrated_message_counts(controller),
-        linear=False,
+        controller, probes, baselines, cost, calibrated_message_counts(controller)
     )
 
 
@@ -700,9 +698,8 @@ def run_kitchen_sweep(costs=DEFAULT_COSTS, workers=1, layouts=KITCHEN_SWEEP_LAYO
     where the kitchen reports them. Training rollouts run in parallel, the
     fixed baselines alongside them, and then every (layout, cost) row is its
     own job. Every random draw is seeded, so ``workers`` never changes the
-    results. Gate E (the linear gate) is not run here (linear=False). The
-    "gate_e_approximate_q" label predates its merge and is kept so the
-    committed results reproduce.
+    results. Gate E (the linear gate) is fit beside gate D, with the inputs
+    linear_input_names gives each kitchen.
     """
     results = {
         "horizon": HORIZON,
@@ -715,7 +712,6 @@ def run_kitchen_sweep(costs=DEFAULT_COSTS, workers=1, layouts=KITCHEN_SWEEP_LAYO
         "random_repeats_per_seed": RANDOM_REPEATS,
         "random_matched_to_learned_eligibility": "same_as_learned",
         "controller_options": PRIMARY_SCRIPT,
-        "gate_e_approximate_q": "pending: not in the repository",
         "layouts": {},
     }
     with Pool(workers) as pool:
@@ -747,10 +743,14 @@ def run_kitchen_sweep(costs=DEFAULT_COSTS, workers=1, layouts=KITCHEN_SWEEP_LAYO
                     **conditions,
                     "learned": row["learned"],
                     "random_matched_to_learned": row["random_matched_to_learned"],
+                    "learned_linear": row["learned_linear"],
+                    "random_matched_to_learned_linear": row[
+                        "random_matched_to_learned_linear"
+                    ],
                 }
             )
         results["layouts"][layout] = learned_layout_result(
-            probes[layout], baseline_rate, conditions, sweep, linear=False
+            probes[layout], baseline_rate, conditions, sweep
         )
     return results
 
