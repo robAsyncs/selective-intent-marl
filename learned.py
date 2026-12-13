@@ -44,10 +44,26 @@ TIME_BIN_WIDTH = 25
 # sooner the sender arrives than the teammate capped at 3). The lead is never
 # negative because competition_distances rejects targets the teammate is
 # closer to.
-Features = tuple[str, int, int]
+#
+# With visibility, three flags follow (see visibility_features): whether the
+# receiver has the sender in view, whether it can see what the sender holds,
+# and whether its watcher prediction already covers the conflict.
+#
+# With recipe, three entries follow those (see recipe_features): the sender
+# intent's recipe, whether the conflict is a mixing race, and whether a pot
+# holds a mixed soup.
+Features = tuple
 
 
-def send_features(controller, state, sender, intent) -> Features | None:
+def send_features(
+    controller, state, sender, intent, visibility=False, recipe=False
+) -> Features | None:
+    """Gate D's state at an eligible decision, or None when ineligible.
+
+    Eligibility never depends on ``visibility`` or ``recipe``, which only
+    append the entries from visibility_features and recipe_features, in
+    that order.
+    """
     # An eligible message can only redirect a teammate with a conflicting task.
     # Neither that task nor the sender's can deliver a soup on the final tick.
     if intent is None or state.timestep >= HORIZON - 1:
@@ -56,14 +72,125 @@ def send_features(controller, state, sender, intent) -> Features | None:
     if distances is None:
         return None
     sender_steps, teammate_steps = distances
-    return intent.task, min(sender_steps, 4), min(teammate_steps - sender_steps, 3)
+    features = intent.task, min(sender_steps, 4), min(teammate_steps - sender_steps, 3)
+    if visibility:
+        features += visibility_features(controller, state, sender, intent)
+    if recipe:
+        features += recipe_features(controller, state, sender, intent)
+    return features
+
+
+def receiver_view(controller, state, sender):
+    """(sender in view, sender's held item visible) for the receiver.
+
+    Follows the receiver's observation level (Controller.observe_level and
+    view_range). A receiver without observe, or at "blind", sees nothing;
+    observe without a level is the original full watcher.
+    """
+    level = (controller.observe_level or "full") if controller.observe else "blind"
+    if level == "blind":
+        return False, False
+    if level == "view":
+        distance = sum(
+            abs(a - b)
+            for a, b in zip(state.players[sender].position, state.players[1 - sender].position)
+        )
+        in_view = distance <= controller.view_range
+        return in_view, in_view
+    if level == "hidden_item":
+        # Empty hands are visible; a held item is seen as "something".
+        return True, not state.players[sender].has_object()
+    return True, True
+
+
+def prediction_covers(controller, state, sender, intent):
+    """Whether the receiver's watcher prediction already does the message's work.
+
+    True when the receiver predicts a task at the sender's target, and every
+    task the receiver could choose that conflicts with the sender's intent
+    also conflicts with that prediction. The receiver's give-way test then
+    gives the same answer with the prediction as with the message, since it
+    reads only the conflict and the sender's route to the shared target.
+    """
+    if not controller.observe:
+        return False
+    prediction = controller.predict_intent(state, sender)
+    if prediction is None or prediction.target != intent.target:
+        return False
+    receiver = state.players[1 - sender]
+    return all(
+        task.conflicts_with(prediction)
+        for task in controller.candidates(state, receiver)
+        if task.conflicts_with(intent)
+    )
+
+
+def visibility_features(controller, state, sender, intent):
+    """(in view, item visible, prediction covers) for an eligible decision.
+
+    Each flag uses only what the sender knows: both players' positions, its
+    own held item, the kitchen, the receiver's public observation level and
+    range, and the public prediction rule, which the sender can run on the
+    state the receiver sees.
+    """
+    in_view, item_visible = receiver_view(controller, state, sender)
+    return in_view, item_visible, prediction_covers(controller, state, sender, intent)
+
+
+def mixing_conflict(controller, state, sender, intent):
+    """Whether the teammate could add a different ingredient to the sender's pot.
+
+    True when some task the teammate could choose conflicts with the
+    sender's intent only through its recipe (Intent.conflicts_with), not
+    because both tasks are exclusive. Reads the same candidates as
+    competition_distances: the teammate's visible held item and the kitchen.
+    """
+    teammate = state.players[1 - sender]
+    return any(
+        intent.conflicts_with(task)
+        and not (intent.task in EXCLUSIVE_TASKS and task.task in EXCLUSIVE_TASKS)
+        for task in controller.candidates(state, teammate)
+    )
+
+
+def mixed_pot(controller, state):
+    """Whether any pot holds a soup with more than one kind of ingredient.
+
+    Every order is three of one ingredient, so such a soup is ruined: it
+    cooks, occupies the pot and is delivered for nothing. The pots are
+    shared kitchen state, visible to both agents.
+    """
+    return any(
+        state.has_object(tile) and len(set(state.get_object(tile).ingredients)) > 1
+        for tile in controller.mdp.get_pot_locations()
+    )
+
+
+def recipe_features(controller, state, sender, intent):
+    """(recipe, mixing race, mixed pot) for an eligible decision.
+
+    ``recipe`` is the ingredient the sender is adding (Intent.recipe: None,
+    "onion" or "tomato"); ``mixing race`` is mixing_conflict; ``mixed pot``
+    is mixed_pot. Each uses only what the sender knows: its own intent, the
+    teammate's visible held item and the kitchen. The mixed-pot flag marks
+    the damage a race leaves behind, so that the bootstrap at the next
+    decision can see it.
+    """
+    return (
+        intent.recipe,
+        mixing_conflict(controller, state, sender, intent),
+        mixed_pot(controller, state),
+    )
 
 
 # Inputs for the linear gate, in this order. Distances are in steps divided
 # by 10, so most inputs fall in [0, 1]. The time inputs and a bias are added
 # when the gate is fitted or used, because probes are re-timed (see
 # linear_row).
-LINEAR_TASKS = tuple(sorted(EXCLUSIVE_TASKS))
+# Gate E is fit only on the onion-only kitchens, like HELD_ITEMS, so its task
+# inputs leave out the two-recipe kitchens' tomato tasks. Those would be
+# always-zero columns that only perturb the ridge solve.
+LINEAR_TASKS = tuple(sorted(task for task in EXCLUSIVE_TASKS if "tomato" not in task))
 HELD_ITEMS = ("nothing", "onion", "dish", "soup")
 LINEAR_INPUTS = (
     *(f"task={task}" for task in LINEAR_TASKS),
@@ -261,18 +388,27 @@ class Rollout:
         return Outcome(end - tick, successor, rewards, successor_inputs)
 
 
-def rollout(controller, seed, rate, override: tuple[int, bool] | None = None):
+def rollout(
+    controller,
+    seed,
+    rate,
+    override: tuple[int, bool] | None = None,
+    visibility=False,
+    recipe=False,
+):
     """Run one episode with epsilon-style random sending at eligible conflicts.
 
     ``rate`` is the send probability at each eligible decision. ``override``
     forces one decision ``(tick, sent)``. Replaying a seed with the opposite
-    choice at one tick gives the paired branch.
+    choice at one tick gives the paired branch. ``visibility`` and
+    ``recipe`` record the longer features; they do not change any decision,
+    since eligibility and the random draws do not depend on them.
     """
     rng = Random(f"training-rollout:{seed}")
     trajectory = Rollout({}, [])
 
     def send(controller, state, sender, intent):
-        features = send_features(controller, state, sender, intent)
+        features = send_features(controller, state, sender, intent, visibility, recipe)
         # Draw on every call, eligible or not, so the paired branches use the
         # same random numbers at the same ticks after they diverge.
         draw = rng.random()
@@ -299,38 +435,75 @@ def time_bin(remaining):
     return (remaining - 1) // TIME_BIN_WIDTH
 
 
-def collect_send_probes(controller):
+def collect_send_probes(controller, run_rollouts=None, project=None):
     """Replay both actions at the same states using paired simulator seeds.
 
     Returns probes keyed by ``(time band, features)``. Exploration rates cycle
     across seeds so the data includes histories with no messages, some
     messages and all messages around the probed decision.
+
+    ``run_rollouts(jobs)`` runs ``rollout(controller, seed, rate, override)``
+    for each ``(seed, rate, override)`` job and returns the rollouts in job
+    order. The default runs them here, one after another. Every rollout is
+    seeded, so a parallel ``run_rollouts`` gives the same probes.
+
+    ``project`` maps each recorded feature tuple, at the probe and at its
+    successors, to the tuple the probes are keyed by. Rollouts recorded with
+    visibility can then also give probes for the shorter features.
     """
-    probes = defaultdict(list)
+    if run_rollouts is None:
+
+        def run_rollouts(jobs):
+            return [rollout(controller, *job) for job in jobs]
+
+    seeds = list(TRAINING_SEEDS)
+    rates = [EXPLORATION_RATES[index % len(EXPLORATION_RATES)] for index in range(len(seeds))]
+    originals = run_rollouts([(seed, rate, None) for seed, rate in zip(seeds, rates)])
+    # One stream picks the probed ticks, seed by seed, as decisions come in.
     rng = Random(0)
-    for index, seed in enumerate(TRAINING_SEEDS):
-        rate = EXPLORATION_RATES[index % len(EXPLORATION_RATES)]
-        original = rollout(controller, seed, rate)
+    picks = [
+        (seed, rate, original, tick)
+        for seed, rate, original in zip(seeds, rates, originals)
         for tick in rng.sample(
             list(original.decisions), min(PROBES_PER_EPISODE, len(original.decisions))
-        ):
-            features, sent, inputs = original.decisions[tick]
-            # Same seed and gate stream, opposite action at this tick only.
-            # Later decisions still follow the exploration rate.
-            alternate = rollout(controller, seed, rate, override=(tick, not sent))
-            silence, send = (alternate, original) if sent else (original, alternate)
-            remaining = HORIZON - tick
-            probes[time_bin(remaining), features].append(
-                Probe(remaining, silence.outcome(tick), send.outcome(tick), inputs)
+        )
+    ]
+    # Same seed and gate stream, opposite action at the probed tick only.
+    # Later decisions still follow the exploration rate.
+    alternates = run_rollouts(
+        [
+            (seed, rate, (tick, not original.decisions[tick][1]))
+            for seed, rate, original, tick in picks
+        ]
+    )
+    probes = defaultdict(list)
+    for (seed, rate, original, tick), alternate in zip(picks, alternates):
+        features, sent, inputs = original.decisions[tick]
+        silence, send = (alternate, original) if sent else (original, alternate)
+        silence, send = silence.outcome(tick), send.outcome(tick)
+        if project is not None:
+            features = project(features)
+            silence, send = (
+                Outcome(
+                    outcome.elapsed,
+                    None if outcome.successor is None else project(outcome.successor),
+                    outcome.rewards,
+                    outcome.successor_inputs,
+                )
+                for outcome in (silence, send)
             )
+        remaining = HORIZON - tick
+        probes[time_bin(remaining), features].append(Probe(remaining, silence, send, inputs))
     return probes
 
 
-def fit_send_policy(probes, cost: float) -> SendPolicy:
+def fit_send_policy(probes, cost: float, visibility=False, recipe=False) -> SendPolicy:
     """Fit Q with undiscounted Bellman targets, starting at the end of the episode.
 
     ``values[t][x]`` holds ``(Q_silent, Q_send)`` for ``t`` ticks left. ``t = 1``
     (the final tick) stays empty because the gate never sends there.
+    ``visibility`` and ``recipe`` must match the features the probes are
+    keyed by.
     """
     values = [{} for _ in range(HORIZON + 1)]
     # baseline[t]: mean silent-branch target over every probe fitted at t,
@@ -367,7 +540,7 @@ def fit_send_policy(probes, cost: float) -> SendPolicy:
             baseline[remaining] = sum(silent_targets) / len(silent_targets)
 
     def send(controller, state, sender, intent):
-        features = send_features(controller, state, sender, intent)
+        features = send_features(controller, state, sender, intent, visibility, recipe)
         if features is None:
             return False
         q_silence, q_send = values[HORIZON - state.timestep].get(features, (0.0, 0.0))

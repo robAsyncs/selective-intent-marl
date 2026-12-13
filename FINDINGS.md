@@ -1,0 +1,148 @@
+# Findings after the check-in
+
+This note summarizes the work done after the check-in, organized by the four
+points of feedback: (1) find metrics that show the benefit of communication
+more clearly, (2) build harder tasks or custom environments, (3) try 2v2,
+and (4) report a metric we do not directly manipulate, such as orders
+completed. The README has the full tables, run commands and design notes.
+Every number here is from the held-out seeds 2000–2499, which nothing was
+tuned on. Unless stated otherwise, values are IQMs per episode with paired
+bootstrap 95% intervals (2000 resamples).
+
+## The hypothesis, and how it changed
+
+We started from: *explicit messages help most when a teammate's intent
+cannot be inferred by watching.* In the original kitchens what an agent
+holds gives away most of its plan, so we built kitchens where it does not.
+
+**The first test was framed wrong.** In a two-recipe kitchen (onions on one
+side, tomatoes on the other, two shared pots, and a mixed pot ruins the
+soup), always-send gained +29.36 over silence, but it gained just as much
+(+29.92) in a one-recipe control with the same geometry. The reason was in
+the baseline, not the kitchen: our silent agents were *blind*. They planned
+as if the teammate were absent and inferred nothing. So "silent versus
+always-send" compared talking against not looking. We checked that the code
+was correct and that this, not a bug, explained the result.
+
+**The fix: compare messages against watching.** We added a watching
+receiver that predicts its teammate's intent from what it can see, with the
+same public rule the agents use to plan. With full view, watching recovers
+the whole benefit of messages: always-send − watching is −0.08 (−1.20 to
++1.04) in the two-recipe kitchen. **A message is only worth what the
+receiver cannot already see.**
+
+**Hidden choices alone did not create a need to talk (NO-GO).** We made
+each agent's pot and ingredient choices private random draws, so watching
+cannot predict them. Messages then did *worse* than watching (always-send −
+watching −12.40; difference-in-differences against the one-recipe kitchen
+−11.12). Exact announcements of random choices made the receiver switch
+ingredients and collide, while watching alone already avoided mixing.
+
+**Limiting what the receiver sees does (GO).** We then controlled
+observability directly. The value of messages rises as the watcher sees
+less:
+
+| What the receiver sees | Conflicts watching misses | Always-send − watching |
+| --- | ---: | ---: |
+| Everything | 0% | −0.08 (−1.20 to +1.04) |
+| Position, not the held item | 58% | +17.52 (+14.56 to +20.64) |
+| The teammate only when adjacent | 80% | +27.84 (+24.96 to +30.72) |
+| Nothing (blind) | 100% | +29.36 (+26.88 to +31.60) |
+
+The one-recipe kitchen shows the same pattern, so the effect comes from
+observability, not from the recipe rule. View range 1 was chosen on
+calibration seeds 100–199, where the gains were visible; we disclose that.
+
+## Feedback point 1: a clearer benefit of communication
+
+The dose-response above is the clearest evidence in the project: the same
+messages are worth nothing when the receiver can see, and about 29 reward
+(1.5 orders) per episode when it cannot.
+
+The learned gate (gate D, a finite-horizon Q table fit from paired replays)
+reproduces this without being told about it. Refit at each observation
+level, it sends **no messages** at full view at every cost, and sends more as
+the receiver sees less (at cost 0.10: 12.8 messages with the item hidden,
+19.6 adjacent-only, 27.9 blind). With the held item hidden it beats a
+budget-matched random gate by +0.43 to +0.68 orders at every cost, and
+matches the always-send heuristic's orders with 4–14 messages instead of
+about 91. At adjacent-only view it beats matched random sending from cost
+0.50 on (+0.20 to +0.34 orders).
+
+Two limits:
+
+- At adjacent-only view and blind, gate D completes 0.5–1.0 fewer orders
+  than the heuristic, which sends about 92 messages. Most of the gap is
+  ruined soups: the learned gate ruins 0.7–1.4 per episode, the heuristic
+  none. We first blamed the features, but the task feature already marks
+  mixing races. Adding the recipe and a mixed-pot flag helped at
+  adjacent-only view (+0.10 to +0.36 orders over the original gate D, and
+  +0.14 to +0.63 over matched random sending, at every cost), changed
+  nothing when blind, and did not close the gap: recipe gate − heuristic
+  stays −0.48 to −0.58 at adjacent-only view and −0.52 to −1.01 blind. The
+  gap remains even when messages are free, so it lies mainly in the table
+  fit, not the features. Each probe flips one decision, the reward up to
+  the next decision rarely differs between the two branches, and ties stay
+  silent, so the gate under-sends where messages prevent mixing.
+- Adding visibility flags to its features changed nothing measurable. We do
+  not claim them as a contribution.
+
+## Feedback point 2: harder tasks and custom kitchens
+
+Custom kitchens: `layouts/two_recipe.layout` and its one-recipe control,
+with per-seed random start tiles, ruined-soup and wasted-ingredient counts,
+and a controller that fetches tomatoes, avoids mixing and starts mixed pots
+so a pot is never blocked. The design went through three go/no-go checks:
+the first framing (negative, explained above), hidden intent (NO-GO) and
+controlled observability (GO).
+
+## Feedback point 3: 2v2
+
+`versus.py` puts two teams of two in one kitchen with shared pots. Team B
+overhears each of team A's messages with probability `p` and snipes
+announced soups.
+
+- Full eavesdropping wipes out the benefit of talking. Always-send at `p` = 1
+  − `p` = 0 is −13.92 (−18.00 to −9.60) own reward, against a benefit of
+  talking of +14.72. With every message overheard, always-send is within
+  noise of silence.
+- The learned gate, refit per leak rate with one decision per announcement,
+  sends fewer messages at `p` = 1 than at `p` = 0, matches the heuristic's
+  own orders at `p` = 1, and leads it in own adjusted reward by +16.09
+  (+10.76 to +20.85) at cost 0.50 with 20.4 messages instead of 57.8. The
+  effect on messages is real but small.
+
+## Feedback point 4: a metric we do not manipulate
+
+Every new experiment reports **orders completed** alongside adjusted reward,
+because adjusted reward subtracts a message cost we choose. The primary
+comparisons for the learned gates above are in orders. The main branch adds
+the same measure for the original kitchens (`metrics.py`,
+`orders-results.json`) and a Holm-corrected primary test of each learned
+gate against its matched random gate (`primary.py`).
+
+## Gate E
+
+Gate E (approximate Q-learning with a linear model, `fit_linear_send_policy`)
+is in the repository and is reported on the five original kitchens, where it
+matches or beats the heuristic in adjusted reward at every cost (in orders
+it matches the heuristic on the shared kitchens with fewer messages, but
+does not exceed it). It was not run on the custom
+kitchens, the observability levels or the 2v2 kitchen; those results are
+still open.
+
+## What we would claim
+
+1. Intent messages help in proportion to what the receiver cannot observe.
+   With full observation a watching teammate gets the whole benefit without
+   any messages.
+2. A learned send gate discovers this on its own: it goes silent when the
+   receiver can see, and spends its messages where it cannot, beating random
+   sending at the same budget.
+3. When messages can be overheard by an opponent, their value can vanish,
+   and a learned gate adapts by sending less, though modestly.
+
+And what we would not claim: that hiding intent alone creates a need to
+talk (it did not), that the visibility features help (they did not), or
+that a learned gate matches the always-send heuristic when the receiver
+sees little (it trails by 0.5–1.0 orders).

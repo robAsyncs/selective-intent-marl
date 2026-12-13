@@ -13,6 +13,11 @@ A second learned gate, which fits a linear model over richer features
 (teammate distance and path crossings), matches or beats the heuristic at
 every cost on every layout (see [Linear gate](#linear-gate)).
 
+After the check-in we built custom kitchens, a watching receiver with
+limited observation, a 2v2 eavesdropping kitchen, and learned gates refit on
+each. [FINDINGS.md](FINDINGS.md) summarizes what they show, organized by
+the check-in feedback; the sections below have the full results.
+
 ## What we built
 
 [`pilot.py`](pilot.py) runs two scripted agents in Overcooked-AI. The agents
@@ -785,6 +790,1083 @@ gate and its random gate both send nothing, and the table gate's small
 passing differences (+0.03 to +0.17) come from sending 0.34 fewer messages
 per episode than its random gate, not from better timing.
 
+## Two-recipe kitchen (go/no-go)
+
+On the bundled layouts, what an agent holds gives away most of its plan: an
+agent carrying an onion is heading for a pot. We built a kitchen where the
+held item does not say which pot the agent wants
+([`layouts/two_recipe.layout`](layouts/two_recipe.layout)):
+
+```
+XXXOXXX
+X     D
+X P P X
+X     S
+XXXTXXX
+```
+
+Onions are at the top and tomatoes at the bottom, the same distance from
+both pots. Each pot stands on its own and can be reached from four sides.
+The only orders are three onions or three tomatoes, each worth 20, with the
+default cook time. Which ingredient an agent fetches depends on where it
+stands, so an onion carrier and a tomato carrier can both head for the same
+empty pot. If both add on the same tick, the pot holds a mixed soup that no
+order accepts, and delivering it pays 0. Each seed draws both agents' start
+tiles from the empty floor (`Controller(random_starts=True)`), from a stream
+seeded only by the seed, so paired conditions start identically.
+
+In this kitchen (`make_controller("two_recipe")`), the controller also
+fetches and adds tomatoes. An agent adds only to a pot that is empty or
+holds its own ingredient, and starts a mixed pot at once so the pot is not
+blocked for the rest of the episode. Each pot-filling intent names its
+ingredient, so two agents adding different ingredients to the same pot
+count as a conflict. The heuristic sends when the teammate could reach the
+same empty pot with a different ingredient. Other layouts keep the
+onion-only controller and their fixed start tiles, so every result above is
+unchanged.
+
+Two counts are added for this kitchen. Ruined soups are mixed soups that
+start cooking. Wasted ingredients are the ingredients in them. Completed
+orders count only deliveries that pay, because the simulator also logs the
+0-value delivery of a ruined soup.
+
+**Go/no-go check.** Two conditions must hold under both the default script
+and the script with `set_down` and `fetch_limit`. (a) Always-send beats
+silence by at least one soup (+20 IQM team reward), with a paired bootstrap
+95% interval that excludes zero. (b) A gate that sends every tick only
+from tick 10 on keeps at least half of that gain, with an interval that
+excludes zero, so the gain does not come from the opening alone. A first
+version of this kitchen, with fixed start tiles and onions and tomatoes on
+opposite walls, mixed exactly one soup per seed at the opening and failed
+(b). We chose this layout from 60 candidates on the calibration seeds
+(100–199). Everything below uses the 500 held-out seeds (2000–2499).
+
+| Script | Condition | Team reward IQM (95% interval) | Mean | Orders | Ruined soups | Wasted ingredients | Messages |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default | Silent | 245.04 (241.92 to 248.40) | 246.52 | 12.25 | 0.44 | 0.87 | 0.00 |
+| Default | Always send | 261.44 (258.40 to 264.32) | 261.40 | 13.07 | 0.00 | 0.00 | 400.00 |
+| Default | Heuristic | 261.44 (258.40 to 264.32) | 261.40 | 13.07 | 0.00 | 0.00 | 61.80 |
+| Both options | Silent | 251.44 (249.68 to 253.68) | 252.88 | 12.57 | 0.26 | 0.53 | 0.00 |
+| Both options | Always send | 280.80 (280.00 to 282.32) | 283.36 | 14.04 | 0.00 | 0.00 | 400.00 |
+| Both options | Heuristic | 280.80 (280.00 to 282.32) | 283.36 | 14.04 | 0.00 | 0.00 | 92.85 |
+
+Orders, ruined soups, wasted ingredients and messages are IQMs per episode.
+By mean, silence ruins 0.68 soups per episode with the default script and
+0.51 with both options. Paired differences from silence in IQM team reward,
+with bootstrap 95% intervals:
+
+| Script | Always send | Mean gain | First 10 ticks only | From tick 10 only | Late share | GO |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Default | +16.40 (+12.56 to +19.92) | +14.88 (+11.60 to +18.08) | +3.28 (+0.32 to +6.40) | +13.04 (+9.28 to +16.40) | 80% | no: (a) fails |
+| Both options | +29.36 (+26.88 to +31.60) | +30.48 (+27.96 to +32.88) | +3.20 (+0.72 to +5.44) | +28.16 (+25.60 to +30.56) | 96% | yes |
+
+The check says NO-GO. With both options the kitchen passes both conditions.
+With the default script, most of the gain now comes after the opening, so
+(b) holds, but always-send gains 16.40, less than one soup, so (a) fails. On
+the calibration seeds this layout gained +26.4 with the default script; it
+was the best of 60 candidates there, so some of that was selection luck.
+
+Mixing now recurs. On seeds 2000–2099, 33 ruined soups started in the first
+100 ticks and 20 or 21 in each later 100-tick block with the default script.
+Messages also cut duplicate commitments by 39.30 (default) and 61.30 (both
+options) per episode. With the default script they did not cut blocked
+moves (+1.83, −0.84 to +4.66) and raised the decisions in which an agent
+stands holding an ingredient with no task from 130 to 157 per episode on
+seeds 2000–2099. A receiver that gives way at an empty pot often has no
+other pot that takes its ingredient, and the default script has no way to
+put it down. The heuristic matched always-send on every seed again. Gate E
+(approximate Q) and the learned gate have not been run on this kitchen.
+See [two-recipe-results.json](two-recipe-results.json) for per-seed metrics
+and every paired comparison (`experiments.py two-recipe`).
+
+**Primary script for the custom kitchens.** From here on the two-recipe
+kitchen, and its one-recipe control, use the script with `set_down` and
+`fetch_limit` (`pilot.PRIMARY_SCRIPT`, the default in `make_controller` for
+these kitchens). The original script misses the +20 bar at +16.40 because
+an agent that gives way has nowhere to put its ingredient: it stands still
+until a pot takes it. With both options it can set the item down, and the
+kitchen passes both go/no-go conditions (+29.36, 96% of it from tick 10 on).
+The go/no-go table above keeps both scripts. The bundled layouts keep the
+original script, so every earlier result is unchanged.
+
+## Communication benefit in the custom kitchens
+
+Does sending help more where a teammate's intent cannot be read from what
+it holds? We ran the full cost sweep on the two-recipe kitchen and on a
+one-recipe control ([`layouts/one_recipe.layout`](layouts/one_recipe.layout)):
+the same geometry, start tiles and primary script, with a second onion crate
+in place of the tomatoes and onion orders only, so any carried onion fits
+any open pot. Each kitchen has silent, always-send, the heuristic, the
+learned gate (gate D, refit at each cost on training seeds 1000–1999) and
+its matched random gate, all on held-out seeds 2000–2499. Gate E (the
+linear gate, see [Linear gate](#linear-gate)) was not run on these kitchens.
+The results file still labels it "pending: not in the repository", from
+before it was merged.
+The sweep (`experiments.py kitchen-sweep --workers 8`) took 21 minutes for
+eight costs on 8 processes. See
+[kitchen-sweep-results.json](kitchen-sweep-results.json).
+
+![Benefit of communication over silence against message cost, one-recipe and two-recipe kitchens](figures/kitchen-benefit.png)
+
+Each line is a paired IQM difference in adjusted reward from silence, with
+its bootstrap 95% interval shaded. Always-send pays for 400 messages and
+leaves the plot by a cost of 0.10. The learned gate's benefit falls faster
+with cost in the two-recipe kitchen and stops beating silence from a cost
+of 0.75, while in the control it stays above silence at every cost.
+
+IQM adjusted reward per episode:
+
+| Kitchen | Cost | Silent | Always send | Heuristic | Learned | Matched random | Learned messages |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| One recipe | 0.00 | 272.40 | 302.32 | 302.32 | 304.56 | 288.75 | 23.72 |
+| One recipe | 0.10 | 272.40 | 262.32 | 292.69 | 300.39 | 285.32 | 21.38 |
+| One recipe | 0.25 | 272.40 | 202.32 | 278.25 | 296.52 | 281.21 | 18.36 |
+| One recipe | 0.50 | 272.40 | 102.32 | 254.12 | 291.45 | 275.50 | 13.85 |
+| One recipe | 0.75 | 272.40 | 2.32 | 229.91 | 285.12 | 271.99 | 11.88 |
+| One recipe | 1.00 | 272.40 | −97.68 | 205.74 | 283.03 | 269.52 | 10.10 |
+| One recipe | 1.50 | 272.40 | −297.68 | 157.46 | 279.32 | 265.39 | 8.59 |
+| One recipe | 2.00 | 272.40 | −497.68 | 109.45 | 275.71 | 262.15 | 7.89 |
+| Two recipes | 0.00 | 251.44 | 280.80 | 280.80 | 270.32 | 271.47 | 31.89 |
+| Two recipes | 0.10 | 251.44 | 240.80 | 271.70 | 267.87 | 266.32 | 27.89 |
+| Two recipes | 0.25 | 251.44 | 180.80 | 258.06 | 263.58 | 261.02 | 23.96 |
+| Two recipes | 0.50 | 251.44 | 80.80 | 235.27 | 257.20 | 254.42 | 19.18 |
+| Two recipes | 0.75 | 251.44 | −19.20 | 212.45 | 252.81 | 249.34 | 15.04 |
+| Two recipes | 1.00 | 251.44 | −119.20 | 189.68 | 250.86 | 247.30 | 11.14 |
+| Two recipes | 1.50 | 251.44 | −319.20 | 143.83 | 249.79 | 244.40 | 7.78 |
+| Two recipes | 2.00 | 251.44 | −519.20 | 97.26 | 249.49 | 243.71 | 5.73 |
+
+**Always-send helps about as much in both kitchens:** +29.36 (+26.88 to
++31.60) over silence with two recipes and +29.92 (+26.64 to +33.36) with
+one. The heuristic again matched always-send on every seed, with 92.85 and
+95.87 messages per episode (IQMs).
+
+**What this gain measures.** The gain is the benefit of any information
+about the teammate, not of hidden intent. Silence here is blind: the
+controller plans as if the teammate were absent. And the script is shared,
+deterministic and nearest-task, so a teammate's intent can be read from the
+visible state in both kitchens. A receiver that watches its teammate instead
+(`Controller(observe=True)`, see [Hidden intent](#hidden-intent-go-no-go))
+predicts that intent with the same public rule and recovers the whole gain
+without a message: watching beats blind silence by +29.44 (+26.96 to
++31.68) with two recipes and +30.32 (+27.04 to +33.76) with one, and
+always-send adds nothing over watching (−0.08 and −0.40, intervals across
+zero). Held-out seeds 2000–2499, from
+[hidden-intent-results.json](hidden-intent-results.json) (public-choice
+reference). So these kitchens do not test whether hidden intent makes
+messages worth more, and the learned-gate results above compare gates on
+information a watching agent already has.
+
+**Primary comparison: orders, learned minus its matched random gate.** In the
+two-recipe kitchen the learned gate is no better than random sending at
+cost 0 (−0.06 orders) and only slightly better at higher costs (+0.08 to
++0.28 by IQM, +0.00 to +0.18 by mean). In the one-recipe control it beats
+random at every cost by +0.60 to +0.82 orders. Paired differences in
+completed orders per episode, IQM with bootstrap 95% intervals, and the
+mean difference:
+
+| Kitchen | Cost | Learned − random | Mean | Learned − heuristic | Mean | Learned − silent | Mean |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Two recipes | 0.00 | −0.06 (−0.15 to +0.04) | −0.09 | −0.52 (−0.63 to −0.42) | −0.71 | +0.94 (+0.81 to +1.06) | +0.81 |
+| Two recipes | 0.10 | +0.08 (−0.00 to +0.17) | +0.00 | −0.50 (−0.61 to −0.40) | −0.73 | +0.97 (+0.83 to +1.08) | +0.79 |
+| Two recipes | 0.25 | +0.14 (+0.04 to +0.23) | +0.04 | −0.54 (−0.66 to −0.44) | −0.79 | +0.93 (+0.79 to +1.05) | +0.73 |
+| Two recipes | 0.50 | +0.15 (+0.01 to +0.28) | +0.03 | −0.65 (−0.81 to −0.50) | −0.90 | +0.82 (+0.65 to +0.98) | +0.62 |
+| Two recipes | 0.75 | +0.20 (+0.06 to +0.34) | +0.06 | −0.78 (−0.94 to −0.63) | −1.06 | +0.69 (+0.52 to +0.84) | +0.47 |
+| Two recipes | 1.00 | +0.19 (+0.03 to +0.33) | +0.11 | −0.90 (−1.06 to −0.74) | −1.12 | +0.57 (+0.39 to +0.73) | +0.40 |
+| Two recipes | 1.50 | +0.25 (+0.11 to +0.39) | +0.14 | −0.96 (−1.11 to −0.80) | −1.20 | +0.51 (+0.34 to +0.68) | +0.32 |
+| Two recipes | 2.00 | +0.28 (+0.14 to +0.41) | +0.18 | −0.98 (−1.13 to −0.83) | −1.22 | +0.49 (+0.33 to +0.64) | +0.30 |
+| One recipe | 0.00 | +0.79 (+0.64 to +0.94) | +0.63 | +0.11 (−0.08 to +0.30) | +0.03 | +1.61 (+1.43 to +1.78) | +1.62 |
+| One recipe | 0.10 | +0.76 (+0.60 to +0.91) | +0.62 | +0.02 (−0.17 to +0.21) | −0.03 | +1.52 (+1.34 to +1.69) | +1.56 |
+| One recipe | 0.25 | +0.77 (+0.62 to +0.92) | +0.67 | −0.03 (−0.20 to +0.15) | −0.04 | +1.46 (+1.29 to +1.64) | +1.55 |
+| One recipe | 0.50 | +0.82 (+0.65 to +0.98) | +0.79 | −0.17 (−0.38 to +0.03) | −0.10 | +1.33 (+1.15 to +1.51) | +1.49 |
+| One recipe | 0.75 | +0.62 (+0.46 to +0.77) | +0.72 | −0.42 (−0.63 to −0.22) | −0.23 | +1.08 (+0.91 to +1.24) | +1.36 |
+| One recipe | 1.00 | +0.63 (+0.49 to +0.77) | +0.77 | −0.49 (−0.68 to −0.31) | −0.28 | +1.00 (+0.85 to +1.17) | +1.31 |
+| One recipe | 1.50 | +0.63 (+0.49 to +0.78) | +0.78 | −0.55 (−0.74 to −0.35) | −0.33 | +0.95 (+0.78 to +1.11) | +1.26 |
+| One recipe | 2.00 | +0.60 (+0.46 to +0.74) | +0.76 | −0.60 (−0.79 to −0.40) | −0.37 | +0.90 (+0.74 to +1.06) | +1.22 |
+
+In the two-recipe kitchen the learned gate completes fewer orders than the
+heuristic at every cost. In the control it is within noise of the heuristic
+up to cost 0.50 and trails it from 0.75 on. It sends far fewer messages
+(5.73 to 31.89 per episode against about 93). In adjusted reward it trails the heuristic at costs 0
+and 0.10 in the two-recipe kitchen and leads from 0.25 on; in the control
+it is within noise at cost 0 and leads from 0.10 on. Adjusted-reward
+differences, IQM with bootstrap 95% intervals:
+
+| Kitchen | Cost | Learned − random | Learned − heuristic | Learned − silent | Always send − silent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Two recipes | 0.00 | −1.15 (−2.94 to +0.76) | −10.48 (−12.64 to −8.48) | +18.88 (+16.24 to +21.20) | +29.36 (+26.88 to +31.60) |
+| Two recipes | 0.10 | +1.55 (−0.28 to +3.34) | −3.83 (−5.99 to −1.95) | +16.43 (+13.69 to +18.72) | −10.64 (−13.12 to −8.40) |
+| Two recipes | 0.25 | +2.56 (+0.41 to +4.40) | +5.53 (+3.04 to +7.52) | +12.14 (+9.18 to +14.48) | −70.64 (−73.12 to −68.40) |
+| Two recipes | 0.50 | +2.78 (+0.13 to +5.34) | +21.92 (+18.67 to +24.83) | +5.76 (+2.44 to +8.82) | −170.64 (−173.12 to −168.40) |
+| Two recipes | 0.75 | +3.47 (+1.11 to +5.83) | +40.36 (+37.44 to +43.28) | +1.37 (−1.61 to +4.16) | −270.64 (−273.12 to −268.40) |
+| Two recipes | 1.00 | +3.56 (+0.71 to +6.08) | +61.18 (+57.89 to +64.54) | −0.58 (−3.98 to +2.26) | −370.64 (−373.12 to −368.40) |
+| Two recipes | 1.50 | +5.39 (+2.88 to +7.96) | +105.96 (+102.68 to +109.50) | −1.65 (−4.76 to +1.35) | −570.64 (−573.12 to −568.40) |
+| Two recipes | 2.00 | +5.78 (+3.31 to +8.15) | +152.23 (+148.46 to +155.92) | −1.95 (−4.83 to +0.78) | −770.64 (−773.12 to −768.40) |
+| One recipe | 0.00 | +15.81 (+12.83 to +18.77) | +2.24 (−1.60 to +5.92) | +32.16 (+28.56 to +35.52) | +29.92 (+26.64 to +33.36) |
+| One recipe | 0.10 | +15.08 (+12.02 to +18.01) | +7.70 (+3.97 to +11.20) | +27.99 (+24.40 to +31.30) | −10.08 (−13.36 to −6.64) |
+| One recipe | 0.25 | +15.31 (+12.34 to +18.21) | +18.27 (+15.12 to +21.43) | +24.12 (+20.82 to +27.53) | −70.08 (−73.36 to −66.64) |
+| One recipe | 0.50 | +15.95 (+12.89 to +18.88) | +37.33 (+33.94 to +40.64) | +19.05 (+15.73 to +22.40) | −170.08 (−173.36 to −166.64) |
+| One recipe | 0.75 | +13.13 (+10.48 to +15.91) | +55.22 (+51.98 to +58.49) | +12.72 (+9.70 to +15.71) | −270.08 (−273.36 to −266.64) |
+| One recipe | 1.00 | +13.51 (+11.10 to +15.97) | +77.29 (+74.21 to +80.31) | +10.63 (+7.82 to +13.55) | −370.08 (−373.36 to −366.64) |
+| One recipe | 1.50 | +13.93 (+11.50 to +16.42) | +121.86 (+118.49 to +125.43) | +6.92 (+4.04 to +9.85) | −570.08 (−573.36 to −566.64) |
+| One recipe | 2.00 | +13.56 (+11.19 to +15.87) | +166.26 (+162.46 to +170.02) | +3.31 (+0.62 to +6.04) | −770.08 (−773.36 to −766.64) |
+
+The cost-0 check (learned − heuristic ≥ 0) fails in the two-recipe kitchen
+(−10.48) and passes in the control. The held-out message budgets match
+within 5% at every cost in both kitchens.
+
+**The learned gate mixes more soups than silence.** In the two-recipe
+kitchen silence ruins 0.51 soups per episode (mean) and the matched random
+gate 0.42 to 0.76, but the learned gate ruins 1.07 to 1.21 at every cost.
+We traced seeds 2000–2099 with the cost-0 gate refit from the same training
+data. Every one of its 113 ruined soups came from a race in which no message
+was sent on that tick or the one before. It sends at only 33% of its
+eligible `add_onion` conflicts and 20% of its `add_tomato` ones, and spends
+most of its messages on plating and fetching. Races between an onion and a
+tomato carrier were fewer than under silence (3.49 against 4.22 per
+episode) but more of them ended in a mix, about one in three against one in
+eight. Our reading is that its other messages change when the agents reach
+a pot, and its features (task, steps to target, lead) cannot tell a mixing
+race from any other conflict, so it rarely pays for the one message that
+would prevent it. This is an interpretation of the traces, not a tested
+cause.
+
+## Hidden intent (go/no-go)
+
+To make intent genuinely hidden, we changed two things, both opt-in and off
+by default, so every earlier result is unchanged:
+
+- **Watching baseline** (`Controller(observe=True)`). A receiver that gets
+  no message predicts its teammate's intent from the visible state only
+  (what the teammate holds, its position and facing, the pots and counters)
+  with the public rule: the teammate's nearest candidate task by route.
+  It gives way to the prediction exactly as it would to a message. A
+  message, when sent, replaces the prediction. Watching is the new
+  baseline; blind silence is kept as a reference.
+- **Private choices** (`Controller(private_choice=True)`). An agent holding
+  an ingredient draws its target pot at random from the pots it can use,
+  instead of taking the nearest. In the two-recipe kitchen an empty-handed
+  agent also draws which ingredient to fetch. A choice is kept until it is
+  done or no longer available (including when the agent gives way), and the
+  k-th draw of agent i uses `Random(f"private:{seed}:{i}:{k}")`, so paired
+  runs draw the same values until they diverge. The watcher still predicts
+  with the nearest rule, so it is wrong whenever a private choice differs.
+  The one-recipe control uses the same private-choice script.
+
+Every condition uses the primary script (`set_down` and `fetch_limit`).
+
+**GO criteria.** (a) In the two-recipe kitchen, always-send beats watching
+by at least 20 IQM team reward (one soup), with a paired bootstrap interval
+that excludes zero. (b) The difference-in-differences, (always-send −
+watching with two recipes) − (always-send − watching with one), is above
+zero with an interval that excludes zero. For (b) the two kitchens are
+bootstrapped independently: each of 2000 resamples draws held-out seeds with
+replacement for the two-recipe kitchen (from `Random(0)`, the stream every
+paired comparison uses) and, separately, for the one-recipe kitchen (from
+`Random(1)`), takes each kitchen's paired IQM difference on its own resample
+and subtracts. The interval is the 2.5th to 97.5th percentile of those
+differences (`experiments.difference_in_differences`).
+
+### Design iteration (calibration seeds 100–199 only)
+
+We tried how often private choices happen, which choices are private, and
+two wider layouts before the held-out run. Always-send − watching, IQM team
+reward (bootstrap 95% interval for the two-recipe kitchen):
+
+| Variant | Two recipes | One recipe | Difference |
+| --- | ---: | ---: | ---: |
+| No private choices (nearest-task script) | +0.00 (−2.8 to +0.8) | −3.60 | +3.6 |
+| Private pot and ingredient (chosen design) | −8.80 (−16.0 to −2.8) | +2.80 | −11.6 |
+| Private pot only | −0.40 (−4.0 to +3.6) | +2.80 | −3.2 |
+| Private ingredient only | −11.20 (−18.0 to −6.8) | −3.60 | −7.6 |
+| Pot and ingredient, private half the time | −9.60 (−15.6 to −4.8) | −0.80 | −8.8 |
+| Pot only, private half the time | −0.80 (−5.2 to +0.8) | −0.80 | 0.0 |
+| Pot and ingredient, ingredient drawn ignoring messages | −2.00 (−9.6 to +6.4) | +2.80 | −4.8 |
+| Pot and ingredient, all draws ignoring messages | −1.60 | +1.60 | −3.2 |
+| 9-wide kitchen, pots at both ends, pot only / both | +0.00 / +0.00 | −1.20 / −1.20 | +1.2 / +1.2 |
+| 9-wide corridor kitchen, pot only / both | −0.80 / +1.20 | +1.20 / +1.20 | −2.0 / 0.0 |
+
+No variant came near +20. Watching cut ruined soups to 0.00 in every
+variant, so the stake that is unique to two recipes, a mixed pot, was
+already gone without messages. We kept the design as specified (private
+pot and ingredient, every draw private, the original layout) rather than
+pick a variant on a statistic that never approached the bar. The variant
+code was scratch only and is not in the repository.
+
+### Held-out result: NO-GO
+
+`experiments.py hidden-intent` ran once on held-out seeds 2000–2499 (about
+4 minutes, one process). See
+[hidden-intent-results.json](hidden-intent-results.json).
+
+| Kitchen | Condition | Team reward IQM (95% CI) | Mean | Orders (IQM) | Ruined soups (mean) | Messages (IQM) | Watcher wrong |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Two recipes | Blind silent | 245.92 (243.84 to 247.60) | 244.56 | 12.30 | 0.212 | 0 | — |
+| Two recipes | Watching | 276.40 (274.72 to 278.08) | 273.52 | 13.82 | 0.000 | 0 | 16.9% |
+| Two recipes | Always send | 264.00 (260.80 to 267.04) | 263.24 | 13.20 | 0.000 | 400 | — |
+| Two recipes | Heuristic | 276.00 (274.32 to 277.68) | 273.68 | 13.80 | 0.000 | 80.50 | 20.0% |
+| One recipe | Blind silent | 282.16 (279.52 to 284.08) | 281.00 | 14.11 | 0.000 | 0 | — |
+| One recipe | Watching | 297.76 (294.64 to 300.80) | 297.92 | 14.89 | 0.000 | 0 | 11.1% |
+| One recipe | Always send | 296.48 (293.60 to 299.52) | 297.44 | 14.82 | 0.000 | 400 | — |
+| One recipe | Heuristic | 298.96 (296.08 to 302.00) | 298.72 | 14.95 | 0.000 | 75.28 | 13.2% |
+
+"Watcher wrong" is the share of ticks on which the receiver had no message
+and its prediction differed from the intent the sender chose. Under always
+send every receiver has a message, so there are no predictions.
+
+Paired differences, IQM with bootstrap 95% intervals, and the mean
+difference:
+
+| Kitchen | Comparison | Team reward | Mean | Orders | Mean |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Two recipes | Watching − blind silent | +30.48 (+28.00 to +33.28) | +28.96 | +1.52 (+1.40 to +1.66) | +1.45 |
+| Two recipes | **Always send − watching** | **−12.40 (−15.76 to −9.04)** | −10.28 | −0.62 (−0.79 to −0.45) | −0.51 |
+| Two recipes | Heuristic − watching | −0.40 (−2.32 to +1.44) | +0.16 | −0.02 (−0.12 to +0.07) | +0.01 |
+| Two recipes | Always send − blind silent | +18.08 (+14.64 to +21.68) | +18.68 | +0.90 (+0.73 to +1.08) | +0.93 |
+| One recipe | Watching − blind silent | +15.60 (+12.56 to +19.36) | +16.92 | +0.78 (+0.63 to +0.97) | +0.85 |
+| One recipe | **Always send − watching** | **−1.28 (−4.08 to +1.52)** | −0.48 | −0.06 (−0.20 to +0.08) | −0.02 |
+| One recipe | Heuristic − watching | +1.20 (−0.88 to +3.52) | +0.80 | +0.06 (−0.04 to +0.18) | +0.04 |
+| One recipe | Always send − blind silent | +14.32 (+11.04 to +18.16) | +16.44 | +0.72 (+0.55 to +0.91) | +0.82 |
+
+Difference-in-differences of always-send − watching, two recipes minus one:
+**−11.12 (−15.44 to −6.64)** by IQM, −9.80 (−12.88 to −6.72) by mean.
+
+Both criteria fail. (a) Always-send loses 12.40 to watching in the
+two-recipe kitchen instead of gaining 20. (b) The difference-in-differences
+is below zero, with an interval that excludes zero: messages are worth
+less, not more, where the recipe is hidden.
+
+**Why.** Two things in these traces:
+
+1. *The visible state reveals intent at the moment it matters.* A soup is
+   ruined only when an onion and a tomato go into the same empty pot on the
+   same tick, and on that tick both carriers stand next to the pot, so the
+   pot is each one's nearest and the public prediction is right. Watching
+   alone removed every ruined soup (0.212 per episode blind, 0.000
+   watching), even though the watcher was wrong on 16.9% of ticks. A wrong
+   guess about a far-off choice is corrected by the pots' contents before
+   it ruins anything: once a pot holds onions, a tomato carrier no longer
+   targets it. (This is our reading of the traces; we did not count wrong
+   predictions by distance.)
+2. *Exact messages make the receiver switch ingredients.* The only thing a
+   message changes is the give-way test. Told that the sender is heading
+   for the crate it also chose, the receiver gives way and draws the other
+   ingredient, and the two then cross through the one-tile gap between the
+   pots. Blocked moves rise from 97.9 per episode watching to 112.1 always
+   sending. Seed 2097: at tick 0 agent 0 at (1,1), next to the onion crate,
+   has privately chosen onions; agent 1 at (4,3) announces
+   `fetch_onion (3,0)`, so agent 0 gives way and switches to tomatoes. The
+   watcher instead predicts agent 1's nearest crate, tomatoes, sees no
+   conflict and fetches onions; on the next tick agent 1, watching agent 0,
+   switches to tomatoes itself. Each then fetches from its own side, and the
+   watching episode earns 320 against 220 with messages. In the one-recipe
+   kitchen a receiver that gives way at a crate takes the other onion crate,
+   so messages cost nothing there.
+
+The heuristic sends 80.50 messages per episode and lands within noise of
+watching in both kitchens.
+
+**Recommendation.** Do not refit gate D or run the sweep on this design.
+With this controller a message can only make the receiver give way, and
+the visible state already supplies what that test needs, so no gate can
+beat watching by a soup. A kitchen where hidden intent pays would need a
+receiver that uses the message for something watching cannot do, such as
+committing early to a far pot before the teammate's choice is visible, or
+costs that are paid before the pot reveals the choice. That is a change to
+the controller, not to the gate. Gate E was not run on this design.
+
+## Controlling observability (go/no-go)
+
+The hidden-intent check above hid intent through the task, and the watcher
+still saw enough. Here the task stays public (the nearest-task script,
+`private_choice=False`, with the primary script) and we instead control how
+much of the teammate the watcher can observe. This is a test of
+observability, not of a harder task. The watcher's observation level is an
+opt-in option (`Controller(observe=True, observe_level=...)`); the default,
+`None`, keeps the original watcher and its results:
+
+- `full`: sees the teammate's position, facing and held item, as before.
+- `hidden_item`: sees the teammate's position and whether it holds
+  something, but not what. An empty-handed teammate is predicted with the
+  public rule, since empty hands are visible. A teammate holding something
+  is assumed to carry an ingredient the watcher cannot name to its nearest
+  pot with room, so the watcher treats any ingredient it would add to that
+  pot as a conflict.
+- `view`: sees the teammate fully only within `view_range` tiles of
+  Manhattan distance, and predicts nothing beyond. We use range 1: the
+  teammate is seen only when adjacent.
+- `blind`: never predicts, which plays exactly like silence without
+  watching.
+
+A message always replaces the prediction. So always-send is one condition
+at every level.
+
+**Manipulation check.** A conflict tick is a tick with no message on which
+the sender's actual intent conflicts with what the receiver would choose
+with no information. The watcher misses the conflict when its prediction
+does not conflict with that choice, so it cannot give way. We report the
+missed share of conflict ticks alongside the exact-match error over all
+ticks.
+
+**Calibration (seeds 100–199 only).** For `hidden_item` we compared two
+public rules: the unknown-ingredient rule above and predicting nothing
+while the teammate holds something. We kept the rule that makes the better
+watcher, since a weaker one would inflate the value of messages: 258.8 IQM
+team reward against 254.0 in the two-recipe kitchen, with 0.00 ruined soups
+against 0.56. For `view` we tried ranges 1 to 5. The watcher missed 80% of
+conflicts at range 1, 22% at range 2, 3% at range 3 and almost none beyond.
+The kitchen is small, so from range 2 on the watcher plays like `full`
+(always-send − watching −2.00 at range 2 and 0.00 from range 3). Range 1 is
+the only range at which the watcher misses at least half of the conflicts,
+so we chose it. The calibration table showed the gains too, so this choice
+was not blind to them. Ordered by the calibration miss rate, the levels are
+`full` (0%), `hidden_item` (57%), `view` range 1 (80%) and `blind` (100%).
+So `view` range 1 is the most limited level that still predicts.
+
+**GO criteria, fixed before the held-out run.** (a) The missed-conflict
+rate rises from `full` to `hidden_item` and from `full` to `view`. (b) In
+the two-recipe kitchen, always-send − watching is near zero at `full`
+(interval includes zero, or the IQM is within 5 points), and at least +20
+IQM with an interval excluding zero at `view` range 1. (c) We report the
+trend across levels with a paired bootstrap interval on the gain at each
+level minus the gain at `full`. All four conditions share the held-out
+seeds, so one resample of seeds is used for all of them.
+
+### Held-out result: GO
+
+`experiments.py observability` ran once on held-out seeds 2000–2499
+(about 10 minutes, one process). See
+[observability-results.json](observability-results.json).
+
+Two recipes, levels ordered by how much the watcher sees:
+
+| Level | Watching IQM (95% CI) | Mean | Orders (IQM) | Ruined (mean) | Missed conflicts | Wrong, all ticks | Always send − watching | Mean | Heuristic − watching | Heuristic messages (IQM) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full | 280.88 (280.00 to 282.40) | 283.56 | 14.04 | 0.000 | 0.0% | 7.3% | −0.08 (−1.20 to +1.04) | −0.20 | +0.00 (+0.00 to +0.00) | 92.58 |
+| Hidden item | 263.28 (260.32 to 266.16) | 261.96 | 13.16 | 0.000 | 58.0% | 63.3% | +17.52 (+14.56 to +20.64) | +21.40 | +17.12 (+14.24 to +20.16) | 90.56 |
+| View, range 1 | 252.96 (250.48 to 255.60) | 253.84 | 12.65 | 0.634 | 79.8% | 65.3% | **+27.84 (+24.96 to +30.72)** | +29.52 | +27.28 (+24.64 to +30.08) | 92.28 |
+| Blind | 251.44 (249.68 to 253.68) | 252.88 | 12.57 | 0.508 | 100% | 91.3% | +29.36 (+26.88 to +31.60) | +30.48 | +29.36 (+26.88 to +31.60) | 92.85 |
+
+Always-send itself scores 280.80 (280.00 to 282.32) IQM, mean 283.36, 14.04
+orders, 0.000 ruined soups and 400 messages. Orders, always-send −
+watching: −0.00 at full, +0.88 with the item hidden, +1.39 at view range 1
+and +1.47 blind.
+
+One recipe (secondary reference):
+
+| Level | Watching IQM (95% CI) | Mean | Orders (IQM) | Missed conflicts | Always send − watching | Mean | Heuristic − watching |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full | 302.72 (299.76 to 305.84) | 301.24 | 15.14 | 0.0% | −0.40 (−2.96 to +2.16) | −0.28 | +0.00 |
+| Hidden item | 274.40 (272.72 to 276.16) | 271.84 | 13.72 | 76.5% | +27.92 (+24.56 to +31.36) | +29.12 | +27.36 (+23.84 to +30.80) |
+| View, range 1 | 275.36 (273.60 to 277.12) | 272.00 | 13.77 | 85.0% | +26.96 (+23.60 to +30.24) | +28.96 | +26.80 (+23.44 to +30.24) |
+| Blind | 272.40 (270.48 to 274.16) | 269.16 | 13.62 | 100% | +29.92 (+26.64 to +33.36) | +31.80 | +29.92 (+26.64 to +33.36) |
+
+Always-send scores 302.32 IQM with 400 messages, and the one-recipe kitchen
+has no ruined soups.
+
+**The criteria.** (a) In the two-recipe kitchen the missed-conflict rate
+rises from 0% at full by +58.0 points (+57.1 to +59.1) with the item hidden
+and by +79.8 points (+79.3 to +80.2) at view range 1. (b) At full,
+always-send − watching is −0.08 with an interval that includes zero. At
+view range 1 it is +27.84 (+24.96 to +30.72). (c) The trend is monotonic in
+the two-recipe kitchen. The gain over its value at full is +17.60 (+14.56
+to +20.72) with the item hidden, +27.92 (+24.96 to +30.80) at view range 1
+and +29.44 (+26.96 to +31.68) blind. **GO.**
+
+**What this shows, and what it does not.**
+- Messages are worth as much as the watcher cannot see. The more conflicts
+  watching misses, the more messages add, from nothing at full to the
+  whole blind gain.
+- This is not specific to two recipes. The one-recipe kitchen shows the
+  same pattern: +26.96 at view range 1 and +27.92 with the item hidden.
+  Hiding the item costs less in the two-recipe kitchen (+17.52), because
+  the unknown-ingredient rule still makes the watcher avoid the teammate's
+  nearest pot. In the one-recipe kitchen additions never conflict, so that
+  rule protects nothing.
+- The heuristic gate recovers almost all of always-send's gain at every
+  level with 91 to 97 messages per episode (IQM) instead of 400.
+
+**If a learned gate is refit on this design.** It is not refit here. Its
+eligibility and features would have to include what the receiver can see,
+for example whether the teammate is in view and whether its held item is
+visible. The current features (task, steps to target, lead) are the same
+whether or not the receiver can already infer the message. Gate E was
+not run on this design.
+
+## Gate D with visibility features
+
+Gate D was refit on the observability design: the two-recipe kitchen with
+the public nearest-task script, the primary script and a watching receiver
+(`observe=True`) at each observation level (full, item hidden, view range
+1, blind). It was fit at every message cost on training seeds 1000–1999,
+and evaluated on held-out seeds 2000–2499 against watching (the silent
+gate), always-send, the heuristic and a random gate. The random gate has
+the learned gate's eligibility and its calibration budget. Gate E was
+not run on this design (the results file still labels it "pending: not in
+the repository", from before it was merged).
+
+**Visibility features** (`send_features(..., visibility=True)`, off by
+default). Three flags follow the original (task, steps, lead):
+
+- *in view*: the receiver has the sender in view at its observation level
+  and range.
+- *item visible*: the receiver can see what the sender holds. With the item
+  hidden, empty hands still count as visible.
+- *prediction covers*: the receiver's watcher prediction targets the
+  sender's tile, and every task the receiver could choose that conflicts
+  with the sender's intent also conflicts with the prediction. The
+  receiver's give-way test would then give the same answer without the
+  message, so the message is redundant.
+
+Each flag uses only what the sender knows: both positions, its own held
+item, the kitchen, the receiver's public observation level and range, and
+the public prediction rule, which the sender can run on the state the
+receiver sees. Eligibility is unchanged. The fit without visibility (the
+original features) is an ablation. Both fits use the same training
+rollouts, recorded once with the longer features and projected for the
+ablation (`collect_send_probes(..., project=...)`).
+
+**Run time.** One (level, cost) cell took 11 minutes on 6 workers,
+including that level's training rollouts. The grid of four levels and
+eight costs (0 to 2, the custom-kitchen sweep grid) took 59 minutes on 6
+workers (`python gate_visibility.py --workers 6`). See
+[gate-visibility-results.json](gate-visibility-results.json).
+
+![Messages and orders per episode against observation level, one line per gate, at message cost 0.1](figures/gate-visibility.png)
+
+The figure is drawn at cost 0.1; the tables below give every cost. At
+blind, the gates reproduce the two-recipe rows of the custom-kitchen sweep
+exactly, since a blind watcher plays like silence.
+
+**Primary comparison: orders, learned minus matched random, at view range
+1.** Paired differences in completed orders per episode (IQM with bootstrap
+95% interval, and mean), with the adjusted-reward difference at each cost:
+
+| Cost | Learned − random, orders | Mean | Learned − random, adjusted reward | Mean | Learned messages (IQM) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | +0.02 (−0.11 to +0.15) | −0.03 | +0.47 (−2.25 to +2.94) | −0.67 | 21.89 |
+| 0.10 | +0.11 (−0.03 to +0.23) | +0.03 | +1.95 (−0.76 to +4.41) | +0.53 | 19.60 |
+| 0.25 | +0.05 (−0.08 to +0.19) | +0.03 | +0.79 (−1.81 to +3.51) | +0.47 | 17.20 |
+| 0.50 | +0.24 (+0.11 to +0.35) | +0.18 | +4.21 (+1.70 to +6.50) | +3.32 | 14.13 |
+| 0.75 | +0.20 (+0.06 to +0.35) | +0.13 | +3.77 (+1.09 to +6.50) | +2.70 | 11.72 |
+| 1.00 | +0.27 (+0.13 to +0.41) | +0.21 | +5.09 (+2.45 to +7.83) | +3.77 | 10.24 |
+| 1.50 | +0.34 (+0.20 to +0.47) | +0.25 | +6.96 (+4.37 to +9.41) | +5.08 | 8.03 |
+| 2.00 | +0.22 (+0.09 to +0.36) | +0.14 | +4.67 (+2.19 to +7.21) | +3.02 | 6.53 |
+
+The learned gate beats random sending from cost 0.50 on (+0.20 to +0.34
+orders, intervals above zero) and is within noise of it at costs 0 to
+0.25.
+
+**Messages per episode (IQM)**: learned with visibility / learned without
+/ matched random:
+
+| Cost | Full: learned / no visibility / random | Item hidden: learned / no visibility / random | View range 1: learned / no visibility / random | Blind: learned / no visibility / random |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 0.00 / 0.00 / 0.00 | 14.01 / 14.01 / 14.46 | 21.89 / 26.32 / 22.67 | 31.89 / 31.89 / 33.04 |
+| 0.10 | 0.00 / 0.00 / 0.00 | 12.78 / 12.78 / 13.76 | 19.60 / 22.29 / 20.05 | 27.89 / 27.89 / 27.92 |
+| 0.25 | 0.00 / 0.00 / 0.00 | 10.01 / 10.01 / 10.49 | 17.20 / 18.65 / 17.93 | 23.96 / 23.96 / 24.73 |
+| 0.50 | 0.00 / 0.00 / 0.00 | 8.02 / 8.02 / 7.96 | 14.13 / 14.21 / 14.42 | 19.18 / 19.18 / 20.78 |
+| 0.75 | 0.00 / 0.00 / 0.00 | 6.58 / 6.58 / 6.85 | 11.72 / 11.63 / 12.35 | 15.04 / 15.04 / 15.69 |
+| 1.00 | 0.00 / 0.00 / 0.00 | 5.90 / 5.90 / 5.39 | 10.24 / 10.29 / 10.15 | 11.14 / 11.14 / 11.78 |
+| 1.50 | 0.00 / 0.00 / 0.00 | 5.00 / 5.00 / 4.68 | 8.03 / 7.86 / 8.22 | 7.78 / 7.78 / 8.13 |
+| 2.00 | 0.00 / 0.00 / 0.00 | 4.11 / 4.11 / 3.96 | 6.53 / 6.48 / 6.78 | 5.73 / 5.73 / 5.89 |
+
+The learned gate sends nothing at full observation at every cost, with or
+without visibility features. There a message never changes what the
+receiver does, so its paired replays give identical returns and ties stay
+silent. It sends more as the watcher sees less: at cost 0.10, 12.78 with
+the item hidden, 19.60 at view range 1 and 27.89 blind.
+
+**Orders, learned minus matched random, at every level:**
+
+| Cost | Full | Item hidden | View range 1 | Blind |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | +0.00 (+0.00 to +0.00) | +0.43 (+0.38 to +0.50) | +0.02 (−0.11 to +0.15) | −0.06 (−0.15 to +0.04) |
+| 0.10 | +0.00 (+0.00 to +0.00) | +0.45 (+0.40 to +0.52) | +0.11 (−0.03 to +0.23) | +0.08 (−0.00 to +0.17) |
+| 0.25 | +0.00 (+0.00 to +0.00) | +0.50 (+0.42 to +0.55) | +0.05 (−0.08 to +0.19) | +0.14 (+0.04 to +0.23) |
+| 0.50 | +0.00 (+0.00 to +0.00) | +0.60 (+0.54 to +0.66) | +0.24 (+0.11 to +0.35) | +0.15 (+0.01 to +0.28) |
+| 0.75 | +0.00 (+0.00 to +0.00) | +0.64 (+0.57 to +0.70) | +0.20 (+0.06 to +0.35) | +0.20 (+0.06 to +0.34) |
+| 1.00 | +0.00 (+0.00 to +0.00) | +0.68 (+0.60 to +0.74) | +0.27 (+0.13 to +0.41) | +0.19 (+0.03 to +0.33) |
+| 1.50 | +0.00 (+0.00 to +0.00) | +0.61 (+0.52 to +0.70) | +0.34 (+0.20 to +0.47) | +0.25 (+0.11 to +0.39) |
+| 2.00 | +0.00 (+0.00 to +0.00) | +0.57 (+0.47 to +0.67) | +0.22 (+0.09 to +0.36) | +0.28 (+0.14 to +0.41) |
+
+With the item hidden the learned gate beats random sending by +0.43 to
++0.68 orders at every cost. It matches the heuristic's orders (within
+−0.03 up to cost 1) with 4 to 14 messages instead of about 91. At view
+range 1 and blind it beats random only from cost 0.25 or 0.50 on, and
+trails the heuristic by 0.5 to 1.0 orders.
+
+**With versus without visibility features, at view range 1:**
+
+| Cost | Orders, with − without | Mean | Adjusted reward, with − without | Mean | Messages with / without (IQM) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | −0.02 (−0.11 to +0.08) | −0.06 | −0.40 (−2.16 to +1.52) | −1.16 | 21.89 / 26.32 |
+| 0.10 | −0.02 (−0.11 to +0.09) | −0.02 | −0.06 (−1.87 to +2.05) | −0.22 | 19.60 / 22.29 |
+| 0.25 | +0.04 (−0.08 to +0.17) | +0.05 | +1.14 (−1.23 to +3.47) | +1.34 | 17.20 / 18.65 |
+| 0.50 | +0.03 (−0.08 to +0.15) | +0.05 | +0.42 (−1.76 to +2.69) | +0.97 | 14.13 / 14.21 |
+| 0.75 | +0.01 (−0.10 to +0.12) | −0.01 | −0.17 (−2.17 to +1.90) | −0.24 | 11.72 / 11.63 |
+| 1.00 | −0.01 (−0.12 to +0.10) | −0.01 | −0.26 (−2.38 to +1.77) | −0.26 | 10.24 / 10.29 |
+| 1.50 | +0.02 (−0.09 to +0.12) | +0.01 | +0.04 (−1.86 to +1.88) | −0.19 | 8.03 / 7.86 |
+| 2.00 | +0.03 (−0.09 to +0.14) | +0.01 | +0.38 (−1.70 to +2.40) | +0.20 | 6.53 / 6.48 |
+
+The visibility features change nothing measurable. With the item hidden,
+and at full and blind, the two fits are identical. There the flags are
+fixed by the original features: at full and blind they are constant, and
+with the item hidden "item visible" is fixed by whether the task carries
+something. At view range 1 the three flags collapse to one bit. In a
+sample of 5,649 eligible training decisions (seeds 1000–1059, sending at
+rate 0.5), 83% were out of view, with all three flags off, and 17% were in
+view, with all three on. Splitting on that bit cut messages at cost 0
+(21.89 against 26.32) and 0.10, but did not change orders or adjusted
+reward: every difference has an interval that includes zero. A message to
+an adjacent receiver is redundant, but there are few of them, and gate D
+already sends at only some eligible conflicts.
+
+**Adjusted reward (IQM) at view range 1**, with learned minus heuristic:
+
+| Cost | Watching | Always send | Heuristic | Learned | Learned, no visibility | Matched random | Learned − heuristic |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 252.96 | 280.80 | 280.24 | 267.12 | 267.52 | 266.65 | −13.12 (−16.00 to −10.72) |
+| 0.10 | 252.96 | 240.80 | 271.27 | 265.51 | 265.57 | 263.56 | −5.76 (−8.62 to −3.47) |
+| 0.25 | 252.96 | 180.80 | 257.81 | 260.51 | 259.37 | 259.72 | +2.70 (−0.01 to +5.34) |
+| 0.50 | 252.96 | 80.80 | 235.19 | 258.77 | 258.35 | 254.55 | +23.58 (+20.80 to +26.03) |
+| 0.75 | 252.96 | −19.20 | 212.72 | 255.03 | 255.20 | 251.25 | +42.30 (+39.16 to +45.46) |
+| 1.00 | 252.96 | −119.20 | 190.27 | 253.57 | 253.83 | 248.48 | +63.30 (+60.04 to +66.45) |
+| 1.50 | 252.96 | −319.20 | 144.72 | 252.26 | 252.22 | 245.30 | +107.55 (+104.01 to +111.00) |
+| 2.00 | 252.96 | −519.20 | 98.50 | 248.52 | 248.14 | 243.85 | +150.02 (+146.14 to +153.90) |
+
+**Recommendation.** The learned gate does what this design asks of it. It
+is silent when the receiver can see everything, sends more as the receiver
+sees less, and beats budget-matched random sending at the primary level
+from cost 0.50 on. It beats random sending at every cost with the item
+hidden. The visibility features are not what makes it work. The original
+features already separate the cases in these kitchens, so we would not
+keep the new flags as a claimed contribution. They are worth keeping as an
+option for a design where being in view varies independently of the task
+and distance, for example a larger view range in a larger kitchen. The
+gap to the heuristic at view range 1 and blind (0.5 to 0.6 orders at cost
+0.10) is the same gap the custom-kitchen sweep found. Closing it needs
+features that tell a mixing race from other conflicts, not visibility.
+
+## Gate D with a recipe feature
+
+The gate D visibility section ended with a guess: gate D trails the
+heuristic at view range 1 and blind because its features cannot tell a
+mixing race from other conflicts. We tested that guess. Same design as
+that section: the two-recipe kitchen with the primary script, a watching
+receiver at each observation level, training seeds 1000–1999, the random
+gate's budget calibrated on seeds 100–199, and evaluation on held-out seeds
+2000–2499. Gate E (approximate Q) was not run on this design.
+
+**Recipe features** (`send_features(..., recipe=True)`, off by default).
+Three entries follow the original (task, steps, lead):
+
+- *recipe*: the ingredient the sender is adding (`Intent.recipe`: none,
+  onion or tomato).
+- *mixing race*: the teammate could choose a task that conflicts with the
+  sender's only because it adds a different ingredient to the same pot.
+- *mixed pot*: some pot holds a soup with more than one kind of
+  ingredient. No order accepts such a soup.
+
+Each entry uses only what the sender knows: its own intent, the teammate's
+visible held item and the kitchen, which is the same information
+`competition_distances` and the heuristic use. Eligibility is unchanged.
+One set of training rollouts was recorded with the visibility and recipe
+features. The recipe gate, a gate with both visibility and recipe
+features, and the original gate D were each fit on their own projection of
+that data. The random gate is matched to the recipe gate's calibration
+budget and has the learned gate's eligibility.
+
+**The first two entries add almost nothing.** Gate D's task feature
+already carries them. A sender has an eligible `add_onion` or `add_tomato`
+conflict only when the teammate holds the other ingredient and could take
+it to the same empty pot, so these conflicts are always mixing races. No
+other task is ever one. `finish_filling` races are between two carriers of
+the same ingredient, and there *recipe* is the only entry that adds
+information (onion or tomato). Every bit of new information is
+therefore in *mixed pot*, plus the onion/tomato split of `finish_filling`.
+Mixed pots appear only at view range 1 and blind, at 1.8% and 1.9% of the
+20,000 probed training decisions. At full and with the item hidden no
+soup was mixed, so there the recipe gate is nearly identical to the
+original gate.
+
+**Run time.** More than 2 hours on 4 workers on a machine shared with
+another long run (`python gate_recipe.py --workers 4`). See
+[gate-recipe-results.json](gate-recipe-results.json).
+
+![Messages and orders per episode against observation level, one line per gate, at message cost 0.1](figures/gate-recipe.png)
+
+**Primary (a): recipe gate minus heuristic, at view range 1 and blind.**
+Paired differences in completed orders per episode and adjusted reward,
+as IQM with bootstrap 95% interval, and mean:
+
+| Cost | View range 1, orders | Mean | Adjusted reward | Mean | Blind, orders | Mean | Adjusted reward | Mean |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | −0.48 (−0.58 to −0.40) | −0.64 | −9.60 (−11.60 to −8.00) | −12.80 | −0.52 (−0.64 to −0.43) | −0.71 | −10.48 (−12.72 to −8.56) | −14.20 |
+| 0.10 | −0.51 (−0.62 to −0.43) | −0.71 | −3.60 (−5.84 to −1.87) | −7.19 | −0.54 (−0.64 to −0.44) | −0.72 | −4.48 (−6.63 to −2.62) | −7.82 |
+| 0.25 | −0.54 (−0.67 to −0.46) | −0.79 | +6.62 (+4.09 to +8.50) | +2.59 | −0.52 (−0.63 to −0.42) | −0.75 | +6.35 (+4.02 to +8.35) | +2.59 |
+| 0.50 | −0.52 (−0.63 to −0.44) | −0.75 | +27.02 (+24.63 to +29.16) | +23.89 | −0.58 (−0.71 to −0.49) | −0.83 | +23.83 (+21.26 to +26.06) | +20.66 |
+| 0.75 | −0.56 (−0.68 to −0.47) | −0.76 | +47.17 (+44.56 to +49.65) | +45.14 | −0.76 (−0.91 to −0.62) | −1.01 | +41.75 (+38.74 to +44.58) | +39.05 |
+| 1.00 | −0.56 (−0.72 to −0.48) | −0.79 | +67.50 (+64.30 to +70.41) | +66.13 | −0.96 (−1.12 to −0.80) | −1.16 | +60.78 (+57.56 to +63.94) | +58.65 |
+| 1.50 | −0.50 (−0.62 to −0.42) | −0.82 | +112.97 (+109.72 to +116.04) | +110.25 | −1.01 (−1.17 to −0.85) | −1.20 | +104.49 (+101.03 to +107.99) | +103.57 |
+| 2.00 | −0.58 (−0.73 to −0.50) | −0.89 | +155.97 (+151.91 to +159.76) | +154.15 | −1.00 (−1.17 to −0.85) | −1.22 | +151.39 (+147.57 to +155.05) | +149.63 |
+
+**The recipe feature does not close the gap.** The recipe gate still
+completes 0.48 to 0.58 fewer orders than the heuristic at view range 1
+and 0.52 to 1.01 fewer at blind, and every interval is below zero. That is
+the same 0.5 to 1.0 orders the visibility section found. The adjusted-reward
+ordering is also unchanged: the heuristic is ahead at costs 0 and 0.10 and
+the recipe gate from 0.25 on, because the heuristic pays for about 92
+messages per episode.
+
+**Primary (b): recipe gate minus matched random, orders** (IQM with 95%
+interval, mean in brackets):
+
+| Cost | Full | Item hidden | View range 1 | Blind |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.43 (+0.38 to +0.50) [+0.51] | +0.14 (+0.04 to +0.23) [+0.13] | −0.05 (−0.15 to +0.04) [−0.07] |
+| 0.10 | +0.00 (+0.00 to +0.00) [+0.00] | +0.45 (+0.40 to +0.52) [+0.53] | +0.20 (+0.10 to +0.29) [+0.16] | +0.05 (−0.03 to +0.15) [+0.02] |
+| 0.25 | +0.00 (+0.00 to +0.00) [+0.00] | +0.50 (+0.42 to +0.56) [+0.51] | +0.25 (+0.13 to +0.34) [+0.15] | +0.21 (+0.12 to +0.30) [+0.12] |
+| 0.50 | +0.00 (+0.00 to +0.00) [+0.00] | +0.60 (+0.54 to +0.66) [+0.60] | +0.43 (+0.33 to +0.52) [+0.37] | +0.26 (+0.15 to +0.36) [+0.15] |
+| 0.75 | +0.00 (+0.00 to +0.00) [+0.00] | +0.64 (+0.57 to +0.70) [+0.58] | +0.46 (+0.36 to +0.56) [+0.42] | +0.28 (+0.14 to +0.41) [+0.17] |
+| 1.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.68 (+0.60 to +0.74) [+0.56] | +0.51 (+0.37 to +0.61) [+0.44] | +0.15 (+0.02 to +0.30) [+0.10] |
+| 1.50 | +0.00 (+0.00 to +0.00) [+0.00] | +0.61 (+0.52 to +0.70) [+0.49] | +0.63 (+0.53 to +0.73) [+0.47] | +0.19 (+0.06 to +0.34) [+0.14] |
+| 2.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.57 (+0.47 to +0.67) [+0.46] | +0.55 (+0.42 to +0.65) [+0.40] | +0.25 (+0.10 to +0.39) [+0.18] |
+
+The recipe gate beats budget-matched random sending at view range 1 at
+every cost (+0.14 to +0.63), at blind from cost 0.25 on (+0.15 to +0.28),
+and with the item hidden at every cost (+0.43 to +0.68). At full it sends
+nothing, like every other gate, so the difference is zero.
+
+**Secondary: recipe gate minus original gate D, orders:**
+
+| Cost | Full | Item hidden | View range 1 | Blind |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.00 (+0.00 to +0.00) [+0.00] | +0.16 (+0.07 to +0.28) [+0.17] | +0.00 (−0.10 to +0.08) [+0.00] |
+| 0.10 | +0.00 (+0.00 to +0.00) [+0.00] | +0.00 (+0.00 to +0.00) [+0.00] | +0.10 (+0.01 to +0.23) [+0.13] | −0.04 (−0.13 to +0.06) [+0.01] |
+| 0.25 | +0.00 (+0.00 to +0.00) [+0.00] | +0.01 (+0.00 to +0.02) [+0.01] | +0.26 (+0.12 to +0.39) [+0.20] | +0.02 (−0.08 to +0.12) [+0.04] |
+| 0.50 | +0.00 (+0.00 to +0.00) [+0.00] | +0.00 (+0.00 to +0.00) [+0.00] | +0.19 (+0.07 to +0.33) [+0.21] | +0.06 (−0.08 to +0.20) [+0.07] |
+| 0.75 | +0.00 (+0.00 to +0.00) [+0.00] | +0.00 (+0.00 to +0.00) [+0.00] | +0.24 (+0.10 to +0.36) [+0.25] | +0.02 (−0.16 to +0.19) [+0.05] |
+| 1.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.00 (−0.00 to +0.01) [+0.00] | +0.23 (+0.09 to +0.34) [+0.22] | −0.06 (−0.22 to +0.11) [−0.04] |
+| 1.50 | +0.00 (+0.00 to +0.00) [+0.00] | +0.00 (+0.00 to +0.00) [+0.00] | +0.30 (+0.17 to +0.43) [+0.22] | −0.06 (−0.22 to +0.10) [+0.00] |
+| 2.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.00 (+0.00 to +0.00) [+0.00] | +0.36 (+0.20 to +0.48) [+0.27] | −0.02 (−0.18 to +0.13) [+0.00] |
+
+At view range 1 the recipe gate completes 0.10 to 0.36 more orders than
+the original features, and every interval is above zero. It also ruins
+fewer soups there (0.72 to 1.00 per episode, IQM, against 1.12 to 1.36),
+with about the same number of messages. At blind the two gates are within
+noise of each other at every cost. With the item hidden and at full they
+are nearly identical, as expected when no pot is ever mixed. We do not
+know why the mixed-pot flag helps at view range 1 but not blind. Adding
+the visibility flags as well cost orders at view range 1 (recipe minus
+visibility-and-recipe, +0.08 to +0.21, with intervals above zero at every
+cost but 2.00) and changed nothing at the other levels.
+
+**Messages, orders and ruined soups per episode at view range 1 and
+blind,** IQM with the mean in parentheses. Recipe is the recipe gate,
+Original the original gate D and Vis.+recipe the gate with both feature
+sets:
+
+View range 1, messages:
+
+| Cost | Recipe | Original | Vis.+recipe | Heuristic | Random |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 24.94 (25.88) | 26.32 (27.12) | 20.39 (21.46) | 92.28 (92.48) | 24.77 (24.75) |
+| 0.10 | 21.22 (22.33) | 22.29 (23.09) | 18.74 (19.68) | 92.28 (92.48) | 21.19 (21.11) |
+| 0.25 | 18.06 (19.09) | 18.65 (19.41) | 16.75 (17.83) | 92.28 (92.48) | 18.96 (18.92) |
+| 0.50 | 14.21 (14.85) | 14.21 (14.95) | 13.49 (14.09) | 92.28 (92.48) | 13.43 (13.41) |
+| 0.75 | 11.62 (11.92) | 11.63 (12.04) | 11.68 (12.25) | 92.28 (92.48) | 11.60 (11.56) |
+| 1.00 | 10.44 (10.55) | 10.29 (10.53) | 9.60 (9.91) | 92.28 (92.48) | 10.15 (10.11) |
+| 1.50 | 7.94 (7.99) | 7.86 (7.86) | 8.10 (8.07) | 92.28 (92.48) | 7.83 (7.85) |
+| 2.00 | 6.36 (6.46) | 6.48 (6.66) | 6.84 (6.88) | 92.28 (92.48) | 6.78 (6.76) |
+
+View range 1, orders:
+
+| Cost | Recipe | Original | Vis.+recipe | Heuristic | Random |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 13.53 (13.51) | 13.38 (13.34) | 13.38 (13.32) | 14.01 (14.15) | 13.39 (13.38) |
+| 0.10 | 13.50 (13.44) | 13.40 (13.31) | 13.37 (13.29) | 14.01 (14.15) | 13.30 (13.28) |
+| 0.25 | 13.48 (13.36) | 13.22 (13.16) | 13.36 (13.27) | 14.01 (14.15) | 13.23 (13.21) |
+| 0.50 | 13.49 (13.40) | 13.30 (13.19) | 13.37 (13.28) | 14.01 (14.15) | 13.06 (13.03) |
+| 0.75 | 13.45 (13.39) | 13.22 (13.14) | 13.35 (13.25) | 14.01 (14.15) | 12.99 (12.97) |
+| 1.00 | 13.45 (13.36) | 13.22 (13.14) | 13.33 (13.23) | 14.01 (14.15) | 12.94 (12.92) |
+| 1.50 | 13.51 (13.33) | 13.21 (13.11) | 13.30 (13.19) | 14.01 (14.15) | 12.87 (12.86) |
+| 2.00 | 13.43 (13.26) | 13.07 (12.98) | 13.35 (13.19) | 14.01 (14.15) | 12.88 (12.85) |
+
+View range 1, ruined soups:
+
+| Cost | Recipe | Original | Vis.+recipe | Heuristic | Random |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 0.76 (0.99) | 1.12 (1.23) | 1.05 (1.15) | 0.00 (0.00) | 0.59 (0.64) |
+| 0.10 | 0.72 (0.96) | 1.16 (1.28) | 1.04 (1.17) | 0.00 (0.00) | 0.64 (0.69) |
+| 0.25 | 0.78 (0.99) | 1.36 (1.42) | 1.04 (1.18) | 0.00 (0.00) | 0.69 (0.73) |
+| 0.50 | 0.94 (1.13) | 1.34 (1.41) | 1.16 (1.27) | 0.00 (0.00) | 0.75 (0.80) |
+| 0.75 | 0.95 (1.11) | 1.36 (1.46) | 1.21 (1.30) | 0.00 (0.00) | 0.77 (0.83) |
+| 1.00 | 1.00 (1.14) | 1.34 (1.45) | 1.28 (1.33) | 0.00 (0.00) | 0.78 (0.84) |
+| 1.50 | 0.86 (1.08) | 1.26 (1.38) | 1.21 (1.31) | 0.00 (0.00) | 0.78 (0.86) |
+| 2.00 | 0.79 (1.01) | 1.23 (1.37) | 1.05 (1.20) | 0.00 (0.00) | 0.75 (0.84) |
+
+Blind, messages:
+
+| Cost | Recipe | Original | Vis.+recipe | Heuristic | Random |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 30.48 (31.49) | 31.89 (32.92) | 30.48 (31.49) | 92.85 (93.13) | 32.29 (32.23) |
+| 0.10 | 26.19 (27.36) | 27.89 (28.79) | 26.19 (27.36) | 92.85 (93.13) | 27.58 (27.48) |
+| 0.25 | 22.04 (22.78) | 23.96 (24.80) | 22.04 (22.78) | 92.85 (93.13) | 23.61 (23.52) |
+| 0.50 | 17.74 (18.52) | 19.18 (19.96) | 17.74 (18.52) | 92.85 (93.13) | 19.37 (19.33) |
+| 0.75 | 13.75 (14.18) | 15.04 (15.64) | 13.75 (14.18) | 92.85 (93.13) | 13.90 (13.87) |
+| 1.00 | 11.01 (11.24) | 11.14 (11.51) | 11.01 (11.24) | 92.85 (93.13) | 11.46 (11.42) |
+| 1.50 | 7.94 (8.11) | 7.78 (7.99) | 7.94 (8.11) | 92.85 (93.13) | 8.13 (8.14) |
+| 2.00 | 6.00 (6.09) | 5.73 (5.86) | 6.00 (6.09) | 92.85 (93.13) | 5.89 (5.92) |
+
+Blind, orders:
+
+| Cost | Recipe | Original | Vis.+recipe | Heuristic | Random |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 13.52 (13.46) | 13.52 (13.46) | 13.52 (13.46) | 14.04 (14.17) | 13.56 (13.53) |
+| 0.10 | 13.50 (13.45) | 13.54 (13.43) | 13.50 (13.45) | 14.04 (14.17) | 13.45 (13.43) |
+| 0.25 | 13.52 (13.42) | 13.50 (13.37) | 13.52 (13.42) | 14.04 (14.17) | 13.31 (13.30) |
+| 0.50 | 13.46 (13.34) | 13.39 (13.27) | 13.46 (13.34) | 14.04 (14.17) | 13.19 (13.18) |
+| 0.75 | 13.28 (13.16) | 13.26 (13.11) | 13.28 (13.16) | 14.04 (14.17) | 13.00 (12.99) |
+| 1.00 | 13.08 (13.01) | 13.14 (13.04) | 13.08 (13.01) | 14.04 (14.17) | 12.93 (12.91) |
+| 1.50 | 13.03 (12.97) | 13.08 (12.97) | 13.03 (12.97) | 14.04 (14.17) | 12.84 (12.83) |
+| 2.00 | 13.04 (12.95) | 13.06 (12.95) | 13.04 (12.95) | 14.04 (14.17) | 12.78 (12.76) |
+
+Blind, ruined soups:
+
+| Cost | Recipe | Original | Vis.+recipe | Heuristic | Random |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 0.90 (1.07) | 0.89 (1.11) | 0.90 (1.07) | 0.00 (0.00) | 0.40 (0.43) |
+| 0.10 | 0.84 (1.03) | 0.96 (1.14) | 0.84 (1.03) | 0.00 (0.00) | 0.47 (0.51) |
+| 0.25 | 0.77 (1.00) | 0.90 (1.13) | 0.77 (1.00) | 0.00 (0.00) | 0.54 (0.58) |
+| 0.50 | 0.77 (0.99) | 0.93 (1.11) | 0.77 (0.99) | 0.00 (0.00) | 0.61 (0.66) |
+| 0.75 | 1.09 (1.18) | 1.04 (1.20) | 1.09 (1.18) | 0.00 (0.00) | 0.70 (0.74) |
+| 1.00 | 1.21 (1.27) | 1.10 (1.21) | 1.21 (1.27) | 0.00 (0.00) | 0.72 (0.76) |
+| 1.50 | 1.06 (1.19) | 1.00 (1.15) | 1.06 (1.19) | 0.00 (0.00) | 0.71 (0.76) |
+| 2.00 | 0.80 (1.02) | 0.88 (1.07) | 0.80 (1.02) | 0.00 (0.00) | 0.65 (0.73) |
+
+**Why the gap remains.** Most of it is ruined soups. The heuristic ruins
+none, and every learned gate still ruins 0.7 to 1.4 per episode (IQM), more than
+watching (0.42 at view range 1, 0.26 blind, IQM) or the matched random
+gate. The gap is there even at cost 0, where messages are free. At cost 0
+the recipe gate sends 25 messages at view range 1 and 30 blind, against
+the heuristic's 92, so the missing messages are not a matter of message
+price. Missing features cannot be the whole explanation either, because
+the task feature already marks every mixing race. Our reading points at
+how the table is fit:
+
+- The gate sends only when Q(send) is strictly above Q(silent). Ties and
+  unseen states stay silent, so a state whose estimated benefit is near
+  zero is never sent.
+- Each probe flips one decision. The value of one message at a mixing race
+  shows up only through the bootstrap. In 111 paired replays at
+  `add_onion`/`add_tomato` conflicts (view range 1, training seeds
+  1000–1039, exploration rate 0.5; a diagnostic script that is not
+  committed), the reward up to the next eligible decision was identical
+  on both branches in every pair. The full-episode reward was 3.96 higher
+  on the send branch on average. The next decision came after 4 to 5
+  ticks, and 58% of the pairs reached the same successor features on
+  both branches. The value of a message therefore has to pass through
+  Q at successor states that mostly cannot see what the message changed.
+  The mixed-pot flag lets some of the damage be seen, which may be why it
+  helps at view range 1.
+- The extra entries spread the 20,000 probes over more states, which
+  raises the number of bootstraps that hit an unseen successor and fall
+  back to the baseline: 19,669 against 10,734 at view range 1, and 16,969
+  against 10,662 blind.
+
+This is an interpretation, not a tested cause. Testing it would mean
+fitting with multi-step or full-episode returns at mixing races, or
+breaking ties toward sending at eligible mixing races.
+
+**Recommendation.** The recipe feature is a modest, real improvement at
+view range 1 (up to +0.36 orders over the original features and +0.63
+over matched random). It does not close the gap to the heuristic at view
+range 1 or blind, and it does nothing measurable at blind. The earlier
+claim that gate D "cannot tell a mixing race from other conflicts" was
+wrong: its task feature already marks every mixing race in this kitchen.
+The remaining gap looks like a problem with how the table is fit, not
+with its features.
+
+## 2v2 eavesdropping (exploratory)
+
+[`versus.py`](versus.py) puts two teams of two in one kitchen
+([`layouts/versus.layout`](layouts/versus.layout)). Team A (players 0 and 1)
+works the top half and team B (players 2 and 3) the bottom half. Each half
+has its own onion dispenser, dish dispenser and serving window. The two pots
+sit in the counter between the halves, so both teams can cook in them and
+whoever plates a soup can deliver it.
+
+Team A runs the usual tick with a send gate. Team B runs the same scripted
+controller, never sends, and follows one fixed rule. Each of team A's
+messages is overheard with probability `p`. When team B overhears a
+`plate_soup` or `start_soup` intent for a pot one of its agents can reach
+within the announcer's steps plus 2, that agent fetches a dish if it has none
+and plates that soup first. Each tick, team A's sender decides, the gate
+decides, team A's receiver decides, the leak is drawn, team B reacts and
+decides, and then all four actions are applied together. Leaks come from
+their own random stream, drawn every tick, so runs that differ only in the
+gate or in `p` stay identical until their actions diverge.
+
+**Deviations from the simulator's default tick.** `versus.py` resolves
+each tick differently from `OvercookedGridworld.get_state_transition` in
+two ways, both to keep the teams on equal terms:
+
+1. **Per-pair collisions.** By default the simulator cancels every
+   player's move when any pair collides. On this mirrored layout one team's
+   collision then cancels the other team's back-off step and the reverse,
+   and 5 of the first 12 silent seeds froze for the whole episode.
+   `versus.py` cancels only the moves of the players that collide (same
+   tile or swapped tiles), repeating the check when a held player blocks
+   someone else. Held players still turn toward their attempted move. With
+   two players this is the simulator's own rule.
+2. **Seeded coin at a contested pot.** By default the simulator applies
+   interacts in player order, so team A would win every soup both teams
+   plate on the same tick. When players from both teams interact with the
+   same pot on one tick, a coin drawn from the episode seed picks which
+   team's interacts go through. The other team's become STAY.
+
+### Does an overheard message cost a soup?
+
+Always-send on the 500 held-out seeds (2000–2499), with silent as a
+reference. Own reward is team A's. Values are IQMs per episode, with the
+mean in parentheses:
+
+| Condition | Own reward | Opponent reward | Messages | Overheard | Snipes | Soups stolen |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Silent | 119.68 (118.60) | 117.44 (116.84) | 0 | 0 | 0 | 0 |
+| Always send, p = 0 | 134.40 (133.08) | 100.72 (101.16) | 400 | 0% | 0 | 0 |
+| Always send, p = 0.25 | 127.36 (128.76) | 97.28 (96.40) | 400 | 24.9% | 10.47 | 2.42 |
+| Always send, p = 0.5 | 124.56 (124.04) | 93.20 (93.68) | 400 | 50.0% | 11.07 | 2.46 |
+| Always send, p = 1 | 120.48 (119.52) | 92.32 (91.32) | 400 | 100% | 10.93 | 2.51 |
+
+A snipe is an overheard message that sent an opponent after a soup. A soup
+is stolen when that opponent plates it.
+
+Paired differences in IQM own reward, with bootstrap 95% intervals and the
+mean difference:
+
+| Comparison | IQM difference | Mean difference |
+| --- | ---: | ---: |
+| p = 1 − p = 0 | −13.92 (−18.00 to −9.60) | −13.56 (−17.44 to −9.64) |
+| p = 0 − silent | +14.72 (+10.08 to +18.96) | +14.48 (+10.28 to +18.56) |
+| p = 1 − silent | +0.80 (−3.52 to +4.96) | +0.92 (−3.48 to +5.24) |
+
+**Go/no-go.** The criterion is GO if the leak cost at p = 1 (always-send at
+p = 1 minus p = 0) is at least half the benefit of talking (always-send at
+p = 0 minus silent), with the leak cost's interval excluding zero. The leak
+costs 13.92 (−18.00 to −9.60) against a benefit of 14.72, 95% of it, so
+it is a GO. An earlier bar of one soup (20 reward) per episode was dropped
+because it exceeds the whole benefit of talking on this layout.
+
+Full eavesdropping costs team A 0.7 soups per episode and wipes out the
+whole gain from talking: with every message overheard, always-send is
+within noise of silence. The
+opponent does not profit. It steals 2.5 soups per episode but delivers
+fewer in total (−8.40, −12.64 to −4.64), because a sniping agent leaves its
+own cooking to chase the announced pot. In every condition agents spend
+much of the episode holding a dish with nothing to do, the controller gap
+described in [Why sending lowers reward here](#why-sending-lowers-reward-here).
+See [versus-results.json](versus-results.json) for per-seed metrics and
+every comparison.
+
+### Learned gate under eavesdropping
+
+[`versus_learned.py`](versus_learned.py) refits the learned gate for every
+pair of message cost and leak rate `p`. The features and the backward
+induction are the ones in [Q update](#q-update). The episodes run in the
+2v2 kitchen at leak rate `p`, and the reward the fit sees is team A's own
+reward. Training uses seeds 1000–1999 (about 20,000 paired decisions per
+`p`), the matched random gate is calibrated on seeds 100–199, and every
+condition is scored on the held-out seeds 2000–2499. Gate E was not run
+in the 2v2 kitchen.
+
+**One decision per announcement.** Most eligible conflicts here are
+`plate_soup`: an agent with a dish waits at a cooking pot and announces the
+same target tick after tick. One overheard repeat is enough to start a
+snipe. A first fit that treated each tick as its own decision (kept below
+for comparison) could not see that cost: its paired replay changed one tick
+while the next repeats still went out, so staying silent once rarely
+stopped a snipe. Its message count did not fall as `p` rose.
+
+A decision now covers an announcement: one agent's run of sender ticks with
+the same task and target, ending on its first sender tick with a different
+intent. A paired replay flips the choice for every repeat of the probed
+announcement, and the transition runs to the next announcement by either
+agent. The gate acts the same way. It decides at an announcement's first
+eligible tick and repeats that choice for the rest of the announcement.
+This is simpler than adding a "same target as my last message" feature,
+and it matches the probe exactly: the gate decides only where the fit has
+decisions, so every Q value it reads was fitted on the same kind of
+choice. A per-tick gate with that feature would decide at repeat ticks
+that the announcement probe never flips. The matched random gate also
+draws once per announcement.
+
+An announcement can send many messages, so the cost is no longer charged
+once on the send branch. Every message in a replay window, the probed
+announcement's repeats and the other agent's, is taken off that tick's
+reward, and the policy is fit with no separate cost. With one message per
+decision, as in the two-player fit, the two are the same.
+
+One cost and leak rate took 138 seconds of replay collection per `p` and
+93 seconds per cost on 7 workers, so the full grid of 4 costs and 4 leak
+rates took 30 minutes.
+
+![Own orders and messages against the leak rate, one line per gate](figures/versus-leak-sweep.png)
+
+Shaded bands are bootstrap 95% intervals for each gate's IQM. The
+per-tick fit's figure is
+[figures/versus-leak-sweep-per-tick.png](figures/versus-leak-sweep-per-tick.png).
+
+The primary comparison is learned minus heuristic own orders at `p = 1`,
+paired IQM differences with bootstrap 95% intervals and the mean difference
+in parentheses:
+
+| Cost | Learned − heuristic | Learned − random | Learned − silent | Per tick: learned − heuristic |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | +0.03 (−0.22 to +0.27) (+0.12) | +0.08 (−0.08 to +0.27) (+0.18) | +0.22 (−0.00 to +0.46) (+0.35) | +0.06 (−0.18 to +0.26) (+0.09) |
+| 0.10 | +0.03 (−0.22 to +0.24) (+0.05) | +0.06 (−0.10 to +0.24) (+0.11) | +0.21 (−0.02 to +0.44) (+0.29) | −0.04 (−0.26 to +0.18) (+0.06) |
+| 0.25 | −0.10 (−0.36 to +0.14) (−0.03) | +0.04 (−0.12 to +0.24) (+0.13) | +0.09 (−0.12 to +0.33) (+0.21) | −0.17 (−0.44 to +0.06) (−0.15) |
+| 0.50 | −0.08 (−0.34 to +0.13) (−0.08) | +0.12 (−0.03 to +0.28) (+0.15) | +0.10 (−0.10 to +0.30) (+0.16) | −0.15 (−0.41 to +0.07) (−0.24) |
+
+With every message overheard, the learned gate delivers as many soups as
+the heuristic at every cost, under either decision scope. In own adjusted
+reward it leads the heuristic by +16.09 (+10.76 to +20.85) at cost 0.50,
+with 20.42 messages per episode against 57.75, and is within noise of it
+at the lower costs.
+
+The learned gate's IQM messages per episode, by leak rate, and the paired
+difference between `p = 1` and `p = 0`:
+
+| Cost | p = 0 | p = 0.25 | p = 0.5 | p = 1 | p = 1 − p = 0 | Per tick: p = 1 − p = 0 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 49.09 | 47.41 | 48.89 | 43.58 | −5.51 (−6.65 to −4.36) | +1.88 (+0.76 to +3.02) |
+| 0.10 | 44.90 | 42.70 | 43.04 | 40.03 | −4.88 (−5.98 to −3.78) | +3.21 (+2.14 to +4.27) |
+| 0.25 | 38.32 | 37.90 | 36.34 | 35.54 | −2.79 (−3.79 to −1.79) | −2.56 (−3.39 to −1.75) |
+| 0.50 | 22.38 | 26.37 | 23.57 | 20.42 | −1.96 (−2.83 to −1.17) | −0.76 (−1.23 to −0.31) |
+
+With one decision per announcement, the gate sends fewer messages at
+`p = 1` than at `p = 0` at every cost, by 7% to 11%, and the intervals
+exclude zero. The decline is not monotone in `p` at every cost: at 0.50 the
+gate sends most at `p = 0.25`. Some of the drop comes from the episodes
+rather than the gate: the heuristic, which ignores `p`, sends 59.24
+messages at `p = 0` and 57.75 at `p = 1`. Under the per-tick fit the gate
+sent more at `p = 1` at costs 0 and 0.10.
+
+Against its matched random gate, the per-announcement gate gains own
+orders at five of the twelve cells with `p` below 1, for example +0.30
+(+0.12 to +0.44) at `p = 0` and cost 0, and own adjusted reward at five,
+up to +6.01 (+2.31 to +8.89). The per-tick gate beat its random gate
+nowhere. At `p = 1` no learned − random interval excludes zero. At
+`p = 1` the opponent steals an IQM of 1.37 to 1.98 soups per episode from
+the learned gate, depending on the cost, against 2.24 from the heuristic
+(not a paired comparison).
+
+The per-announcement results are in
+[versus-learned-results.json](versus-learned-results.json). The per-tick
+fit's are in
+[versus-learned-per-tick-results.json](versus-learned-per-tick-results.json)
+and are reproduced by `versus_learned.py --decision tick`.
+
 ## Statistics
 
 Each condition is summarized by its interquartile mean (IQM) over evaluation
@@ -824,17 +1906,32 @@ collects them again. Starting settings can be put in the URL, for example
 
 | File | What it does |
 | --- | --- |
-| [`pilot.py`](pilot.py) | Scripted controller (including counter handoffs), the silent, always-send and heuristic gates, and the episode loop. Runs the silent vs always-send pilot. |
+| [`pilot.py`](pilot.py) | Scripted controller (including counter handoffs), the silent, always-send and heuristic gates, the opt-in watching receiver with its observation levels and private choices, and the episode loop. Runs the silent vs always-send pilot. |
 | [`learned.py`](learned.py) | Paired replay and the finite-horizon Q fit for the learned gate. |
-| [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, and the learned gate's checks. |
+| [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, the learned gate's checks, the two-recipe go/no-go check, the custom-kitchen cost sweep the hidden-intent go/no-go check and the observability go/no-go check. |
 | [`diagnostics.py`](diagnostics.py) | Counts agent decisions frozen holding a dish or an onion, and deliveries by agent, for silent and the heuristic. |
 | [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
 | [`route_around.py`](route_around.py) | Reruns the baselines with the `route_around` controller option off and on. |
 | [`primary.py`](primary.py) | The primary test: each learned gate against its matched random gate, Holm-corrected. |
 | [`metrics.py`](metrics.py) | Orders completed by condition and cost, paired differences, win/tie/loss, and the orders-against-messages figure. |
-| [`plots.py`](plots.py) | Draws the cost-sweep, blocked-move, duplicate-commitment and message figures from `learned-results.json`. |
+| [`layouts/two_recipe.layout`](layouts/two_recipe.layout) | The two-recipe kitchen, loaded with `pilot.load_layout`. |
+| [`layouts/one_recipe.layout`](layouts/one_recipe.layout) | One-recipe control with the two-recipe kitchen's geometry. |
+| [`test_two_recipe.py`](test_two_recipe.py) | Tests for the custom kitchens, recipe conflicts, the heuristic's mixing rule, ruined-soup counts, per-seed start tiles, the go/no-go rule and the kitchen sweep. |
+| [`plots.py`](plots.py) | Draws the cost-sweep, blocked-move, duplicate-commitment and message figures from `learned-results.json`, the custom-kitchen benefit figure from `kitchen-sweep-results.json` and the gate D visibility and recipe figures from `gate-visibility-results.json` and `gate-recipe-results.json`. |
+| [`gate_visibility.py`](gate_visibility.py) | Refits gate D at each observation level and message cost, with and without visibility features, and compares it with watching, always-send, the heuristic and a matched random gate. |
+| [`test_gate_visibility.py`](test_gate_visibility.py) | Tests that the visibility features are off by default, read only what the sender knows, keep eligibility, and project back to the original probes. |
+| [`gate_recipe.py`](gate_recipe.py) | Refits gate D at each observation level and message cost with the recipe features, with visibility and recipe features, and with the original features, and compares them with watching, always-send, the heuristic and a matched random gate. |
+| [`test_gate_recipe.py`](test_gate_recipe.py) | Tests that the recipe features are off by default, flag mixing races and mixed pots on hand-built two-recipe states, read only what the sender knows, keep eligibility, and project back to the original probes. |
+| [`versus.py`](versus.py) | 2v2 eavesdropping: the four-player episode loop, leaks and the opponent's snipe rule. |
+| [`test_versus.py`](test_versus.py) | Unit tests for the snipe rule, collision handling, contested pots and leak pairing. |
+| [`versus_learned.py`](versus_learned.py) | Refits the learned gate per message cost and leak rate in the 2v2 kitchen and scores every gate. |
+| [`versus_plots.py`](versus_plots.py) | Draws own orders and messages against the leak rate from `versus-learned-results.json`. |
+| [`test_versus_learned.py`](test_versus_learned.py) | Tests for 2v2 replays: team A's reward, per-announcement decisions and probes, per-message cost in the Q targets, and that replay collection does not depend on the worker pool. |
 | [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching, the statistics, the primary test and `route_around`. |
 | [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
+| [`test_watching.py`](test_watching.py) | Tests for the watching receiver, the difference-in-differences statistic and the hidden-intent GO rule. |
+| [`test_observability.py`](test_observability.py) | Tests that each observation level reads only what it allows, that a message replaces every level, the conflict-tick counts, and the observability statistics and GO rule. |
+| [`test_private_choice.py`](test_private_choice.py) | Tests that private choices are random, kept, redrawn when unavailable, keyed by seed, agent and draw count, and independent of the gate. |
 | [`test_viewer.py`](test_viewer.py) | Tests that the viewer's per-tick frames match the episode metrics. |
 
 ## Run it locally
@@ -861,13 +1958,41 @@ cmp diagnostics-results.json /tmp/overcooked-diagnostics.json
 cmp controller-variants-results.json /tmp/overcooked-variants.json
 .venv/bin/python route_around.py --workers 2 --output /tmp/overcooked-route-around.json
 cmp route-around-results.json /tmp/overcooked-route-around.json
+.venv/bin/python experiments.py two-recipe --output /tmp/overcooked-two-recipe.json
+cmp two-recipe-results.json /tmp/overcooked-two-recipe.json
+.venv/bin/python experiments.py kitchen-sweep --workers 8 --costs 0 0.1 0.25 0.5 0.75 1 1.5 2 --output /tmp/overcooked-kitchens.json
+cmp kitchen-sweep-results.json /tmp/overcooked-kitchens.json
+.venv/bin/python plots.py --figure kitchen-benefit --results kitchen-sweep-results.json --output figures/kitchen-benefit.png
+.venv/bin/python gate_visibility.py --workers 6 --output /tmp/overcooked-gate-visibility.json
+cmp gate-visibility-results.json /tmp/overcooked-gate-visibility.json
+.venv/bin/python plots.py --figure gate-visibility --results gate-visibility-results.json --output figures/gate-visibility.png
+.venv/bin/python gate_recipe.py --workers 4 --output /tmp/overcooked-gate-recipe.json
+cmp gate-recipe-results.json /tmp/overcooked-gate-recipe.json
+.venv/bin/python plots.py --figure gate-recipe --results gate-recipe-results.json --output figures/gate-recipe.png
+.venv/bin/python experiments.py hidden-intent --output /tmp/overcooked-hidden-intent.json
+cmp hidden-intent-results.json /tmp/overcooked-hidden-intent.json
+.venv/bin/python experiments.py observability --output /tmp/overcooked-observability.json
+cmp observability-results.json /tmp/overcooked-observability.json
+.venv/bin/python versus.py --workers 3 --output /tmp/overcooked-versus.json
+cmp versus-results.json /tmp/overcooked-versus.json
+.venv/bin/python versus_learned.py --workers 7 --output /tmp/overcooked-versus-learned.json
+cmp versus-learned-results.json /tmp/overcooked-versus-learned.json
+.venv/bin/python versus_learned.py --workers 7 --decision tick --output /tmp/overcooked-versus-tick.json
+cmp versus-learned-per-tick-results.json /tmp/overcooked-versus-tick.json
+.venv/bin/python versus_plots.py
+.venv/bin/python versus_plots.py --results versus-learned-per-tick-results.json --output figures/versus-leak-sweep-per-tick.png
 ```
 
 The learned sweep takes about 77 minutes with `--workers 2`, one layout per
 process. The worker count does not change the results. The variants
 comparison takes about 25 minutes, the route-around comparison about 4
-minutes with `--workers 2`, the primary test about 2 minutes, and the rest a
-few minutes each.
+minutes with `--workers 2`, the primary test about 2 minutes, the
+two-recipe check about 3.5 minutes, the kitchen sweep about 21 minutes with
+8 workers, the hidden-intent check about 4 minutes, the observability check
+about 10 minutes, the gate D visibility sweep about 1 hour with 6 workers,
+and the rest a few minutes each. The versus run takes about a minute with
+`--workers 3`, and each 2v2 learned sweep about 30 minutes with
+`--workers 7`.
 
 [`pilot-results.json`](pilot-results.json) contains both conditions' metrics
 for each seed and one controlled trace per map.
