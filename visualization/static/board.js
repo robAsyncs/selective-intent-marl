@@ -1,5 +1,5 @@
 // Shared three.js kitchen board for the CACL viewers (live and offline replay).
-// Needs window.THREE (three.js r170, inlined ahead of this file by cacl/visualize.py).
+// Needs window.THREE (three.js r170, inlined ahead of this file by visualization/visualize.py).
 //
 // Page API: buildPanel(div, layoutInfo, title) -> panel, drawFrame(panel, frame),
 // setStepInterval(ms), setupViewToggle(), setupLegend(), paintRange(input), pretty* helpers.

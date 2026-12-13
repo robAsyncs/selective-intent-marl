@@ -214,7 +214,7 @@ def plot_by_cost(results, output, read_series, ylabel, off_scale=OFF_SCALE, marg
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results", type=Path, default=Path("learned-results.json"))
+    parser.add_argument("--results", type=Path, default=Path("results/learned-results.json"))
     parser.add_argument("--output", type=Path, default=Path("figures/cost-sweep.png"))
     parser.add_argument(
         "--figures", type=Path, default=Path("figures"),

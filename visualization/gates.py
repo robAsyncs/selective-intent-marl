@@ -103,3 +103,8 @@ def make_gate(name: str, **kw) -> Gate:
     if name == "learned":
         return LearnedGate.load(kw["path"])
     raise ValueError(name)
+
+
+def gate_path(out: Path, layout: str, mode: str, cost: float) -> Path:
+    """Where a trained gate for this layout, training mode and message cost is saved."""
+    return out / f"{layout}_{mode}_c{cost:g}.json"

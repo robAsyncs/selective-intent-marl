@@ -134,7 +134,7 @@ def markdown(summary):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results", type=Path, default=Path("learned-results.json"))
+    parser.add_argument("--results", type=Path, default=Path("results/learned-results.json"))
     parser.add_argument("--output", type=Path, help="Write JSON to this file.")
     parser.add_argument("--markdown", action="store_true", help="Print a README table.")
     args = parser.parse_args()

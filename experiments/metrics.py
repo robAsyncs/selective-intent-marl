@@ -207,8 +207,8 @@ def markdown(summary):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results", type=Path, default=Path("learned-results.json"))
-    parser.add_argument("--output", type=Path, default=Path("orders-results.json"))
+    parser.add_argument("--results", type=Path, default=Path("results/learned-results.json"))
+    parser.add_argument("--output", type=Path, default=Path("results/orders-results.json"))
     parser.add_argument("--figure", type=Path, default=Path("figures/orders-vs-messages.png"))
     parser.add_argument("--markdown", action="store_true", help="Print a README table.")
     args = parser.parse_args()

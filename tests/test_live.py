@@ -5,11 +5,11 @@ import urllib.request
 
 import pytest
 
-from cacl.live import LIVE_C, Session, serve
-from cacl.visualize import record, step_and_capture
-from cacl.gates import NeverGate
-from cacl.kitchen import Kitchen
-from cacl.team import Team
+from visualization.live import LIVE_C, Session, serve
+from visualization.visualize import record, step_and_capture
+from visualization.gates import NeverGate
+from visualization.kitchen import Kitchen
+from visualization.team import Team
 
 
 @pytest.fixture()
@@ -102,7 +102,7 @@ def test_steps_setting_changes_episode_length(server):
 
 def test_intent_path_starts_at_chef_and_needs_a_message():
     k = Kitchen("coordination_ring")
-    from cacl.gates import AlwaysGate
+    from visualization.gates import AlwaysGate
     for f in record(k, NeverGate(), seed=0, steps=30):
         assert f["ip"] == [None, None]
     seen = 0
@@ -116,8 +116,8 @@ def test_intent_path_starts_at_chef_and_needs_a_message():
 
 
 def test_pages_embed_three_and_board():
-    from cacl.live import LIVE_TEMPLATE
-    from cacl.visualize import DRAW_JS, render_replay
+    from visualization.live import LIVE_TEMPLATE
+    from visualization.visualize import DRAW_JS, render_replay
     assert "window.THREE=" in DRAW_JS and "function buildPanel" in DRAW_JS
     assert "__" not in render_replay({"seed": 0, "layouts": {}}).split("<script>")[0]
     assert "__VIEW_TOGGLE__" in LIVE_TEMPLATE

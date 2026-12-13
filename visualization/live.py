@@ -1,7 +1,7 @@
 """Live viewer: Python runs the simulation and streams each step to the browser as it happens.
 
-    ../.venv/bin/python -m cacl.live                 # opens http://127.0.0.1:8000
-    ../.venv/bin/python -m cacl.live --port 8010 --layout cramped_room --no-browser
+    .venv/bin/python -m visualization.live                 # opens http://127.0.0.1:8000
+    .venv/bin/python -m visualization.live --port 8010 --layout cramped_room --no-browser
 
 Architecture (standard library only):
     browser --POST /control {cmd: play|pause|step|speed|cost|config}--> Python
@@ -25,10 +25,9 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .gates import SILENT, SPEAK, AlwaysGate, Gate, HeuristicGate, LearnedGate, NeverGate
+from .gates import SILENT, SPEAK, AlwaysGate, Gate, HeuristicGate, LearnedGate, NeverGate, gate_path
 from .kitchen import LAYOUTS, Kitchen
 from .team import Team
-from .train_gate import gate_path
 from .visualize import (DRAW_JS, KEY_STRIP, LEGEND, LEGEND_BUTTON, STYLE, VIEW_TOGGLE, layout_info,
                         step_and_capture)
 
@@ -373,7 +372,7 @@ function fill(sel, options, value, fmt = String) {
 
 const es = new EventSource("/stream");
 es.onopen = () => { $("conn").textContent = "Connected"; $("conn").classList.remove("off"); };
-es.onerror = () => { $("conn").textContent = "Disconnected"; $("conn").title = "Is `python -m cacl.live` still running?"; $("conn").classList.add("off"); };
+es.onerror = () => { $("conn").textContent = "Disconnected"; $("conn").title = "Is `python -m visualization.live` still running?"; $("conn").classList.add("off"); };
 es.onmessage = e => {
   const ev = JSON.parse(e.data);
   if (ev.type === "reset") {

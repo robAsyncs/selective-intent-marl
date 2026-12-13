@@ -1,2 +1,9 @@
+.venv/
 .viewer-cache/
 __pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.idea/
+# Trained viewer gates are regenerated locally, not tracked.
+results/gates/

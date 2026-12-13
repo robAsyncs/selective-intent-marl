@@ -15,7 +15,7 @@ every cost on every layout (see [Linear gate](#linear-gate)).
 
 ## What we built
 
-[`pilot.py`](pilot.py) runs two scripted agents in Overcooked-AI. The agents
+[`pilot.py`](experiments/pilot.py) runs two scripted agents in Overcooked-AI. The agents
 choose tasks with rules and use shortest-path search to reach the relevant
 kitchen tile. The same controller runs in both conditions.
 
@@ -56,7 +56,7 @@ target on the same tick, such as the final ingredient slot in a pot.
 
 On Cramped Room, always-send earned more reward in 7 pairs, tied in 15, and
 earned less in 2. On Coordination Ring, the counts were 12, 9, and 3.
-The [saved traces](pilot-results.json) show decisions from the same state
+The [saved traces](results/pilot-results.json) show decisions from the same state
 with and without a message. On Cramped Room, the receiver waits after
 learning that its partner is heading to start the soup. On Coordination Ring,
 the receiver turns toward a different onion dispenser.
@@ -89,7 +89,7 @@ The rule matched always-send reward on every paired seed. On average it used
 89.1% fewer messages on Cramped Room and 92.4% fewer on Coordination Ring. The
 interval for Cramped Room includes zero. The interval for Coordination Ring
 favors the rule. The mean-based comparison agrees: +4.48 (−0.31 to +9.69) and
-+14.90 (+5.10 to +25.31). See [heuristic-results.json](heuristic-results.json)
++14.90 (+5.10 to +25.31). See [heuristic-results.json](results/heuristic-results.json)
 for per-seed metrics, both statistics and the calibration rates.
 
 ## Learned sending
@@ -103,7 +103,7 @@ when an eligible message cannot change team reward.
 ### Q update
 
 The policy is fit with undiscounted, finite-horizon Q-learning over the send
-gate's decisions ([`learned.py`](learned.py)). A decision is one eligible
+gate's decisions ([`learned.py`](experiments/learned.py)). A decision is one eligible
 conflict, described by features `x = (task, sender steps, lead)`, where
 sender steps is capped at 4 and lead at 3. The time left in the episode is
 `t = HORIZON − tick`. The two actions are `a ∈ {silent, send}`.
@@ -179,7 +179,7 @@ The table above can only use what fits in a small lookup: the task, capped
 distance and lead. The proposal also called for the teammate's distance and
 whether the two agents' paths cross, and for approximate Q-learning with
 learned weights. The linear gate (`fit_linear_send_policy` in
-[`learned.py`](learned.py)) does both. At each eligible conflict it describes
+[`learned.py`](experiments/learned.py)) does both. At each eligible conflict it describes
 the situation with:
 
 - the sender's task (one indicator per task)
@@ -206,8 +206,8 @@ random gate, calibrated the same way.
 
 Adjusted reward subtracts a message cost we choose, so a gate that sends less
 scores higher on it partly by construction. Completed orders depend only on
-what the agents did, so [`metrics.py`](metrics.py) reports them as the
-outcome measure ([orders-results.json](orders-results.json)). Orders are whole
+what the agents did, so [`metrics.py`](experiments/metrics.py) reports them as the
+outcome measure ([orders-results.json](results/orders-results.json)). Orders are whole
 numbers and most episodes tie, so these are means over the 500 held-out
 seeds, with paired bootstrap 95% intervals.
 
@@ -348,7 +348,7 @@ By mean adjusted reward, learned minus silent on Cramped Room is +2.76,
 +1.44, −0.81 and −0.04 at the four costs, and the last two intervals include
 zero. The IQM drops the top and bottom quarter of episodes, so the two
 statistics can disagree. The gain over the matched random gate holds under
-both. See [learned-results.json](learned-results.json) for every pairwise
+both. See [learned-results.json](results/learned-results.json) for every pairwise
 comparison, both statistics and per-seed metrics.
 
 The same differences for the linear gate. "Random" is now the random gate
@@ -391,7 +391,7 @@ about 1 of silence on Cramped Corridor, the layout where sending hurts.
 
 ### Checks
 
-Each layout's entry in [learned-results.json](learned-results.json) has a
+Each layout's entry in [learned-results.json](results/learned-results.json) has a
 `checks` entry, and the experiment prints any that fail.
 
 - Cost 0: sending is free, so the learned gate can do whatever the heuristic
@@ -502,7 +502,7 @@ events. The heuristic's differences from silence are the same at every cost:
 | Cramped Corridor | −50.71 (−59.93 to −41.22) | −18.00 (−18.96 to −16.99) |
 
 Blocked moves, for the two original layouts. The `coordination` entries in
-[learned-results.json](learned-results.json) hold the same comparisons for
+[learned-results.json](results/learned-results.json) hold the same comparisons for
 the other layouts:
 
 | Layout | Cost | Learned − silent | Learned − heuristic | Learned − random |
@@ -548,7 +548,7 @@ reward gain over random coming from messages that stop both agents claiming
 the same target, though these counts do not establish that. It sent 3.55 to 15.57 messages
 per episode, against the heuristic's 38.49 and 27.84 (IQMs). The
 `coordination` entry of each cost-sweep row in
-[learned-results.json](learned-results.json) holds both statistics and every
+[learned-results.json](results/learned-results.json) holds both statistics and every
 pairwise comparison, including the random gates.
 
 ## Forced Coordination
@@ -602,8 +602,8 @@ itself. The controller has no task for putting an item down. An agent that
 holds a dish while no pot is cooking or ready, or an onion while every pot
 is full or cooking, has nothing to do and stands still. A message changes
 which agent ends up holding the spare item, and where it stands.
-[`diagnostics.py`](diagnostics.py) measures this on the 500 held-out seeds
-([diagnostics-results.json](diagnostics-results.json)):
+[`diagnostics.py`](experiments/diagnostics.py) measures this on the 500 held-out seeds
+([diagnostics-results.json](results/diagnostics-results.json)):
 
 | Layout | Dish, silent | Dish, heuristic | Onion, silent | Onion, heuristic |
 | --- | ---: | ---: | ---: | ---: |
@@ -647,9 +647,9 @@ above uses the default.
   the teammate's held item, which is much of what a message tells the
   receiver.
 
-[`controller_variants.py`](controller_variants.py) reruns silent,
+[`controller_variants.py`](experiments/controller_variants.py) reruns silent,
 always-send and the heuristic on the held-out seeds under each combination
-([controller-variants-results.json](controller-variants-results.json)). It
+([controller-variants-results.json](results/controller-variants-results.json)). It
 does not refit the learned gate. Heuristic minus silent, IQM team reward
 with paired bootstrap 95% intervals:
 
@@ -694,9 +694,9 @@ keeps its task after a message steps off the tiles on the sender's
 announced path, when a detour at most `ROUTE_AROUND_SLACK` (2) steps longer
 exists. Task choice is unchanged.
 
-[`route_around.py`](route_around.py) reruns silent, always-send and the
+[`route_around.py`](experiments/route_around.py) reruns silent, always-send and the
 heuristic on the 500 held-out seeds with the option off and on
-([route-around-results.json](route-around-results.json)). Silent sends no
+([route-around-results.json](results/route-around-results.json)). Silent sends no
 messages, so its episodes are identical either way, which the script
 checks. It does not refit the learned gates. Option on minus option off, IQM
 per episode with paired bootstrap 95% intervals:
@@ -727,9 +727,9 @@ layout and message cost, the learned gate's IQM adjusted reward minus that
 of its matched random gate. Both send about the same number of messages at
 the same eligible conflicts, so a positive difference means the gate picks
 better moments to send, not just a better amount.
-[`primary.py`](primary.py) computes two-sided paired bootstrap p-values
+[`primary.py`](experiments/primary.py) computes two-sided paired bootstrap p-values
 (10,000 resamples) and Holm-corrects them across the whole family
-(`python primary.py --markdown`). The intervals are the ones in the
+(`python experiments/primary.py --markdown`). The intervals are the ones in the
 comparisons above. Every other comparison in this README is exploratory.
 
 | Gate | Layout | Cost | Gate − matched random | 95% interval | Holm p |
@@ -801,8 +801,38 @@ summary.
 
 ## Watch the agents
 
+There are two viewers. Both run from the repo root and serve http://127.0.0.1:8000, so run
+one at a time or pass `--port`.
+
+### 3D viewer (`visualization/`)
+
 ```sh
-.venv/bin/python viewer.py
+./visualization_start.sh                      # same as: .venv/bin/python -m visualization.live (args pass through)
+.venv/bin/python -m visualization.visualize   # offline: records episodes into results/replay.html
+```
+
+The live viewer steps the simulator in Python and streams it to the page. It shows two
+gates side by side on the same seed, so any difference comes from communication alone. You
+can switch layout, gates and seed (each change restarts the episode), set play/pause/step
+and speed, and scrub back through steps already played. The gates are **never**,
+**always**, **heuristic** and, when trained gates are present in `results/gates/` (not
+tracked by git), **learned** at each training cost. The **learned (live c)** gate uses the
+gate trained at c=0 and speaks when Q(speak) − Q(silent) > c, so dragging the cost slider
+shows the agents talking more or less in real time. Without trained gates the viewer offers
+never/always/heuristic only. Stop the server with Ctrl+C.
+
+The kitchens are drawn with three.js (r170, vendored in `visualization/static/` and inlined
+into both pages, so they work offline). **3D / Top** switches between an isometric and a
+top-down camera. When a chef messages its teammate, a speech bubble shows the announced
+task, and its announced route stays on the floor as a dotted line ending in a pin. The route
+stays visible while the chef keeps to it, which is the same rule the teammate uses to keep
+trusting the message. The gate training code that produced `results/gates/` is in git
+history, under `Code/cacl/train_gate.py`.
+
+### Experiment viewer (`experiments/viewer.py`)
+
+```sh
+.venv/bin/python experiments/viewer.py
 ```
 
 This opens a page at http://127.0.0.1:8000 that plays two send policies side
@@ -822,20 +852,29 @@ collects them again. Starting settings can be put in the URL, for example
 
 ## Code
 
+Experiment code is in `experiments/`, the 3D viewer package in `visualization/`, tests in `tests/` (run them all with `.venv/bin/python -m pytest`), and saved results in `results/`.
+
 | File | What it does |
 | --- | --- |
-| [`pilot.py`](pilot.py) | Scripted controller (including counter handoffs), the silent, always-send and heuristic gates, and the episode loop. Runs the silent vs always-send pilot. |
-| [`learned.py`](learned.py) | Paired replay and the finite-horizon Q fit for the learned gate. |
-| [`experiments.py`](experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, and the learned gate's checks. |
-| [`diagnostics.py`](diagnostics.py) | Counts agent decisions frozen holding a dish or an onion, and deliveries by agent, for silent and the heuristic. |
-| [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
-| [`route_around.py`](route_around.py) | Reruns the baselines with the `route_around` controller option off and on. |
-| [`primary.py`](primary.py) | The primary test: each learned gate against its matched random gate, Holm-corrected. |
-| [`metrics.py`](metrics.py) | Orders completed by condition and cost, paired differences, win/tie/loss, and the orders-against-messages figure. |
-| [`plots.py`](plots.py) | Draws the cost-sweep, blocked-move, duplicate-commitment and message figures from `learned-results.json`. |
-| [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching, the statistics, the primary test and `route_around`. |
-| [`viewer.py`](viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
-| [`test_viewer.py`](test_viewer.py) | Tests that the viewer's per-tick frames match the episode metrics. |
+| [`pilot.py`](experiments/pilot.py) | Scripted controller (including counter handoffs), the silent, always-send and heuristic gates, and the episode loop. Runs the silent vs always-send pilot. |
+| [`learned.py`](experiments/learned.py) | Paired replay and the finite-horizon Q fit for the learned gate. |
+| [`experiments.py`](experiments/experiments.py) | Random baselines and their calibration, IQM and bootstrap statistics, the heuristic and cost-sweep experiments, and the learned gate's checks. |
+| [`diagnostics.py`](experiments/diagnostics.py) | Counts agent decisions frozen holding a dish or an onion, and deliveries by agent, for silent and the heuristic. |
+| [`controller_variants.py`](experiments/controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
+| [`route_around.py`](experiments/route_around.py) | Reruns the baselines with the `route_around` controller option off and on. |
+| [`primary.py`](experiments/primary.py) | The primary test: each learned gate against its matched random gate, Holm-corrected. |
+| [`metrics.py`](experiments/metrics.py) | Orders completed by condition and cost, paired differences, win/tie/loss, and the orders-against-messages figure. |
+| [`plots.py`](experiments/plots.py) | Draws the cost-sweep, blocked-move, duplicate-commitment and message figures from `learned-results.json`. |
+| [`test_learned.py`](tests/test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching, the statistics, the primary test and `route_around`. |
+| [`viewer.py`](experiments/viewer.py) | Local web page that plays two send policies side by side, with tunable cost and seed. |
+| [`test_viewer.py`](tests/test_viewer.py) | Tests that the viewer's per-tick frames match the episode metrics. |
+| [`visualization_start.sh`](visualization_start.sh) | Starts the 3D live viewer. |
+| [`visualization/live.py`](visualization/live.py) | 3D live viewer: local server, simulator thread, server-sent event stream. |
+| [`visualization/visualize.py`](visualization/visualize.py) | Frame capture and page assembly (inlines `visualization/static/`); writes the offline replay `results/replay.html`. |
+| [`visualization/static/`](visualization/static/) | Viewer page style (`viewer.css`), three.js board (`board.js`) and vendored three.js. |
+| `visualization/team.py`, `tasks.py`, `planner.py`, `features.py`, `env_wrapper.py`, `kitchen.py` | The agents the 3D viewer runs: sequential communication loop, scripted tasks, space-time A* around the teammate's announced path, gate features, simulator wrapper and static layout facts. |
+| [`visualization/gates.py`](visualization/gates.py) | Never, always, heuristic and learned (linear Q) gates for the 3D viewer, and where trained gates are saved. |
+| [`test_live.py`](tests/test_live.py) | Tests the 3D viewer's frame capture and live server. |
 
 ## Run it locally
 
@@ -845,22 +884,22 @@ pinned in [`requirements.txt`](requirements.txt).
 ```sh
 uv venv --python 3.12
 uv pip install -r requirements.txt
-.venv/bin/python -m unittest
-.venv/bin/python pilot.py --output /tmp/overcooked-pilot.json
-cmp pilot-results.json /tmp/overcooked-pilot.json
-.venv/bin/python experiments.py heuristic --output /tmp/overcooked-heuristic.json
-cmp heuristic-results.json /tmp/overcooked-heuristic.json
-.venv/bin/python experiments.py learned --workers 2 --output /tmp/overcooked-learned.json
-cmp learned-results.json /tmp/overcooked-learned.json
-.venv/bin/python plots.py --results learned-results.json --output figures/cost-sweep.png
-.venv/bin/python primary.py --markdown
-.venv/bin/python metrics.py --markdown
-.venv/bin/python diagnostics.py --output /tmp/overcooked-diagnostics.json
-cmp diagnostics-results.json /tmp/overcooked-diagnostics.json
-.venv/bin/python controller_variants.py --output /tmp/overcooked-variants.json
-cmp controller-variants-results.json /tmp/overcooked-variants.json
-.venv/bin/python route_around.py --workers 2 --output /tmp/overcooked-route-around.json
-cmp route-around-results.json /tmp/overcooked-route-around.json
+.venv/bin/python -m pytest
+.venv/bin/python experiments/pilot.py --output /tmp/overcooked-pilot.json
+cmp results/pilot-results.json /tmp/overcooked-pilot.json
+.venv/bin/python experiments/experiments.py heuristic --output /tmp/overcooked-heuristic.json
+cmp results/heuristic-results.json /tmp/overcooked-heuristic.json
+.venv/bin/python experiments/experiments.py learned --workers 2 --output /tmp/overcooked-learned.json
+cmp results/learned-results.json /tmp/overcooked-learned.json
+.venv/bin/python experiments/plots.py --results results/learned-results.json --output figures/cost-sweep.png
+.venv/bin/python experiments/primary.py --markdown
+.venv/bin/python experiments/metrics.py --markdown
+.venv/bin/python experiments/diagnostics.py --output /tmp/overcooked-diagnostics.json
+cmp results/diagnostics-results.json /tmp/overcooked-diagnostics.json
+.venv/bin/python experiments/controller_variants.py --output /tmp/overcooked-variants.json
+cmp results/controller-variants-results.json /tmp/overcooked-variants.json
+.venv/bin/python experiments/route_around.py --workers 2 --output /tmp/overcooked-route-around.json
+cmp results/route-around-results.json /tmp/overcooked-route-around.json
 ```
 
 The learned sweep takes about 77 minutes with `--workers 2`, one layout per
@@ -869,5 +908,5 @@ comparison takes about 25 minutes, the route-around comparison about 4
 minutes with `--workers 2`, the primary test about 2 minutes, and the rest a
 few minutes each.
 
-[`pilot-results.json`](pilot-results.json) contains both conditions' metrics
+[`pilot-results.json`](results/pilot-results.json) contains both conditions' metrics
 for each seed and one controlled trace per map.

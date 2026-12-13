@@ -1,13 +1,13 @@
 """Record episodes and write a self-contained HTML replay viewer.
 
-    python -m cacl.visualize                       # all layouts, default conditions -> results/replay.html
-    python -m cacl.visualize --seed 3 --steps 200
+    python -m visualization.visualize                       # all layouts, default conditions -> results/replay.html
+    python -m visualization.visualize --seed 3 --steps 200
 
 The viewer shows two conditions side by side on the same seed (same start cells and
 same action noise), so differences come from communication alone.
 
 The frame format (`step_and_capture`) and the drawing code (STYLE, DRAW_JS) are shared
-with the live viewer in cacl/live.py, so both draw exactly the same picture.
+with the live viewer in visualization/live.py, so both draw exactly the same picture.
 """
 from __future__ import annotations
 
@@ -15,11 +15,10 @@ import argparse
 import json
 from pathlib import Path
 
-from .gates import AlwaysGate, HeuristicGate, LearnedGate, NeverGate
+from .gates import AlwaysGate, HeuristicGate, LearnedGate, NeverGate, gate_path
 from .kitchen import LAYOUTS, Kitchen
 from .tasks import pot_info
 from .team import Team, _path_from
-from .train_gate import gate_path
 
 
 def step_and_capture(kitchen: Kitchen, team: Team, prev_blk: list[int]) -> tuple[dict, list[int]]:
@@ -128,8 +127,8 @@ def render_replay(data: dict) -> str:
 
 
 # --------------------------------------------------------------------------------------
-# Shared page pieces (also used by cacl/live.py). The board is drawn with three.js r170,
-# vendored in cacl/static/ and inlined so both pages work offline.
+# Shared page pieces (also used by visualization/live.py). The board is drawn with three.js r170,
+# vendored in visualization/static/ and inlined so both pages work offline.
 # --------------------------------------------------------------------------------------
 
 STATIC = Path(__file__).parent / "static"

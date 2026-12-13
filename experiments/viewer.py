@@ -1,7 +1,7 @@
 """Watch two send policies play the same Overcooked episode side by side.
 
-    .venv/bin/python viewer.py                 # opens http://127.0.0.1:8000
-    .venv/bin/python viewer.py --port 8010 --no-browser
+    .venv/bin/python experiments/viewer.py                 # opens http://127.0.0.1:8000
+    .venv/bin/python experiments/viewer.py --port 8010 --no-browser
 
 The server runs full episodes with the same controller and seeds as the
 experiments, records every tick, and the page plays them back. Both panels
@@ -34,7 +34,7 @@ from learned import collect_send_probes, fit_send_policy
 from pilot import HORIZON, LAYOUTS, Controller, Tick, always_send, conflict_rule, run_episode, silent
 
 POLICIES = ("silent", "always", "heuristic", "learned", "random")
-CACHE_DIR = Path(__file__).parent / ".viewer-cache"
+CACHE_DIR = Path(__file__).parent.parent / ".viewer-cache"
 # Each delivered soup is worth 20 team reward.
 SOUP_REWARD = 20
 
