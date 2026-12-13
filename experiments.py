@@ -19,6 +19,7 @@ from learned import (
     TRAINING_SEEDS,
     collect_send_probes,
     fit_linear_send_policy,
+    linear_input_names,
     fit_send_policy,
     rollout,
     send_features,
@@ -554,7 +555,7 @@ def learned_cost_row(controller, probes, baselines, cost, messages_at_rate, line
         "random_matched_to_learned": random_matched,
     }
     if linear:
-        gate_e = fit_linear_send_policy(probes, cost)
+        gate_e = fit_linear_send_policy(probes, cost, linear_input_names(controller))
         (
             learned_linear,
             random_matched_linear,

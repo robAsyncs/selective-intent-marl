@@ -141,6 +141,80 @@ class LinearGateTests(unittest.TestCase):
         self.assertFalse(policy(None, SimpleNamespace(timestep=0), 0, None))
 
 
+class LinearInputLayoutTests(unittest.TestCase):
+    """Gate E's inputs follow the kitchen and the receiver (linear_input_names)."""
+
+    @staticmethod
+    def recorded_inputs(controller, seed=0):
+        """Every linear_inputs tuple from one always-send episode."""
+        from learned import linear_inputs
+        from pilot import run_episode
+
+        recorded = []
+
+        def send(controller, state, sender, intent):
+            inputs = linear_inputs(controller, state, sender, intent)
+            if inputs is not None:
+                recorded.append(inputs)
+            return True
+
+        run_episode(controller, seed, send)
+        return recorded
+
+    def test_onion_kitchen_keeps_the_original_inputs(self):
+        from learned import LINEAR_INPUTS, linear_input_names
+        from pilot import make_controller
+
+        controller = make_controller("cramped_room")
+        self.assertEqual(linear_input_names(controller), LINEAR_INPUTS)
+        recorded = self.recorded_inputs(controller)
+        self.assertTrue(recorded)
+        self.assertTrue(all(len(inputs) == len(LINEAR_INPUTS) for inputs in recorded))
+
+    def test_two_recipe_watching_kitchen_adds_recipe_and_visibility_inputs(self):
+        from learned import (
+            LINEAR_INPUTS,
+            RECIPE_INPUTS,
+            VISIBILITY_INPUTS,
+            linear_input_names,
+        )
+        from pilot import make_controller
+
+        controller = make_controller(
+            "two_recipe", observe=True, observe_level="view", view_range=1
+        )
+        names = linear_input_names(controller)
+        self.assertIn("task=fetch_tomato", names)
+        self.assertIn("teammate_holds=tomato", names)
+        self.assertEqual(names[-7:], (*RECIPE_INPUTS, *VISIBILITY_INPUTS))
+        self.assertEqual(len(names), len(LINEAR_INPUTS) + 4 + 1 + 7)
+        recorded = self.recorded_inputs(controller)
+        self.assertTrue(recorded)
+        self.assertTrue(all(len(inputs) == len(names) for inputs in recorded))
+        # At most one task is set (a recipe-only conflict, such as adding to
+        # a pot, has none) and exactly one held item.
+        tasks = [i for i, name in enumerate(names) if name.startswith("task=")]
+        held = [i for i, name in enumerate(names) if name.startswith("teammate_holds=")]
+        for inputs in recorded:
+            self.assertLessEqual(sum(inputs[i] for i in tasks), 1.0)
+            self.assertEqual(sum(inputs[i] for i in held), 1.0)
+        # The tomato inputs, the recipe and the view flag vary in the episode.
+        for name in ("task=fetch_tomato", "recipe=onion", "in_view"):
+            values = {inputs[names.index(name)] for inputs in recorded}
+            self.assertEqual(values, {0.0, 1.0}, name)
+
+    def test_fit_rejects_names_of_another_kitchen(self):
+        from learned import fit_linear_send_policy
+
+        probe = Probe(10, Outcome(1, None, ()), Outcome(1, None, ()), (1.0, 0.0))
+        with self.assertRaises(ValueError):
+            fit_linear_send_policy({"x": [probe]}, 0.0)
+        policy = fit_linear_send_policy({"x": [probe]}, 0.0, names=("a", "b"))
+        self.assertEqual(
+            list(policy.weights["send"]), ["a", "b", "time_left", "time_left_squared", "bias"]
+        )
+
+
 class LearnedCheckTests(unittest.TestCase):
     def test_flags_cost_zero_shortfall_and_budget_drift(self):
         def row(cost, difference, learned, random):

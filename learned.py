@@ -187,9 +187,11 @@ def recipe_features(controller, state, sender, intent):
 # by 10, so most inputs fall in [0, 1]. The time inputs and a bias are added
 # when the gate is fitted or used, because probes are re-timed (see
 # linear_row).
-# Gate E is fit only on the onion-only kitchens, like HELD_ITEMS, so its task
-# inputs leave out the two-recipe kitchens' tomato tasks. Those would be
-# always-zero columns that only perturb the ridge solve.
+# LINEAR_INPUTS are the inputs in an onion-only kitchen without a watching
+# receiver, where the original Gate E results were fit. Other kitchens add
+# inputs only where they can vary (see linear_input_names), so those results
+# are unchanged: the tomato tasks and held item would be always-zero columns
+# there that only perturb the ridge solve.
 LINEAR_TASKS = tuple(sorted(task for task in EXCLUSIVE_TASKS if "tomato" not in task))
 HELD_ITEMS = ("nothing", "onion", "dish", "soup")
 LINEAR_INPUTS = (
@@ -201,7 +203,46 @@ LINEAR_INPUTS = (
     "path_through_teammate",
     *(f"teammate_holds={item}" for item in HELD_ITEMS),
 )
+# Two-recipe kitchens: every task and a held tomato, then the recipe inputs
+# (the sender's ingredient, and recipe_features' mixing race and mixed pot).
+TWO_RECIPE_LINEAR_TASKS = tuple(sorted(EXCLUSIVE_TASKS))
+TWO_RECIPE_HELD_ITEMS = (*HELD_ITEMS, "tomato")
+RECIPE_INPUTS = ("recipe=onion", "recipe=tomato", "mixing_race", "mixed_pot")
+# A watching receiver: visibility_features' three flags.
+VISIBILITY_INPUTS = ("in_view", "item_visible", "prediction_covers")
 LinearInputs = tuple[float, ...]
+
+
+def linear_layout(controller):
+    """(tasks, held items, recipe inputs?, visibility inputs?) for ``controller``."""
+    two_recipe = getattr(controller, "two_recipe", False)
+    return (
+        TWO_RECIPE_LINEAR_TASKS if two_recipe else LINEAR_TASKS,
+        TWO_RECIPE_HELD_ITEMS if two_recipe else HELD_ITEMS,
+        two_recipe,
+        bool(getattr(controller, "observe", False)),
+    )
+
+
+def linear_input_names(controller):
+    """Names of linear_inputs' entries for ``controller``, in order.
+
+    LINEAR_INPUTS in an onion-only kitchen without a watching receiver. A
+    two-recipe kitchen uses every task and a held tomato and appends
+    RECIPE_INPUTS; a watching receiver appends VISIBILITY_INPUTS.
+    """
+    tasks, items, recipe, visibility = linear_layout(controller)
+    return (
+        *(f"task={task}" for task in tasks),
+        "sender_steps",
+        "lead",
+        "teammate_distance",
+        "path_overlap",
+        "path_through_teammate",
+        *(f"teammate_holds={item}" for item in items),
+        *(RECIPE_INPUTS if recipe else ()),
+        *(VISIBILITY_INPUTS if visibility else ()),
+    )
 
 
 def shortest_path(controller, start, target):
@@ -256,7 +297,9 @@ def linear_inputs(controller, state, sender, intent) -> LinearInputs | None:
     include the proposal's distance to the teammate and projected trajectory
     intersections: how many tiles the sender's and teammate's shortest walks
     to the target share, and whether the sender's walk passes through the
-    teammate's tile.
+    teammate's tile. The entries follow linear_input_names(controller): the
+    task and held-item indicators and the extra flags depend on the kitchen
+    and on whether the receiver watches.
     """
     if intent is None or state.timestep >= HORIZON - 1:
         return None
@@ -268,8 +311,19 @@ def linear_inputs(controller, state, sender, intent) -> LinearInputs | None:
     mine = shortest_path(controller, player.position, intent.target) or ()
     theirs = shortest_path(controller, teammate.position, intent.target) or ()
     held = teammate.get_object().name if teammate.has_object() else "nothing"
+    tasks, items, recipe, visibility = linear_layout(controller)
+    extra = ()
+    if recipe:
+        extra += (
+            float(intent.recipe == "onion"),
+            float(intent.recipe == "tomato"),
+            float(mixing_conflict(controller, state, sender, intent)),
+            float(mixed_pot(controller, state)),
+        )
+    if visibility:
+        extra += tuple(map(float, visibility_features(controller, state, sender, intent)))
     return (
-        *(float(intent.task == task) for task in LINEAR_TASKS),
+        *(float(intent.task == task) for task in tasks),
         sender_steps / 10,
         (teammate_steps - sender_steps) / 10,
         (
@@ -279,7 +333,8 @@ def linear_inputs(controller, state, sender, intent) -> LinearInputs | None:
         / 10,
         len(set(mine) & set(theirs)) / 10,
         float(teammate.position in mine),
-        *(float(held == item) for item in HELD_ITEMS),
+        *(float(held == item) for item in items),
+        *extra,
     )
 
 
@@ -572,7 +627,7 @@ def linear_row(inputs: LinearInputs, remaining: int) -> np.ndarray:
     return np.array([*inputs, left, left * left, 1.0])
 
 
-def fit_linear_send_policy(probes, cost: float) -> SendPolicy:
+def fit_linear_send_policy(probes, cost: float, names=LINEAR_INPUTS) -> SendPolicy:
     """Approximate Q-learning: Q(t, x, a) = w_a . phi(t, x), by fitted Q-iteration.
 
     Uses the same paired probes as fit_send_policy, each at the time it was
@@ -586,6 +641,9 @@ def fit_linear_send_policy(probes, cost: float) -> SendPolicy:
     LINEAR_TOLERANCE, or after LINEAR_MAX_ITERATIONS. Unlike the table, the
     weights give a value for any successor, so nothing falls back to a
     baseline. The gate sends when Q(send) - cost > Q(silent).
+
+    ``names`` labels the inputs in ``weights``: linear_input_names of the
+    kitchen the probes were recorded in.
     """
     samples = [probe for group in probes.values() for probe in group]
     if not samples:
@@ -598,6 +656,8 @@ def fit_linear_send_policy(probes, cost: float) -> SendPolicy:
 
     rows = np.array([linear_row(p.inputs, p.remaining) for p in samples])
     width = rows.shape[1]
+    if width != len(names) + 3:
+        raise ValueError(f"{width - 3} inputs per probe, but {len(names)} names")
     # Normal equations with a ridge penalty, solved once per iteration.
     gram = rows.T @ rows + LINEAR_RIDGE * np.eye(width)
 
@@ -660,7 +720,7 @@ def fit_linear_send_policy(probes, cost: float) -> SendPolicy:
         "last_change": change,
     }
     # Named weights for inspection: which inputs favor sending.
-    names = (*LINEAR_INPUTS, "time_left", "time_left_squared", "bias")
+    names = (*names, "time_left", "time_left_squared", "bias")
     send.weights = {
         "silent": dict(zip(names, map(float, weights_silent))),
         "send": dict(zip(names, map(float, weights_send))),
