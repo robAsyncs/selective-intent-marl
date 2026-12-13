@@ -388,7 +388,7 @@ function drawFrame(P, f, ref) {
   P.L.pots.forEach(([x, z], j) => {
     const [n, status, remain] = f.pots[j];
     if (status === "cooking" || status === "ready") {
-      mesh(G.cyl(.255, .255, .02, 28), mat(COL.soup), P.dyn, x, TOP + .34, z);
+      mesh(G.cyl(.255, .255, .02, 28), mat(COL.soup), P.dyn, x, TOP + .38, z);  // above the pot interior (TOP + .371)
     } else {
       [[-.1, -.05], [.1, -.05], [0, .1]].slice(0, n).forEach(([dx, dz]) => {
         const o = onionModel(.9); o.position.set(x + dx, TOP + .24, z + dz); P.dyn.add(o);
@@ -397,7 +397,7 @@ function drawFrame(P, f, ref) {
     if (status === "cooking") {
       const frac = Math.max(.02, Math.min(1, 1 - remain / 20));
       mesh(G.ring(.38, .46), mat(COL.track, {basic: true}), P.dyn, x, TOP + .008, z);
-      const arc = new T.RingGeometry(.38, .46, 40, 1, Math.PI / 2, -Math.PI * 2 * frac).rotateX(-Math.PI / 2);
+      const arc = new T.RingGeometry(.38, .46, 40, 1, Math.PI / 2 - Math.PI * 2 * frac, Math.PI * 2 * frac).rotateX(-Math.PI / 2);
       const m = mesh(arc, mat("#ff9f0a", {basic: true}), P.dyn, x, TOP + .01, z); m.userData.ownGeo = true;
     }
     if (status === "ready") { const s = badgeSprite("✓", COL.good); s.position.set(x, TOP + .75, z); P.dyn.add(s); }
