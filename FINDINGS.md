@@ -83,7 +83,11 @@ Two limits:
   gap remains even when messages are free, so it lies mainly in the table
   fit, not the features. Each probe flips one decision, the reward up to
   the next decision rarely differs between the two branches, and ties stay
-  silent, so the gate under-sends where messages prevent mixing.
+  silent, so the gate under-sends where messages prevent mixing. Gate E,
+  fit on the same probes by fitted Q-iteration, supports this: with the
+  recipe and visibility inputs it ruins no soups at adjacent-only view up
+  to cost 1.0 and matches the heuristic's orders up to cost 0.50 (see
+  Gate E below).
 - Adding visibility flags to its features changed nothing measurable. We do
   not claim them as a contribution.
 
@@ -111,6 +115,12 @@ announced soups.
   own orders at `p` = 1, and leads it in own adjusted reward by +16.09
   (+10.76 to +20.85) at cost 0.50 with 20.4 messages instead of 57.8. The
   effect on messages is real but small.
+- Gate E responds to overhearing much more, but only at cost 0.50: its
+  messages fall from 25.0 at `p` = 0 to 3.3 at `p` = 1, and the opponent
+  steals 0.03 soups per episode from it instead of 1.37 from gate D. That
+  silence costs orders (−0.25, −0.51 to −0.04, against the heuristic), but
+  its own adjusted reward leads the heuristic by +20.94 (+15.76 to +25.77).
+  At lower costs its messages do not fall with `p`.
 
 ## Feedback point 4: a metric we do not manipulate
 
@@ -124,12 +134,30 @@ gate against its matched random gate (`primary.py`).
 ## Gate E
 
 Gate E (approximate Q-learning with a linear model, `fit_linear_send_policy`)
-is in the repository and is reported on the five original kitchens, where it
-matches or beats the heuristic in adjusted reward at every cost (in orders
-it matches the heuristic on the shared kitchens with fewer messages, but
-does not exceed it). It was not run on the custom
-kitchens, the observability levels or the 2v2 kitchen; those results are
-still open.
+is reported on the five original kitchens, where it matches or beats the
+heuristic in adjusted reward at every cost (in orders it matches the
+heuristic on the shared kitchens with fewer messages, but does not exceed
+it). It now also runs on every new design, on the same probes as gate D and
+with its own matched random gate. In the two-recipe kitchen its inputs add
+the tomato tasks, the recipe, and the mixing-race and mixed-pot flags; with
+a watching receiver, the three visibility flags. Gate D's results did not
+change.
+
+- **Where messages are cheap, Gate E closes gate D's gap to the
+  heuristic.** At adjacent-only view, for costs 0 to 0.50, its orders are
+  within 0.09 of the heuristic's with 9 to 60 messages per episode instead
+  of 92, it ruins no soups (watching ruins 0.63, gate D 1.2 to 1.4), and it
+  completes 0.67 to 0.77 more orders than gate D. It beats its matched
+  random gate at every cost up to 1.0. It is silent at full view, like
+  gate D.
+- **Where messages are dear, it stops too early.** In the one-recipe
+  control from cost 0.50, and with the item hidden from cost 0.50, it sends
+  nothing, while gate D keeps sending 4 to 15 messages and completes 0.7 to
+  1.3 more orders. Messages were still worth their cost there, so the
+  linear value misses the few states where one message pays, which the
+  table finds.
+- **In 2v2** it is within noise of gate D at most cells and beats its
+  matched random gate at six of the twelve cells with `p` below 1.
 
 ## What we would claim
 
@@ -140,9 +168,15 @@ still open.
    receiver can see, and spends its messages where it cannot, beating random
    sending at the same budget.
 3. When messages can be overheard by an opponent, their value can vanish,
-   and a learned gate adapts by sending less, though modestly.
+   and a learned gate adapts by sending less: modestly for gate D, and
+   sharply for Gate E at the highest cost, at some cost in orders.
+4. A linear Q gate with mixing and visibility inputs matches the
+   always-send heuristic's orders at adjacent-only view with a tenth to two
+   thirds of its messages, up to cost 0.50.
 
 And what we would not claim: that hiding intent alone creates a need to
-talk (it did not), that the visibility features help (they did not), or
-that a learned gate matches the always-send heuristic when the receiver
-sees little (it trails by 0.5–1.0 orders).
+talk (it did not), that the visibility features help gate D (they did
+not), that either learned gate dominates the other (Gate E wins where
+messages are cheap and mixing matters, gate D where messages are dear), or
+that a learned gate matches the heuristic's orders at high message costs
+(neither does).

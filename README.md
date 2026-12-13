@@ -874,8 +874,9 @@ moves (+1.83, −0.84 to +4.66) and raised the decisions in which an agent
 stands holding an ingredient with no task from 130 to 157 per episode on
 seeds 2000–2099. A receiver that gives way at an empty pot often has no
 other pot that takes its ingredient, and the default script has no way to
-put it down. The heuristic matched always-send on every seed again. Gate E
-(approximate Q) and the learned gate have not been run on this kitchen.
+put it down. The heuristic matched always-send on every seed again. This go/no-go
+run has no learned gates; both are fit on this kitchen in [Communication
+benefit in the custom kitchens](#communication-benefit-in-the-custom-kitchens).
 See [two-recipe-results.json](two-recipe-results.json) for per-seed metrics
 and every paired comparison (`experiments.py two-recipe`).
 
