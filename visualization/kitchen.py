@@ -20,7 +20,7 @@ INTERACT = "interact"
 ALL_ACTIONS = (NORTH, SOUTH, EAST, WEST, STAY, INTERACT)
 MOTION_ACTIONS = (NORTH, SOUTH, EAST, WEST, STAY)
 
-LAYOUTS = ("cramped_room", "coordination_ring", "forced_coordination")
+LAYOUTS = ("cramped_room", "coordination_ring", "forced_coordination", "asymmetric_advantages", "cramped_corridor")
 
 
 def add(p: Pos, d: Pos) -> Pos:
