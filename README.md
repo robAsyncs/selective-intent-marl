@@ -684,6 +684,34 @@ Whether sending helps, hurts or barely matters therefore depends on the
 controller. These comparisons use the 500 held-out seeds. The committed
 default keeps the original controller.
 
+## Conflicts under the controller variants (exploratory)
+
+The heuristic sends at every conflict, so its messages per game count the
+conflicts. [`conflict_counts.py`](conflict_counts.py) runs silent and the
+heuristic on the held-out seeds under each controller variant
+([conflict-counts-results.json](conflict-counts-results.json)). Means per
+episode; the last column is the heuristic minus silent in orders, with a
+paired bootstrap 95% interval.
+
+| Variant | Layout | Conflicts | Duplicates, silent | Orders, silent | Heuristic − silent (orders) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Original | Cramped Room | 42.1 | 46.1 | 10.16 | +0.15 (+0.08 to +0.22) |
+| Original | Coordination Ring | 27.9 | 25.8 | 7.08 | +0.42 (+0.30 to +0.54) |
+| Original | Asymmetric Advantages | 124.5 | 181.0 | 9.00 | −1.00 (−1.00 to −1.00) |
+| Original | Cramped Corridor | 28.3 | 42.2 | 2.85 | −0.24 (−0.34 to −0.14) |
+| Both fixes | Cramped Room | 38.1 | 29.3 | 10.08 | +0.13 (+0.07 to +0.19) |
+| Both fixes | Coordination Ring | 29.6 | 18.9 | 8.07 | +0.12 (+0.01 to +0.23) |
+| Both fixes | Asymmetric Advantages | 86.5 | 43.0 | 15.00 | +0.00 (+0.00 to +0.00) |
+| Both fixes | Cramped Corridor | 23.1 | 40.3 | 2.88 | +0.19 (+0.12 to +0.27) |
+
+Forced Coordination has no conflicts under any variant. The fixes barely
+change how many conflicts arise, but silent agents avoid more duplicates on
+their own and complete more orders: on Coordination Ring the fixes add 0.99
+orders per game, more than the 0.42 that messages add. Each remaining
+conflict is worth less, so the heuristic's gain shrinks, and talking no
+longer lowers orders on Asymmetric Advantages or Cramped Corridor. The
+single-fix variants are in the JSON file.
+
 ## Messages that address blocked moves (exploratory)
 
 In every result above, a message can only change which task the receiver
@@ -831,6 +859,7 @@ collects them again. Starting settings can be put in the URL, for example
 | [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
 | [`route_around.py`](route_around.py) | Reruns the baselines with the `route_around` controller option off and on. |
 | [`primary.py`](primary.py) | The primary test: each learned gate against its matched random gate, Holm-corrected. |
+| [`conflict_counts.py`](conflict_counts.py) | Conflicts per game, duplicates and orders under each controller variant. |
 | [`metrics.py`](metrics.py) | Orders completed by condition and cost, paired differences, win/tie/loss, and the orders-against-messages figure. |
 | [`plots.py`](plots.py) | Draws the cost-sweep, blocked-move, duplicate-commitment and message figures from `learned-results.json`. |
 | [`test_learned.py`](test_learned.py) | Unit tests for the Q targets, the eligibility rules, budget matching, the statistics, the primary test and `route_around`. |
