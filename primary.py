@@ -12,7 +12,15 @@ better moments to send, not just a better amount. Two-sided bootstrap
 p-values come from the same paired resamples as the README's intervals and
 are Holm-corrected across the whole family.
 
-Reads learned-results.json; it does not rerun any episodes.
+The designs built after the check-in (custom kitchens, observation levels,
+the recipe gate and 2v2) each get their own family, named by --design. Their
+claims are about completed orders, the measure no gate is rewarded on
+directly, so their primary test is the paired IQM difference in completed
+orders (team A's own orders in 2v2) between each fitted gate and its matched
+random gate, at every setting and cost. Each family is Holm-corrected on its
+own: each design asks a separate question.
+
+Reads the results files; it does not rerun any episodes.
 """
 
 import argparse
@@ -77,32 +85,124 @@ def holm(p_values):
     return adjusted
 
 
-def primary_tests(results):
-    """Run the primary family on a learned-results.json dictionary."""
-    tests = []
+def learned_tests(results):
+    """(labels, gate per seed, random per seed, gate messages, random messages)."""
     for gate, reference in PRIMARY_GATES:
         for layout, layout_results in results["layouts"].items():
             for row in layout_results["cost_sweep"]:
                 if gate not in row:
                     continue
                 cost = row["message_cost"]
-                tests.append(
-                    {
-                        "gate": gate,
-                        "layout": layout,
-                        "message_cost": cost,
-                        "gate_messages": row[gate]["means"]["messages_sent"],
-                        "random_messages": row[reference]["means"]["messages_sent"],
-                        **paired_bootstrap(
-                            adjusted_returns(row[gate], cost),
-                            adjusted_returns(row[reference], cost),
-                        ),
-                    }
+                yield (
+                    {"gate": gate, "layout": layout, "message_cost": cost},
+                    adjusted_returns(row[gate], cost),
+                    adjusted_returns(row[reference], cost),
+                    row[gate]["means"]["messages_sent"],
+                    row[reference]["means"]["messages_sent"],
                 )
+
+
+def _by_seed(condition, metric):
+    return {episode["seed"]: episode[metric] for episode in condition["episodes"]}
+
+
+def _mean(values):
+    return sum(values.values()) / len(values)
+
+
+def kitchen_tests(results):
+    """Completed orders, each fitted gate against its random gate, per kitchen."""
+    for gate, reference in PRIMARY_GATES:
+        for layout, layout_results in results["layouts"].items():
+            for row in layout_results["cost_sweep"]:
+                if gate not in row:
+                    continue
+                yield (
+                    {"gate": gate, "layout": layout, "message_cost": row["message_cost"]},
+                    _by_seed(row[gate], "completed_orders"),
+                    _by_seed(row[reference], "completed_orders"),
+                    row[gate]["means"]["messages_sent"],
+                    row[reference]["means"]["messages_sent"],
+                )
+
+
+def level_tests(results):
+    """Completed orders per observation level, from the rows' per_seed values."""
+    for gate, reference in PRIMARY_GATES:
+        for level, level_results in results["results"].items():
+            for row in level_results["cost_sweep"]:
+                per_seed = row["per_seed"]
+                if gate not in per_seed:
+                    continue
+                gate_seeds = _keyed(per_seed[gate])
+                random_seeds = _keyed(per_seed[reference])
+                yield (
+                    {"gate": gate, "layout": level, "message_cost": row["message_cost"]},
+                    gate_seeds["completed_orders"],
+                    random_seeds["completed_orders"],
+                    _mean(gate_seeds["messages_sent"]),
+                    _mean(random_seeds["messages_sent"]),
+                )
+
+
+def _keyed(per_seed):
+    """per_seed values as {metric: {seed: value}}; JSON turns seed keys into strings."""
+    return {
+        metric: {int(seed): value for seed, value in values.items()}
+        for metric, values in per_seed.items()
+    }
+
+
+def versus_tests(results):
+    """Team A's own orders per leak rate, each fitted gate against its random gate."""
+    for gate, reference in PRIMARY_GATES:
+        for row in results["sweep"]:
+            conditions = row["conditions"]
+            if gate not in conditions:
+                continue
+            yield (
+                {
+                    "gate": gate,
+                    "leak_rate": row["leak_rate"],
+                    "message_cost": row["message_cost"],
+                },
+                _by_seed(conditions[gate], "own_orders"),
+                _by_seed(conditions[reference], "own_orders"),
+                conditions[gate]["means"]["messages_sent"],
+                conditions[reference]["means"]["messages_sent"],
+            )
+
+
+# --design: (default results file, metric, test extractor).
+DESIGNS = {
+    "learned": ("learned-results.json", "adjusted_reward", learned_tests),
+    "kitchen-sweep": ("kitchen-sweep-results.json", "completed_orders", kitchen_tests),
+    "gate-visibility": ("gate-visibility-results.json", "completed_orders", level_tests),
+    "gate-recipe": ("gate-recipe-results.json", "completed_orders", level_tests),
+    "versus": ("versus-learned-results.json", "own_orders", versus_tests),
+    "versus-tick": ("versus-learned-per-tick-results.json", "own_orders", versus_tests),
+}
+
+
+def primary_tests(results, design="learned"):
+    """Run one design's primary family on its results dictionary."""
+    _, metric, extract = DESIGNS[design]
+    tests = []
+    for labels, gate_seeds, random_seeds, gate_messages, random_messages in extract(results):
+        tests.append(
+            {
+                **labels,
+                "gate_messages": gate_messages,
+                "random_messages": random_messages,
+                **paired_bootstrap(gate_seeds, random_seeds),
+            }
+        )
     for test, adjusted in zip(tests, holm([test["p_value"] for test in tests])):
         test["holm_p_value"] = adjusted
         test["significant"] = adjusted < ALPHA
     return {
+        "design": design,
+        "metric": metric,
         "family_size": len(tests),
         "alpha": ALPHA,
         "interval_resamples": BOOTSTRAP_RESAMPLES,
@@ -112,18 +212,25 @@ def primary_tests(results):
 
 
 def markdown(summary):
-    """A README table of the primary family."""
+    """A README table of one primary family."""
     names = {"learned": "Table", "learned_linear": "Linear"}
+    versus = summary["tests"] and "leak_rate" in summary["tests"][0]
+    where = "Leak rate" if versus else "Layout"
     lines = [
-        "| Gate | Layout | Cost | Gate − matched random | 95% interval | Holm p |",
+        f"| Gate | {where} | Cost | Gate − matched random | 95% interval | Holm p |",
         "| --- | --- | ---: | ---: | ---: | ---: |",
     ]
     for test in summary["tests"]:
         low, high = test["iqm_difference_95_percent_interval"]
         mark = " ✓" if test["significant"] else ""
+        place = (
+            f"{test['leak_rate']:g}"
+            if versus
+            else test["layout"].replace("_", " ").title()
+        )
         lines.append(
             f"| {names.get(test['gate'], test['gate'])} "
-            f"| {test['layout'].replace('_', ' ').title()} "
+            f"| {place} "
             f"| {test['message_cost']:.2f} "
             f"| {test['iqm_difference']:+.2f} "
             f"| {low:+.2f} to {high:+.2f} "
@@ -134,15 +241,36 @@ def markdown(summary):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results", type=Path, default=Path("learned-results.json"))
+    parser.add_argument(
+        "--design",
+        choices=(*DESIGNS, "all"),
+        default="learned",
+        help="One family, or 'all' for every family from its default file.",
+    )
+    parser.add_argument("--results", type=Path, help="Defaults to the design's file.")
     parser.add_argument("--output", type=Path, help="Write JSON to this file.")
     parser.add_argument("--markdown", action="store_true", help="Print a README table.")
     args = parser.parse_args()
-    summary = primary_tests(json.loads(args.results.read_text(encoding="utf-8")))
+    if args.design == "all":
+        if args.results:
+            parser.error("--results names one file; leave it out with --design all")
+        designs = list(DESIGNS)
+    else:
+        designs = [args.design]
+    summaries = {}
+    for design in designs:
+        results = args.results or Path(DESIGNS[design][0])
+        summaries[design] = primary_tests(
+            json.loads(results.read_text(encoding="utf-8")), design
+        )
+    summary = summaries if args.design == "all" else summaries[args.design]
     if args.output:
         args.output.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     if args.markdown or not args.output:
-        print(markdown(summary))
+        for design, family in summaries.items():
+            if len(summaries) > 1:
+                print(f"\n{design} ({family['metric']}, {family['family_size']} tests)\n")
+            print(markdown(family))
 
 
 if __name__ == "__main__":

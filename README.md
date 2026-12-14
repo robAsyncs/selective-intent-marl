@@ -793,6 +793,49 @@ there with small differences (+0.03 to +0.17); those came from its random
 gate sending 0.34 more messages per episode, and they went away once the
 random gate was matched to the gate's held-out message count.
 
+### Primary tests for the new designs
+
+The designs built after the check-in get the same treatment, one family
+each, Holm-corrected within the family (`python primary.py --design all`,
+saved in [`primary-results.json`](primary-results.json)). Their claims are
+about completed orders, the measure no gate is rewarded on directly, so
+each test is the paired IQM difference in completed orders (team A's own
+orders in 2v2) between a fitted gate, gate D or Gate E, and its own matched
+random gate, at every setting and cost. Each family asks its own question,
+so the corrections are not pooled across designs.
+
+| Design | Tests | Interval excludes zero | Holm p < 0.05 |
+| --- | ---: | ---: | ---: |
+| Custom kitchens (two recipes, one-recipe control) | 32 | 23 | 19 |
+| Observation levels (gate D with visibility features, Gate E) | 64 | 33 | 24 |
+| Gate D with a recipe feature | 32 | 21 | 19 |
+| 2v2, one decision per announcement | 32 | 13 | 1 |
+| 2v2, one decision per tick | 32 | 5 | 2 |
+
+What survives:
+
+- **Custom kitchens.** Gate D beats its random gate at every cost in the
+  one-recipe control, but in the two-recipe kitchen only at costs 1.5 and
+  2.0; its smaller leads at 0.25 to 1.0 do not survive. Gate E survives
+  at every cost up to 1.0 in the two-recipe kitchen and up to 0.25 in the
+  control. From cost 0.50 in the control it sends 2.21 messages or fewer
+  and ties its random gate.
+- **Observation levels.** With the item hidden, gate D survives at every
+  cost. At view range 1 it survives only at costs 1.0 and 1.5, and blind
+  only at 1.5 and 2.0. Gate E survives at view range 1 and blind from cost
+  0.10 to 1.0, and with the item hidden at 0.10 and 0.25. Its cost-0 leads
+  at view range 1 and blind (+0.11 and +0.09) do not. Blind and the
+  two-recipe kitchen are the same episodes; the cost-0 lead survives in the
+  smaller kitchen family (Holm p 0.022) but not here (0.064), so it is
+  borderline.
+- **Recipe gate.** It survives with the item hidden at every cost, at view
+  range 1 from cost 0.10, and blind at 0.25 to 0.75 and 2.0.
+- **2v2.** Almost nothing survives. Per announcement only Gate E at `p` =
+  0.5, cost 0 (+0.37 orders); per tick only Gate E at `p` = 0.25, cost
+  0.25 (+0.25, Holm p 0.0498) and `p` = 0.5, cost 0.10 (+0.30). No gate D
+  comparison survives in either scope. In 2v2 the learned gates mostly
+  learned how much to send, not which messages to send.
+
 ## Two-recipe kitchen (go/no-go)
 
 On the bundled layouts, what an agent holds gives away most of its plan: an
@@ -964,7 +1007,9 @@ information a watching agent already has.
 **Primary comparison: orders, learned minus its matched random gate.** In the
 two-recipe kitchen the learned gate is no better than random sending at
 cost 0 (−0.06 orders) and only slightly better at higher costs (+0.08 to
-+0.28 by IQM, −0.02 to +0.18 by mean). In the one-recipe control it beats
++0.28 by IQM, −0.02 to +0.18 by mean); after the Holm correction only
+costs 1.5 and 2.0 survive (see [Primary tests for the new
+designs](#primary-tests-for-the-new-designs)). In the one-recipe control it beats
 random at every cost by +0.59 to +0.79 orders. Paired differences in
 completed orders per episode, IQM with bootstrap 95% intervals, and the
 mean difference:
@@ -1447,7 +1492,9 @@ exactly, since a blind watcher plays like silence.
 
 The learned gate beats random sending from cost 0.50 on (+0.21 to +0.34
 orders, intervals above zero) and is within noise of it at costs 0 to
-0.25.
+0.25. After the Holm correction of [Primary tests for the new
+designs](#primary-tests-for-the-new-designs), only costs 1.0 and 1.5
+survive.
 
 **Messages per episode (IQM)**: learned with visibility / learned without
 / matched random:
@@ -1562,7 +1609,8 @@ mean −0.09). It sends
 60.23 messages per episode at cost 0 and 8.94 at cost 0.50, against the
 heuristic's 92.48. It ruins no soups, against 0.63 for watching and 1.23 to
 1.39 for gate D, and completes 0.67 to 0.77 more orders than gate D. It beats
-its matched random gate at every cost up to 1.0 (+0.11 to +1.09). From cost
+its matched random gate at every cost up to 1.0 (+0.11 to +1.09), and all
+but cost 0 survive the Holm correction. From cost
 0.75 it sends under 2 messages and falls behind the heuristic.
 
 **Item hidden: as good as the heuristic at cost 0, then silent too early.**
@@ -1690,7 +1738,8 @@ interval, mean in brackets):
 The recipe gate beats budget-matched random sending at view range 1 from
 cost 0.10 on (+0.17 to +0.63; at cost 0 the interval just reaches zero,
 +0.09, −0.00 to +0.19), at blind from cost 0.25 on (+0.15 to +0.29), and
-with the item hidden at every cost (+0.41 to +0.64). At full it sends
+with the item hidden at every cost (+0.41 to +0.64). All of these survive
+the Holm correction except blind at costs 1.0 and 1.5. At full it sends
 nothing, like every other gate, so the difference is zero.
 
 **Secondary: recipe gate minus original gate D, orders:**
@@ -2016,8 +2065,10 @@ sent more at `p = 1` at costs 0 and 0.10.
 Against its matched random gate, the per-announcement gate gains own
 orders at five of the twelve cells with `p` below 1, for example +0.26
 (+0.07 to +0.40) at `p = 0` and cost 0, and own adjusted reward at five,
-up to +5.71 (+2.19 to +9.57). The per-tick gate beat its random gate
-nowhere. At `p = 1` no learned − random interval excludes zero. At
+up to +5.71 (+2.19 to +9.57). None of these orders gains survives the
+Holm correction (see [Primary tests for the new
+designs](#primary-tests-for-the-new-designs)). The per-tick gate beat its
+random gate nowhere. At `p = 1` no learned − random interval excludes zero. At
 `p = 1` the opponent steals an IQM of 1.37 to 1.98 soups per episode from
 the learned gate, depending on the cost, against 2.24 from the heuristic
 (not a paired comparison).
@@ -2064,7 +2115,10 @@ cost 0.10 Gate E beats the heuristic on orders at `p = 1` (+0.24, +0.01 to
 
 **Against its matched random gate** Gate E gains own orders at six of the
 twelve cells with `p` below 1 per announcement and five per tick, against
-five for the per-announcement gate D and none for the per-tick gate D. Against
+five for the per-announcement gate D and none for the per-tick gate D.
+After the Holm correction one of Gate E's per-announcement gains survives
+and two of its per-tick gains, so in 2v2 neither gate clearly picks which
+messages to send. Against
 gate D directly it is within noise at most cells. Per announcement it is
 ahead on orders at two cells and behind at one (`p = 0.25`, cost 0.50:
 −0.48, −0.72 to −0.25). Per tick it is ahead at five and never behind.
@@ -2114,7 +2168,7 @@ collects them again. Starting settings can be put in the URL, for example
 | [`diagnostics.py`](diagnostics.py) | Counts agent decisions frozen holding a dish or an onion, and deliveries by agent, for silent and the heuristic. |
 | [`controller_variants.py`](controller_variants.py) | Reruns the baselines with each combination of the `set_down` and `fetch_limit` controller options. |
 | [`route_around.py`](route_around.py) | Reruns the baselines with the `route_around` controller option off and on. |
-| [`primary.py`](primary.py) | The primary test: each learned gate against its matched random gate, Holm-corrected. |
+| [`primary.py`](primary.py) | The primary tests: each fitted gate against its matched random gate, one Holm-corrected family per design (`--design`). |
 | [`metrics.py`](metrics.py) | Orders completed by condition and cost, paired differences, win/tie/loss, and the orders-against-messages figure. |
 | [`layouts/two_recipe.layout`](layouts/two_recipe.layout) | The two-recipe kitchen, loaded with `pilot.load_layout`. |
 | [`layouts/one_recipe.layout`](layouts/one_recipe.layout) | One-recipe control with the two-recipe kitchen's geometry. |
@@ -2153,6 +2207,8 @@ cmp heuristic-results.json /tmp/overcooked-heuristic.json
 cmp learned-results.json /tmp/overcooked-learned.json
 .venv/bin/python plots.py --results learned-results.json --output figures/cost-sweep.png
 .venv/bin/python primary.py --markdown
+.venv/bin/python primary.py --design all --output /tmp/overcooked-primary.json
+cmp primary-results.json /tmp/overcooked-primary.json
 .venv/bin/python metrics.py --markdown
 .venv/bin/python diagnostics.py --output /tmp/overcooked-diagnostics.json
 cmp diagnostics-results.json /tmp/overcooked-diagnostics.json
@@ -2188,7 +2244,8 @@ cmp versus-learned-per-tick-results.json /tmp/overcooked-versus-tick.json
 The learned sweep takes about 77 minutes with `--workers 2`, one layout per
 process. The worker count does not change the results. The variants
 comparison takes about 25 minutes, the route-around comparison about 4
-minutes with `--workers 2`, the primary test about 2 minutes, the
+minutes with `--workers 2`, the primary test about 2 minutes (every family
+with `--design all` about 9 minutes), the
 two-recipe check about 3.5 minutes, the kitchen sweep about 21 minutes with
 8 workers, the hidden-intent check about 4 minutes, the observability check
 about 10 minutes, the gate D visibility sweep about 1 hour with 6 workers,

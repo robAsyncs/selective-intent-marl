@@ -69,7 +69,8 @@ cost 1.0 shows no detectable loss of orders against the always-send
 heuristic (IQM differences −0.02 to −0.03, intervals reaching zero; mean
 differences −0.05 to −0.25) with 4–14 messages instead of about 91. At
 adjacent-only view it beats matched random sending from cost 0.50 on (+0.21
-to +0.34 orders).
+to +0.34 orders), but only costs 1.0 and 1.5 survive the Holm correction
+below.
 
 Two limits:
 
@@ -135,6 +136,30 @@ the same measure for the original kitchens (`metrics.py`,
 `orders-results.json`) and a Holm-corrected primary test of each learned
 gate against its matched random gate (`primary.py`).
 
+Every new design now has its own Holm-corrected family too: each fitted
+gate against its matched random gate, in completed orders, at every setting
+and cost (`primary.py --design all`, `primary-results.json`).
+
+| Design | Tests | Survive Holm |
+| --- | ---: | ---: |
+| Custom kitchens | 32 | 19 |
+| Observation levels | 64 | 24 |
+| Gate D with a recipe feature | 32 | 19 |
+| 2v2, per announcement | 32 | 1 |
+| 2v2, per tick | 32 | 2 |
+
+The single-team results mostly hold. Gate D survives at every cost with
+the item hidden and in the one-recipe control, the recipe gate at
+adjacent-only view from cost 0.10, and Gate E from cost 0.10 to 1.0 in the
+two-recipe kitchen and at adjacent-only view and blind. Gate D's smaller
+leads in the two-recipe kitchen and at adjacent-only view mostly do not
+survive, nor do Gate E's cost-0 leads at adjacent-only view and blind (+0.11
+and +0.09). Blind and the two-recipe kitchen are the same episodes, and
+Gate E's cost-0 lead there survives in the smaller kitchen family (Holm p
+0.022) but not in the observation-level family (0.064): a borderline
+result. In 2v2 almost nothing survives (only Gate E, at three cells), so there
+the learned gates learned how much to send rather than which messages.
+
 ## Gate E
 
 Gate E (approximate Q-learning with a linear model, `fit_linear_send_policy`)
@@ -153,7 +178,8 @@ change.
   an interval above zero; within noise from 0.10 to 0.50) with 9 to 60
   messages per episode instead of 92, it ruins no soups (watching ruins 0.63, gate D 1.2 to 1.4), and it
   completes 0.67 to 0.77 more orders than gate D. It beats its matched
-  random gate at every cost up to 1.0. It is silent at full view, like
+  random gate at every cost up to 1.0 (from 0.10 after the Holm
+  correction). It is silent at full view, like
   gate D.
 - **Where messages are dear, it stops too early.** In the one-recipe
   control from cost 0.50, and with the item hidden from cost 0.50, it sends
@@ -163,7 +189,8 @@ change.
   table finds.
 - **In 2v2** it is within noise of gate D at most cells and beats its
   matched random gate at six of the twelve cells with `p` below 1 per
-  announcement and five per tick.
+  announcement and five per tick, but only one and two of those survive
+  the Holm correction.
 
 ## What we would claim
 
@@ -171,11 +198,16 @@ change.
    With full observation a watching teammate gets the whole benefit without
    any messages.
 2. A learned send gate discovers this on its own: it goes silent when the
-   receiver can see, and spends its messages where it cannot, beating random
-   sending at the same budget.
+   receiver can see, and spends its messages where it cannot. In the
+   single-team kitchens it beats random sending at the same budget in most
+   settings after a Holm correction (gate D with the item hidden and in the
+   one-recipe control, Gate E from cost 0.10 to 1.0 in the two-recipe
+   kitchen and at adjacent-only view).
 3. When messages can be overheard by an opponent, their value can vanish,
    and a learned gate adapts by sending less: modestly for gate D, and
-   sharply for Gate E at the highest cost, at some cost in orders.
+   sharply for Gate E at the highest cost, at some cost in orders. It
+   adapts the amount, not the choice: against random sending at the same
+   budget almost no 2v2 comparison survives the Holm correction.
 4. A linear Q gate with mixing and visibility inputs shows no detectable
    loss of orders against the always-send heuristic at adjacent-only view,
    with a tenth to two thirds of its messages, up to cost 0.50.
@@ -185,4 +217,6 @@ talk (it did not), that the visibility features help gate D (they did
 not), that either learned gate dominates the other (Gate E wins where
 messages are cheap and mixing matters, gate D where messages are dear), or
 that a learned gate matches the heuristic's orders at high message costs
-(neither does).
+(neither does), or that a learned gate picks which messages to hide from
+an eavesdropper (only three of 64 2v2 comparisons with random survive the
+Holm correction).

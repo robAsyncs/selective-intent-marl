@@ -493,6 +493,75 @@ class PrimaryTestTests(unittest.TestCase):
             reported["iqm_difference_95_percent_interval"],
         )
 
+    @staticmethod
+    def condition(orders, messages):
+        return {
+            "means": {"messages_sent": float(messages)},
+            "episodes": [
+                {"seed": seed, "completed_orders": value, "own_orders": value}
+                for seed, value in enumerate(orders)
+            ],
+        }
+
+    def test_new_design_families_test_orders_and_skip_missing_gates(self):
+        from primary import primary_tests
+
+        better = self.condition([3, 4, 5, 4] * 5, 9)
+        worse = self.condition([1, 2, 1, 2] * 5, 9)
+        row = {
+            "message_cost": 0.5,
+            "learned": better,
+            "random_matched_to_learned": worse,
+        }
+        kitchens = {"layouts": {"two_recipe": {"cost_sweep": [row]}}}
+        family = primary_tests(kitchens, "kitchen-sweep")
+        self.assertEqual(family["metric"], "completed_orders")
+        # No Gate E in this row, so only gate D is tested.
+        self.assertEqual(family["family_size"], 1)
+        self.assertGreater(family["tests"][0]["iqm_difference"], 0)
+
+        versus = {
+            "sweep": [
+                {
+                    "leak_rate": 1.0,
+                    "message_cost": 0.5,
+                    "conditions": {
+                        "learned": better,
+                        "random_matched_to_learned": better,
+                        "learned_linear": better,
+                        "random_matched_to_learned_linear": worse,
+                    },
+                }
+            ]
+        }
+        family = primary_tests(versus, "versus")
+        self.assertEqual(
+            [(t["gate"], t["leak_rate"]) for t in family["tests"]],
+            [("learned", 1.0), ("learned_linear", 1.0)],
+        )
+        self.assertEqual(family["tests"][0]["p_value"], 1.0)
+
+    def test_level_family_reads_string_seed_keys(self):
+        from primary import primary_tests
+
+        def per_seed(orders, messages):
+            return {
+                "completed_orders": {str(s): v for s, v in enumerate(orders)},
+                "messages_sent": {str(s): messages for s in range(len(orders))},
+            }
+
+        row = {
+            "message_cost": 0.0,
+            "per_seed": {
+                "learned": per_seed([2, 3] * 10, 4),
+                "random_matched_to_learned": per_seed([2, 3] * 10, 5),
+            },
+        }
+        family = primary_tests({"results": {"view_1": {"cost_sweep": [row]}}}, "gate-visibility")
+        test = family["tests"][0]
+        self.assertEqual((test["layout"], test["gate_messages"], test["random_messages"]), ("view_1", 4, 5))
+        self.assertEqual(test["iqm_difference"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
