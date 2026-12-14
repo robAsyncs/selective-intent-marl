@@ -104,15 +104,17 @@ def cost_row(level, probes, baselines, cost):
     policies = {
         name: fit_send_policy(probes[name], cost, **FIT_OPTIONS[name]) for name in GATES
     }
-    calibration = evaluate(controller, CALIBRATION_SEEDS, lambda *_: policies["learned"])
-    target = calibration["means"]["messages_sent"]
+    gates = {
+        name: evaluate(controller, HELD_OUT_SEEDS, lambda *_, p=policy: p)
+        for name, policy in policies.items()
+    }
+    # The rate comes from calibration seeds; the target is the learned gate's
+    # held-out message count (see experiments.gate_and_matched_random).
+    target = gates["learned"]["means"]["messages_sent"]
     rate, matched = match_message_budget(_message_counts[level], target)
     conditions = {
         **baselines,
-        **{
-            name: evaluate(controller, HELD_OUT_SEEDS, lambda *_, p=policy: p)
-            for name, policy in policies.items()
-        },
+        **gates,
         "random_matched_to_learned": evaluate(
             controller, HELD_OUT_SEEDS, eligible_random_policy(rate), repeats=RANDOM_REPEATS
         ),
@@ -121,7 +123,7 @@ def cost_row(level, probes, baselines, cost):
         "message_cost": cost,
         "fit": {name: policy.fit_stats for name, policy in policies.items()},
         "calibrated_random_rate": rate,
-        "calibration_learned_messages": target,
+        "held_out_learned_messages": target,
         "calibration_random_messages": matched,
         "adjusted_return": {
             name: summarize(adjusted_returns(condition, cost))

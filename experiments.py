@@ -44,8 +44,10 @@ from pilot import (
 CALIBRATION_SEEDS = range(100, 200)
 # Random gates are averaged over this many runs per seed to reduce their noise.
 RANDOM_REPEATS = 8
-# Bisection steps when matching a random gate's message budget.
-CALIBRATION_STEPS = 8
+# Bisection steps when matching a random gate's message budget. Twelve steps
+# resolve the rate to 1/4096, about 0.04 messages per episode at the low
+# rates where eight steps (1/256) left gaps of up to 0.66 messages.
+CALIBRATION_STEPS = 12
 HELD_OUT_SEEDS = range(2000, 2500)
 # Layouts for the heuristic and learned experiments. The pilot keeps
 # pilot.LAYOUTS, so adding a layout here leaves pilot-results.json unchanged.
@@ -348,7 +350,7 @@ def evaluate_baselines(controller, seeds, calibration_seeds=CALIBRATION_SEEDS):
 
 
 def match_message_budget(messages_at_rate, target):
-    """Find a per-opportunity rate close to the target calibration volume.
+    """Find a per-opportunity rate whose calibration volume is close to a target.
 
     Bisects on the rate, assuming messages rise with the rate. Returns the
     tried rate whose message count was closest to ``target``, along with that
@@ -513,13 +515,18 @@ def comparison_pairs(conditions):
 
 
 def gate_and_matched_random(controller, policy, messages_at_rate):
-    """Score a fitted gate and a random gate matched to its message budget."""
-    # Calibration seeds set the random gate's budget, so the held-out
-    # comparison is not tuned on the seeds it reports.
-    calibration = evaluate(controller, CALIBRATION_SEEDS, lambda *_: policy)
-    target_messages = calibration["means"]["messages_sent"]
-    rate, matched_messages = match_message_budget(messages_at_rate, target_messages)
+    """Score a fitted gate and a random gate matched to its message budget.
+
+    The random gate's rate comes from its message counts on the calibration
+    seeds, so nothing about it is tuned on the held-out seeds. Its target is
+    the fitted gate's mean messages on the held-out seeds: a fitted gate can
+    send more or fewer messages there than on the calibration seeds, and
+    matching the calibration count then leaves the two budgets apart. Only
+    the gate's message count is used, never its reward or orders.
+    """
     gate = evaluate(controller, HELD_OUT_SEEDS, lambda *_: policy)
+    target_messages = gate["means"]["messages_sent"]
+    rate, matched_messages = match_message_budget(messages_at_rate, target_messages)
     random_matched = evaluate(
         controller,
         HELD_OUT_SEEDS,
@@ -549,7 +556,7 @@ def learned_cost_row(controller, probes, baselines, cost, messages_at_rate, line
         "message_cost": cost,
         "fit": policy.fit_stats,
         "calibrated_random_rate": rate,
-        "calibration_learned_messages": target_messages,
+        "held_out_learned_messages": target_messages,
         "calibration_random_messages": matched_messages,
         "learned": learned,
         "random_matched_to_learned": random_matched,
@@ -570,7 +577,7 @@ def learned_cost_row(controller, probes, baselines, cost, messages_at_rate, line
                 "fit_linear": gate_e.fit_stats,
                 "linear_weights": gate_e.weights,
                 "calibrated_random_rate_linear": linear_rate,
-                "calibration_learned_linear_messages": linear_target_messages,
+                "held_out_learned_linear_messages": linear_target_messages,
                 "calibration_random_linear_messages": linear_matched_messages,
                 "learned_linear": learned_linear,
                 "random_matched_to_learned_linear": random_matched_linear,

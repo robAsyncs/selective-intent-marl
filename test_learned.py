@@ -8,6 +8,7 @@ from experiments import (
     learned_checks,
     compare_rewards,
     eligible_random_policy,
+    gate_and_matched_random,
     iqm,
     match_message_budget,
     summarize,
@@ -74,6 +75,40 @@ class SendPolicyTests(unittest.TestCase):
         self.assertEqual(match_message_budget(lambda rate: 40 * rate, 15), (0.375, 15))
         self.assertEqual(match_message_budget(lambda rate: 40 * rate, 40), (1.0, 40))
         self.assertEqual(match_message_budget(lambda rate: 40 * rate, 0), (0.0, 0.0))
+
+    def test_budget_match_resolves_low_message_counts(self):
+        # Asymmetric Advantages sends about 170 messages per unit rate; a
+        # 3-message target needs a rate near 0.018, which 1/256 steps miss.
+        rate, matched = match_message_budget(lambda rate: 170 * rate, 3.0)
+        self.assertLess(abs(matched - 3.0), 0.05)
+
+    def test_random_gate_targets_the_held_out_message_count(self):
+        # The fitted gate sends 6 messages on held-out seeds and 4 on
+        # calibration seeds; the random gate must match the 6, using rates
+        # measured on calibration seeds only.
+        from experiments import CALIBRATION_SEEDS, HELD_OUT_SEEDS
+
+        gate_seeds = []
+
+        def fake_evaluate(controller, seeds, make_policy, repeats=1):
+            gate_seeds.append(seeds)
+            sent = 6.0 if seeds == HELD_OUT_SEEDS else 4.0
+            return {"means": {"messages_sent": sent}}
+
+        measured = []
+
+        def messages_at_rate(rate):
+            measured.append(rate)
+            return 40 * rate
+
+        with patch("experiments.evaluate", side_effect=fake_evaluate):
+            _, _, rate, target, matched = gate_and_matched_random(
+                None, object(), messages_at_rate
+            )
+        self.assertEqual(target, 6.0)
+        self.assertAlmostEqual(matched, 6.0, places=1)
+        self.assertNotIn(CALIBRATION_SEEDS, gate_seeds)
+        self.assertTrue(measured)
 
 
 class LinearGateTests(unittest.TestCase):

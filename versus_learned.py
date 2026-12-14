@@ -397,19 +397,16 @@ def run_leak_rate(
         return message_cache[rate]
 
     def gate_and_matched_random(policy, name):
-        """Held-out runs of a fitted gate and its budget-matched random gate."""
-        calibration = evaluate_versus(
-            f"{name}-calibration",
-            learned_gate(policy, decision),
-            CALIBRATION_SEEDS,
-            leak_rate,
-            workers=workers,
-        )
-        target = calibration["means"]["messages_sent"]
-        rate, matched = match_message_budget(messages_at_rate, target)
+        """Held-out runs of a fitted gate and its budget-matched random gate.
+
+        The rate comes from calibration seeds; the target is the gate's
+        held-out message count (see experiments.gate_and_matched_random).
+        """
         gate = evaluate_versus(
             name, learned_gate(policy, decision), HELD_OUT_SEEDS, leak_rate, workers=workers
         )
+        target = gate["means"]["messages_sent"]
+        rate, matched = match_message_budget(messages_at_rate, target)
         random_matched = evaluate_versus(
             f"random-{rate}",
             random_gate(rate, decision),
@@ -420,7 +417,7 @@ def run_leak_rate(
         )
         return gate, random_matched, {
             "calibrated_random_rate": rate,
-            "calibration_learned_messages": target,
+            "held_out_learned_messages": target,
             "calibration_random_messages": matched,
         }
 
@@ -463,8 +460,8 @@ def sweep_row(leak_rate, cost, policies, calibrations, conditions, first_cost):
         "fit_linear": gate_e.fit_stats,
         "linear_weights": gate_e.weights,
         "calibrated_random_rate_linear": linear_calibration["calibrated_random_rate"],
-        "calibration_learned_linear_messages": linear_calibration[
-            "calibration_learned_messages"
+        "held_out_learned_linear_messages": linear_calibration[
+            "held_out_learned_messages"
         ],
         "calibration_random_linear_messages": linear_calibration[
             "calibration_random_messages"

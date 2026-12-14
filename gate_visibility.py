@@ -127,8 +127,10 @@ def cost_row(level, probes, ablation_probes, baselines, cost):
         _message_counts[level] = calibrated_message_counts(controller)
     policy = fit_send_policy(probes, cost, visibility=True)
     ablation = fit_send_policy(ablation_probes, cost)
-    calibration = evaluate(controller, CALIBRATION_SEEDS, lambda *_: policy)
-    target = calibration["means"]["messages_sent"]
+    learned = evaluate(controller, HELD_OUT_SEEDS, lambda *_: policy)
+    # The rate comes from calibration seeds; the target is the learned gate's
+    # held-out message count (see experiments.gate_and_matched_random).
+    target = learned["means"]["messages_sent"]
     rate, matched = match_message_budget(_message_counts[level], target)
     gate_e = fit_linear_send_policy(probes, cost, linear_input_names(controller))
     linear, random_linear, linear_rate, linear_target, linear_matched = (
@@ -136,7 +138,7 @@ def cost_row(level, probes, ablation_probes, baselines, cost):
     )
     conditions = {
         **baselines,
-        "learned": evaluate(controller, HELD_OUT_SEEDS, lambda *_: policy),
+        "learned": learned,
         "learned_without_visibility": evaluate(
             controller, HELD_OUT_SEEDS, lambda *_: ablation
         ),
@@ -151,12 +153,12 @@ def cost_row(level, probes, ablation_probes, baselines, cost):
         "fit": policy.fit_stats,
         "fit_without_visibility": ablation.fit_stats,
         "calibrated_random_rate": rate,
-        "calibration_learned_messages": target,
+        "held_out_learned_messages": target,
         "calibration_random_messages": matched,
         "fit_linear": gate_e.fit_stats,
         "linear_weights": gate_e.weights,
         "calibrated_random_rate_linear": linear_rate,
-        "calibration_learned_linear_messages": linear_target,
+        "held_out_learned_linear_messages": linear_target,
         "calibration_random_linear_messages": linear_matched,
         "adjusted_return": {
             name: summarize(adjusted_returns(condition, cost))

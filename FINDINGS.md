@@ -61,14 +61,15 @@ messages are worth nothing when the receiver can see, and about 29 reward
 
 The learned gate (gate D, a finite-horizon Q table fit from paired replays)
 reproduces this without being told about it. Refit at each observation
-level, it sends **no messages** at full view at every cost, and sends more as
-the receiver sees less (at cost 0.10: 12.8 messages with the item hidden,
+level, it sends **no messages** at full view at every cost, and sends more
+as the receiver sees less (at cost 0.10: 12.8 messages with the item hidden,
 19.6 adjacent-only, 27.9 blind). With the held item hidden it beats a
-budget-matched random gate by +0.43 to +0.68 orders at every cost, and up
-to cost 1.0 shows no detectable loss of orders against the always-send
+budget-matched random gate by +0.41 to +0.64 orders at every cost, and up to
+cost 1.0 shows no detectable loss of orders against the always-send
 heuristic (IQM differences −0.02 to −0.03, intervals reaching zero; mean
-differences −0.05 to −0.25) with 4–14 messages instead of about 91. At adjacent-only view it beats matched random sending from cost
-0.50 on (+0.20 to +0.34 orders).
+differences −0.05 to −0.25) with 4–14 messages instead of about 91. At
+adjacent-only view it beats matched random sending from cost 0.50 on (+0.21
+to +0.34 orders).
 
 Two limits:
 
@@ -78,7 +79,7 @@ Two limits:
   none. We first blamed the features, but the task feature already marks
   mixing races. Adding the recipe and a mixed-pot flag helped at
   adjacent-only view (+0.10 to +0.36 orders over the original gate D, and
-  +0.14 to +0.63 over matched random sending, at every cost), changed
+  +0.17 to +0.63 over matched random sending from cost 0.10), changed
   nothing when blind, and did not close the gap: recipe gate − heuristic
   stays −0.48 to −0.58 at adjacent-only view and −0.52 to −1.01 blind. The
   gap remains even when messages are free. Our interpretation, which we
@@ -161,7 +162,8 @@ change.
   linear value misses the few states where one message pays, which the
   table finds.
 - **In 2v2** it is within noise of gate D at most cells and beats its
-  matched random gate at six of the twelve cells with `p` below 1.
+  matched random gate at six of the twelve cells with `p` below 1 per
+  announcement and five per tick.
 
 ## What we would claim
 

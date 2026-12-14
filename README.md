@@ -174,9 +174,11 @@ We trained separately on each layout using 1,000 seeds (1000–1999), with up
 to 20 paired decisions sampled per seed, about 20,000 per layout. We
 evaluated all costs and baselines on the same 500 held-out seeds (2000–2499)
 per layout. The random baseline for the learned gate uses the same eligible
-conflict opportunities. We calibrated its per-opportunity probability on
-seeds 100–199 to approximate the learned gate's mean message count at each
-cost.
+conflict opportunities. We measured its message count at each
+per-opportunity probability on seeds 100–199 and chose the probability that
+gives the learned gate's mean message count on the held-out seeds at each
+cost. Only that count comes from the held-out seeds, never a reward (see
+[Checks](#checks)).
 
 ### Linear gate
 
@@ -226,22 +228,22 @@ The linear gate in orders per episode:
 
 | Layout | Cost | Linear − silent | Linear − heuristic | Linear − matched random | Linear vs silent: wins / ties / losses |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Cramped Room | 0.00 | +0.16 (+0.09 to +0.23) | +0.01 (−0.00 to +0.03) | +0.02 (−0.01 to +0.05) | 155 / 256 / 89 |
-| Cramped Room | 0.10 | +0.16 (+0.09 to +0.23) | +0.01 (−0.02 to +0.03) | +0.04 (+0.00 to +0.08) | 150 / 262 / 88 |
-| Cramped Room | 0.25 | +0.11 (+0.04 to +0.18) | −0.04 (−0.06 to −0.01) | +0.05 (−0.00 to +0.11) | 151 / 243 / 106 |
+| Cramped Room | 0.00 | +0.16 (+0.09 to +0.23) | +0.01 (−0.00 to +0.03) | +0.03 (−0.00 to +0.06) | 155 / 256 / 89 |
+| Cramped Room | 0.10 | +0.16 (+0.09 to +0.23) | +0.01 (−0.02 to +0.03) | +0.04 (+0.01 to +0.09) | 150 / 262 / 88 |
+| Cramped Room | 0.25 | +0.11 (+0.04 to +0.18) | −0.04 (−0.06 to −0.01) | +0.06 (+0.00 to +0.11) | 151 / 243 / 106 |
 | Cramped Room | 0.50 | +0.15 (+0.08 to +0.22) | +0.00 (−0.02 to +0.03) | +0.15 (+0.09 to +0.21) | 150 / 265 / 85 |
-| Coordination Ring | 0.00 | +0.48 (+0.36 to +0.60) | +0.06 (−0.00 to +0.12) | +0.20 (+0.12 to +0.27) | 239 / 149 / 112 |
-| Coordination Ring | 0.10 | +0.46 (+0.34 to +0.59) | +0.04 (−0.02 to +0.11) | +0.24 (+0.16 to +0.32) | 238 / 143 / 119 |
-| Coordination Ring | 0.25 | +0.46 (+0.35 to +0.59) | +0.05 (−0.03 to +0.12) | +0.37 (+0.28 to +0.47) | 229 / 149 / 122 |
+| Coordination Ring | 0.00 | +0.48 (+0.36 to +0.60) | +0.06 (−0.00 to +0.12) | +0.18 (+0.11 to +0.25) | 239 / 149 / 112 |
+| Coordination Ring | 0.10 | +0.46 (+0.34 to +0.59) | +0.04 (−0.02 to +0.11) | +0.22 (+0.14 to +0.30) | 238 / 143 / 119 |
+| Coordination Ring | 0.25 | +0.46 (+0.35 to +0.59) | +0.05 (−0.03 to +0.12) | +0.36 (+0.27 to +0.45) | 229 / 149 / 122 |
 | Coordination Ring | 0.50 | +0.29 (+0.19 to +0.39) | −0.13 (−0.24 to −0.02) | +0.26 (+0.17 to +0.35) | 171 / 236 / 93 |
 | Asymmetric Advantages | 0.00 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
 | Asymmetric Advantages | 0.10 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
 | Asymmetric Advantages | 0.25 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
 | Asymmetric Advantages | 0.50 | +0.00 (+0.00 to +0.00) | +1.00 (+1.00 to +1.00) | +0.00 (+0.00 to +0.00) | 0 / 500 / 0 |
-| Cramped Corridor | 0.00 | +0.03 (+0.00 to +0.06) | +0.27 (+0.17 to +0.37) | +0.13 (+0.09 to +0.17) | 31 / 452 / 17 |
-| Cramped Corridor | 0.10 | +0.03 (+0.00 to +0.05) | +0.27 (+0.17 to +0.36) | +0.09 (+0.06 to +0.13) | 22 / 468 / 10 |
-| Cramped Corridor | 0.25 | +0.02 (+0.01 to +0.04) | +0.26 (+0.16 to +0.36) | +0.06 (+0.03 to +0.09) | 13 / 483 / 4 |
-| Cramped Corridor | 0.50 | +0.03 (+0.01 to +0.05) | +0.27 (+0.17 to +0.37) | +0.06 (+0.03 to +0.08) | 16 / 480 / 4 |
+| Cramped Corridor | 0.00 | +0.03 (+0.00 to +0.06) | +0.27 (+0.17 to +0.37) | +0.12 (+0.08 to +0.16) | 31 / 452 / 17 |
+| Cramped Corridor | 0.10 | +0.03 (+0.00 to +0.05) | +0.27 (+0.17 to +0.36) | +0.08 (+0.05 to +0.11) | 22 / 468 / 10 |
+| Cramped Corridor | 0.25 | +0.02 (+0.01 to +0.04) | +0.26 (+0.16 to +0.36) | +0.05 (+0.02 to +0.07) | 13 / 483 / 4 |
+| Cramped Corridor | 0.50 | +0.03 (+0.01 to +0.05) | +0.27 (+0.17 to +0.37) | +0.05 (+0.03 to +0.07) | 16 / 480 / 4 |
 
 - Talking adds orders only on the two shared kitchens. On Coordination Ring
   the linear gate completes about 0.46 more orders per episode than silence
@@ -256,7 +258,9 @@ The linear gate in orders per episode:
   reward on these kitchens comes from the message charge, not from more
   orders.
 - It beats its matched random gate in orders at every cost on Coordination
-  Ring (+0.20 to +0.37) and Cramped Corridor, and at 0.50 on Cramped Room.
+  Ring (+0.18 to +0.36) and Cramped Corridor, and from cost 0.10 on Cramped
+  Room (narrowly at 0.10 and 0.25, where the intervals start at +0.01 and
+  +0.00).
   Sending the same number of messages at its chosen conflicts completes more
   orders than sending them at random ones.
 - Where talking hurts, it avoids the loss. The heuristic completes 1 fewer
@@ -315,22 +319,22 @@ bootstrap 95% intervals:
 
 | Layout | Cost | Table − silent | Table − heuristic | Table − random | Heuristic − silent |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Cramped Room | 0.00 | +4.88 (+2.64 to +7.04) | −0.24 (−0.96 to +0.48) | +2.09 (+0.49 to +3.62) | +5.12 (+2.88 to +7.28) |
-| Cramped Room | 0.10 | +3.93 (+1.73 to +6.09) | +2.64 (+1.03 to +4.25) | +2.93 (+1.20 to +4.53) | +1.29 (−1.13 to +3.59) |
-| Cramped Room | 0.25 | +2.35 (+0.15 to +4.53) | +6.81 (+4.60 to +8.89) | +3.56 (+1.82 to +5.30) | −4.46 (−7.11 to −1.91) |
-| Cramped Room | 0.50 | +1.49 (−0.51 to +3.34) | +15.54 (+12.62 to +18.40) | +2.92 (+1.19 to +4.53) | −14.05 (−17.17 to −11.05) |
-| Coordination Ring | 0.00 | +6.16 (+3.44 to +9.12) | −2.72 (−4.40 to −1.04) | +3.33 (+1.52 to +5.11) | +8.88 (+6.00 to +11.92) |
-| Coordination Ring | 0.10 | +4.96 (+2.16 to +7.98) | −1.05 (−2.84 to +0.79) | +3.72 (+1.90 to +5.56) | +6.01 (+3.08 to +9.00) |
-| Coordination Ring | 0.25 | +4.29 (+1.54 to +7.42) | +2.59 (+0.69 to +4.41) | +4.81 (+2.94 to +6.63) | +1.70 (−1.22 to +4.70) |
-| Coordination Ring | 0.50 | +2.89 (+0.25 to +5.80) | +8.36 (+6.37 to +10.40) | +4.69 (+2.85 to +6.56) | −5.48 (−8.35 to −2.44) |
+| Cramped Room | 0.00 | +4.88 (+2.64 to +7.04) | −0.24 (−0.96 to +0.48) | +2.12 (+0.56 to +3.65) | +5.12 (+2.88 to +7.28) |
+| Cramped Room | 0.10 | +3.93 (+1.73 to +6.09) | +2.64 (+1.03 to +4.25) | +3.09 (+1.37 to +4.74) | +1.29 (−1.13 to +3.59) |
+| Cramped Room | 0.25 | +2.35 (+0.15 to +4.53) | +6.81 (+4.60 to +8.89) | +3.52 (+1.77 to +5.26) | −4.46 (−7.11 to −1.91) |
+| Cramped Room | 0.50 | +1.49 (−0.51 to +3.34) | +15.54 (+12.62 to +18.40) | +2.90 (+1.16 to +4.50) | −14.05 (−17.17 to −11.05) |
+| Coordination Ring | 0.00 | +6.16 (+3.44 to +9.12) | −2.72 (−4.40 to −1.04) | +3.19 (+1.38 to +4.95) | +8.88 (+6.00 to +11.92) |
+| Coordination Ring | 0.10 | +4.96 (+2.16 to +7.98) | −1.05 (−2.84 to +0.79) | +3.56 (+1.73 to +5.45) | +6.01 (+3.08 to +9.00) |
+| Coordination Ring | 0.25 | +4.29 (+1.54 to +7.42) | +2.59 (+0.69 to +4.41) | +4.51 (+2.70 to +6.28) | +1.70 (−1.22 to +4.70) |
+| Coordination Ring | 0.50 | +2.89 (+0.25 to +5.80) | +8.36 (+6.37 to +10.40) | +4.79 (+2.96 to +6.61) | −5.48 (−8.35 to −2.44) |
 | Asymmetric Advantages | 0.00 | +0.00 (+0.00 to +0.00) | +20.00 (+20.00 to +20.00) | +0.00 (+0.00 to +0.00) | −20.00 (−20.00 to −20.00) |
-| Asymmetric Advantages | 0.10 | −0.30 (−0.30 to −0.30) | +32.15 (+32.09 to +32.21) | +0.03 (+0.03 to +0.04) | −32.45 (−32.51 to −32.39) |
-| Asymmetric Advantages | 0.25 | −0.75 (−0.75 to −0.75) | +50.38 (+50.24 to +50.53) | +0.08 (+0.07 to +0.10) | −51.12 (−51.28 to −50.99) |
-| Asymmetric Advantages | 0.50 | −1.50 (−1.50 to −1.50) | +80.75 (+80.47 to +81.06) | +0.17 (+0.14 to +0.20) | −82.25 (−82.56 to −81.97) |
-| Cramped Corridor | 0.00 | −1.26 (−4.54 to +1.01) | +15.12 (+8.32 to +20.16) | +6.99 (+3.18 to +9.10) | −16.38 (−20.92 to −10.08) |
-| Cramped Corridor | 0.10 | −1.81 (−5.07 to +0.69) | +17.23 (+10.66 to +22.36) | +6.99 (+3.29 to +9.13) | −19.04 (−23.58 to −12.70) |
-| Cramped Corridor | 0.25 | −3.23 (−6.46 to −0.85) | +19.80 (+13.05 to +25.36) | +5.00 (+1.41 to +7.45) | −23.03 (−27.58 to −16.66) |
-| Cramped Corridor | 0.50 | −4.95 (−8.09 to −1.89) | +24.74 (+18.01 to +30.39) | +2.76 (−0.86 to +5.42) | −29.68 (−34.23 to −23.31) |
+| Asymmetric Advantages | 0.10 | −0.30 (−0.30 to −0.30) | +32.15 (+32.09 to +32.21) | −0.00 (−0.01 to +0.01) | −32.45 (−32.51 to −32.39) |
+| Asymmetric Advantages | 0.25 | −0.75 (−0.75 to −0.75) | +50.38 (+50.24 to +50.53) | −0.00 (−0.02 to +0.01) | −51.12 (−51.28 to −50.99) |
+| Asymmetric Advantages | 0.50 | −1.50 (−1.50 to −1.50) | +80.75 (+80.47 to +81.06) | −0.00 (−0.03 to +0.03) | −82.25 (−82.56 to −81.97) |
+| Cramped Corridor | 0.00 | −1.26 (−4.54 to +1.01) | +15.12 (+8.32 to +20.16) | +7.09 (+3.28 to +9.13) | −16.38 (−20.92 to −10.08) |
+| Cramped Corridor | 0.10 | −1.81 (−5.07 to +0.69) | +17.23 (+10.66 to +22.36) | +5.91 (+2.14 to +8.00) | −19.04 (−23.58 to −12.70) |
+| Cramped Corridor | 0.25 | −3.23 (−6.46 to −0.85) | +19.80 (+13.05 to +25.36) | +4.61 (+0.88 to +7.07) | −23.03 (−27.58 to −16.66) |
+| Cramped Corridor | 0.50 | −4.95 (−8.09 to −1.89) | +24.74 (+18.01 to +30.39) | +3.45 (−0.25 to +6.14) | −29.68 (−34.23 to −23.31) |
 
 "Random" is the random gate with the learned gate's eligibility rules,
 calibrated to its message budget at each cost.
@@ -338,7 +342,7 @@ On Forced Coordination every one of these differences is exactly 0.00
 (0.00 to 0.00) at every cost, so those rows are left out.
 
 On both original layouts, the learned gate beat its matched random gate at
-every cost: by +2.09 to +3.56 on Cramped Room and +3.33 to +4.81 on
+every cost: by +2.12 to +3.52 on Cramped Room and +3.19 to +4.79 on
 Coordination Ring. It sends about as many messages as that gate, so it picks
 better conflicts to message, not just fewer. It beat silence at every cost
 on Coordination Ring and at every cost but 0.50 on Cramped Room. Against the
@@ -362,22 +366,22 @@ learned gates:
 
 | Layout | Cost | Linear − silent | Linear − heuristic | Linear − random | Linear − table |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Cramped Room | 0.00 | +5.20 (+2.96 to +7.36) | +0.08 (−0.24 to +0.40) | +0.68 (−0.08 to +1.50) | +0.32 (−0.40 to +1.04) |
-| Cramped Room | 0.10 | +2.69 (+0.34 to +5.02) | +1.41 (+0.92 to +1.86) | +1.50 (+0.14 to +2.87) | −1.24 (−2.77 to +0.35) |
-| Cramped Room | 0.25 | +2.04 (−0.37 to +4.34) | +6.50 (+5.77 to +7.19) | +3.16 (+1.37 to +4.89) | −0.31 (−2.22 to +1.67) |
-| Cramped Room | 0.50 | +2.01 (−0.13 to +4.14) | +16.05 (+14.60 to +17.61) | +4.41 (+2.75 to +6.10) | +0.51 (−1.50 to +2.56) |
-| Coordination Ring | 0.00 | +8.96 (+6.16 to +12.00) | +0.08 (−1.20 to +1.44) | +3.51 (+1.97 to +5.09) | +2.80 (+1.12 to +4.48) |
-| Coordination Ring | 0.10 | +7.45 (+4.72 to +10.47) | +1.44 (+0.16 to +2.79) | +4.42 (+2.90 to +6.09) | +2.50 (+0.64 to +4.34) |
-| Coordination Ring | 0.25 | +7.44 (+4.70 to +10.37) | +5.73 (+4.25 to +7.30) | +7.64 (+5.84 to +9.59) | +3.14 (+1.24 to +5.11) |
-| Coordination Ring | 0.50 | +4.16 (+1.71 to +6.82) | +9.64 (+7.52 to +11.64) | +5.61 (+3.85 to +7.54) | +1.27 (−0.96 to +3.47) |
+| Cramped Room | 0.00 | +5.20 (+2.96 to +7.36) | +0.08 (−0.24 to +0.40) | +0.93 (+0.10 to +1.86) | +0.32 (−0.40 to +1.04) |
+| Cramped Room | 0.10 | +2.69 (+0.34 to +5.02) | +1.41 (+0.92 to +1.86) | +1.48 (+0.09 to +2.88) | −1.24 (−2.77 to +0.35) |
+| Cramped Room | 0.25 | +2.04 (−0.37 to +4.34) | +6.50 (+5.77 to +7.19) | +3.09 (+1.28 to +4.86) | −0.31 (−2.22 to +1.67) |
+| Cramped Room | 0.50 | +2.01 (−0.13 to +4.14) | +16.05 (+14.60 to +17.61) | +4.45 (+2.79 to +6.12) | +0.51 (−1.50 to +2.56) |
+| Coordination Ring | 0.00 | +8.96 (+6.16 to +12.00) | +0.08 (−1.20 to +1.44) | +3.16 (+1.65 to +4.72) | +2.80 (+1.12 to +4.48) |
+| Coordination Ring | 0.10 | +7.45 (+4.72 to +10.47) | +1.44 (+0.16 to +2.79) | +4.12 (+2.59 to +5.71) | +2.50 (+0.64 to +4.34) |
+| Coordination Ring | 0.25 | +7.44 (+4.70 to +10.37) | +5.73 (+4.25 to +7.30) | +7.49 (+5.67 to +9.44) | +3.14 (+1.24 to +5.11) |
+| Coordination Ring | 0.50 | +4.16 (+1.71 to +6.82) | +9.64 (+7.52 to +11.64) | +5.54 (+3.77 to +7.45) | +1.27 (−0.96 to +3.47) |
 | Asymmetric Advantages | 0.00 | +0.00 (+0.00 to +0.00) | +20.00 (+20.00 to +20.00) | +0.00 (+0.00 to +0.00) | +0.00 (+0.00 to +0.00) |
 | Asymmetric Advantages | 0.10 | +0.00 (+0.00 to +0.00) | +32.45 (+32.39 to +32.51) | +0.00 (+0.00 to +0.00) | +0.30 (+0.30 to +0.30) |
 | Asymmetric Advantages | 0.25 | +0.00 (+0.00 to +0.00) | +51.12 (+50.99 to +51.28) | +0.00 (+0.00 to +0.00) | +0.75 (+0.75 to +0.75) |
 | Asymmetric Advantages | 0.50 | +0.00 (+0.00 to +0.00) | +82.25 (+81.97 to +82.56) | +0.00 (+0.00 to +0.00) | +1.50 (+1.50 to +1.50) |
-| Cramped Corridor | 0.00 | +0.00 (+0.00 to +3.02) | +16.38 (+10.58 to +21.42) | +11.03 (+8.54 to +13.45) | +1.26 (+0.00 to +5.80) |
-| Cramped Corridor | 0.10 | −0.49 (−0.57 to +2.18) | +18.55 (+12.80 to +23.56) | +9.02 (+6.61 to +10.94) | +1.32 (−0.04 to +5.53) |
-| Cramped Corridor | 0.25 | −0.71 (−0.86 to +1.52) | +22.32 (+16.67 to +27.29) | +7.09 (+5.17 to +8.87) | +2.52 (+0.43 to +6.45) |
-| Cramped Corridor | 0.50 | −0.61 (−0.89 to +1.78) | +29.07 (+23.50 to +34.08) | +5.55 (+3.80 to +7.24) | +4.33 (+1.56 to +8.25) |
+| Cramped Corridor | 0.00 | +0.00 (+0.00 to +3.02) | +16.38 (+10.58 to +21.42) | +10.52 (+7.97 to +12.76) | +1.26 (+0.00 to +5.80) |
+| Cramped Corridor | 0.10 | −0.49 (−0.57 to +2.18) | +18.55 (+12.80 to +23.56) | +7.95 (+5.70 to +9.97) | +1.32 (−0.04 to +5.53) |
+| Cramped Corridor | 0.25 | −0.71 (−0.86 to +1.52) | +22.32 (+16.67 to +27.29) | +5.50 (+3.71 to +7.15) | +2.52 (+0.43 to +6.45) |
+| Cramped Corridor | 0.50 | −0.61 (−0.89 to +1.78) | +29.07 (+23.50 to +34.08) | +4.89 (+3.35 to +6.51) | +4.33 (+1.56 to +8.25) |
 
 The linear gate never trails the heuristic: it ties it at cost 0 on Cramped
 Room and Coordination Ring (+0.08 on both, intervals spanning zero) while
@@ -389,8 +393,8 @@ On Asymmetric Advantages it learns to stay fully silent, which is the best
 policy there, while the table gate still sends 3 messages per episode. On
 Cramped Room the two learned gates are within noise of each other at every
 cost. Against its matched random gate it is ahead at every cost on
-Coordination Ring and Cramped Corridor, and from cost 0.10 on Cramped Room;
-at cost 0 on Cramped Room the interval includes zero (+0.68, −0.08 to +1.50).
+Coordination Ring, Cramped Corridor and Cramped Room, narrowly at cost 0 on
+Cramped Room (+0.93, +0.10 to +1.86).
 Against silence it gains +4.16 to +8.96 on Coordination Ring and is within
 about 1 of silence on Cramped Corridor, the layout where sending hurts.
 
@@ -409,16 +413,16 @@ Each layout's entry in [learned-results.json](learned-results.json) has a
 
 | Layout | Gate | Cost 0: gate − heuristic | Passes | Message gap at 0 / 0.10 / 0.25 / 0.50 | Passes |
 | --- | --- | ---: | --- | --- | --- |
-| Cramped Room | Table | −0.24 (−0.96 to +0.48) | no | 2.0% / 3.3% / 1.6% / 4.1% | yes |
-| Cramped Room | Linear | +0.08 (−0.24 to +0.40) | yes | 2.3% / 1.7% / 5.3% / 1.2% | no |
-| Coordination Ring | Table | −2.72 (−4.40 to −1.04) | no | 5.2% / 0.1% / 1.3% / 9.8% | no |
-| Coordination Ring | Linear | +0.08 (−1.20 to +1.44) | yes | 2.3% / 0.4% / 2.9% / 4.3% | yes |
+| Cramped Room | Table | −0.24 (−0.96 to +0.48) | no | 0.2% / 0.7% / 0.4% / 1.9% | yes |
+| Cramped Room | Linear | +0.08 (−0.24 to +0.40) | yes | 1.5% / 1.9% / 1.3% / 2.1% | yes |
+| Coordination Ring | Table | −2.72 (−4.40 to −1.04) | no | 1.6% / 2.9% / 1.9% / 0.2% | yes |
+| Coordination Ring | Linear | +0.08 (−1.20 to +1.44) | yes | 2.2% / 3.9% / 2.3% / 1.6% | yes |
 | Forced Coordination | Table | +0.00 (+0.00 to +0.00) | yes | 0.0% / 0.0% / 0.0% / 0.0% | yes |
 | Forced Coordination | Linear | +0.00 (+0.00 to +0.00) | yes | 0.0% / 0.0% / 0.0% / 0.0% | yes |
-| Asymmetric Advantages | Table | +20.00 (+20.00 to +20.00) | yes | 11.4% / 11.4% / 11.4% / 11.4% | no |
+| Asymmetric Advantages | Table | +20.00 (+20.00 to +20.00) | yes | 0.2% / 0.2% / 0.2% / 0.2% | yes |
 | Asymmetric Advantages | Linear | +20.00 (+20.00 to +20.00) | yes | 0.0% / 0.0% / 0.0% / 0.0% | yes |
-| Cramped Corridor | Table | +15.12 (+8.32 to +20.16) | yes | 7.2% / 16.1% / 6.0% / 9.7% | no |
-| Cramped Corridor | Linear | +16.38 (+10.58 to +21.42) | yes | 5.6% / 18.3% / 27.9% / 15.4% | no |
+| Cramped Corridor | Table | +15.12 (+8.32 to +20.16) | yes | 1.2% / 1.6% / 1.4% / 0.2% | yes |
+| Cramped Corridor | Linear | +16.38 (+10.58 to +21.42) | yes | 0.4% / 0.8% / 0.7% / 0.3% | yes |
 
 Both checks are run for each learned gate.
 
@@ -429,19 +433,16 @@ Room, where it trails by 0.24 within noise. On Coordination Ring it sends
 still stays silent at some conflicts where a free message would help. The
 linear gate passes the cost-0 check on every layout.
 
-The budget check fails for the table gate on three layouts and for the
-linear gate on two. On the calibration seeds the random rate matches each
-learned gate's message count within 0.4 messages per episode on every
-layout, but a learned gate's own count differs between calibration and
-held-out seeds, for example 5.80 against 5.07 for the table gate on Cramped
-Corridor at cost 0.10. The largest gaps are on Cramped Corridor, where the
-linear gate sends 3.58 messages per episode at cost 0.25 and its random gate
-4.58. Where the random gate sends more, it also pays for more messages, so
-part of the learned gate's lead there comes from sending less. On
-Coordination Ring (table gate, costs 0 and 0.50) and on Cramped Corridor at
-cost 0.50 the random gate sends less instead. On Asymmetric
-Advantages the table gate sends exactly 3 messages on every seed and the
-random gate 3.34.
+The budget check passes for both learned gates on every layout and cost:
+on the held-out seeds each matched random gate sends within 5% of its
+learned gate's messages. The random gate's rate is measured on the
+calibration seeds, and its target is the learned gate's mean messages on
+the held-out seeds; only that count is taken from the held-out seeds, never
+a reward. An earlier version matched the learned gate's count on the
+calibration seeds instead. A learned gate's own count differs between the
+two seed sets (for example 5.80 against 5.07 for the table gate on Cramped
+Corridor at cost 0.10), and the bisection's 1/256 rate steps were too coarse
+at low counts, so the check failed on four layouts with gaps up to 28%.
 
 ### Coordination
 
@@ -512,27 +513,27 @@ the other layouts:
 
 | Layout | Cost | Learned − silent | Learned − heuristic | Learned − random |
 | --- | ---: | ---: | ---: | ---: |
-| Cramped Room | 0.00 | −5.94 (−7.02 to −4.92) | +3.86 (+3.10 to +4.61) | −2.08 (−2.88 to −1.32) |
-| Cramped Room | 0.10 | −4.83 (−5.90 to −3.81) | +4.97 (+3.96 to +5.87) | −1.56 (−2.34 to −0.77) |
-| Cramped Room | 0.25 | −3.29 (−4.20 to −2.38) | +6.51 (+5.42 to +7.58) | −0.81 (−1.50 to −0.13) |
-| Cramped Room | 0.50 | −1.17 (−2.00 to −0.34) | +8.63 (+7.44 to +9.87) | −0.43 (−1.15 to +0.33) |
-| Coordination Ring | 0.00 | +8.34 (+3.38 to +13.47) | +0.86 (−3.10 to +4.84) | +5.35 (+1.93 to +9.08) |
-| Coordination Ring | 0.10 | +6.94 (+1.99 to +12.03) | −0.55 (−4.84 to +3.60) | +4.38 (+0.91 to +8.06) |
-| Coordination Ring | 0.25 | +5.42 (+0.32 to +10.30) | −2.07 (−6.68 to +2.00) | +3.23 (−0.44 to +6.84) |
-| Coordination Ring | 0.50 | +6.15 (+1.31 to +10.99) | −1.34 (−5.98 to +3.04) | +4.78 (+0.63 to +8.73) |
+| Cramped Room | 0.00 | −5.94 (−7.02 to −4.92) | +3.86 (+3.10 to +4.61) | −2.20 (−3.01 to −1.42) |
+| Cramped Room | 0.10 | −4.83 (−5.90 to −3.81) | +4.97 (+3.96 to +5.87) | −1.66 (−2.46 to −0.88) |
+| Cramped Room | 0.25 | −3.29 (−4.20 to −2.38) | +6.51 (+5.42 to +7.58) | −0.85 (−1.56 to −0.17) |
+| Cramped Room | 0.50 | −1.17 (−2.00 to −0.34) | +8.63 (+7.44 to +9.87) | −0.44 (−1.17 to +0.31) |
+| Coordination Ring | 0.00 | +8.34 (+3.38 to +13.47) | +0.86 (−3.10 to +4.84) | +5.25 (+1.87 to +8.97) |
+| Coordination Ring | 0.10 | +6.94 (+1.99 to +12.03) | −0.55 (−4.84 to +3.60) | +4.48 (+1.10 to +8.13) |
+| Coordination Ring | 0.25 | +5.42 (+0.32 to +10.30) | −2.07 (−6.68 to +2.00) | +2.96 (−0.66 to +6.51) |
+| Coordination Ring | 0.50 | +6.15 (+1.31 to +10.99) | −1.34 (−5.98 to +3.04) | +4.80 (+0.74 to +8.61) |
 
 Duplicate commitments:
 
 | Layout | Cost | Learned − silent | Learned − heuristic | Learned − random |
 | --- | ---: | ---: | ---: | ---: |
-| Cramped Room | 0.00 | −6.98 (−11.82 to −1.96) | +4.48 (+3.38 to +5.71) | −2.77 (−5.86 to +0.70) |
-| Cramped Room | 0.10 | −8.82 (−13.25 to −4.36) | +2.64 (+0.19 to +5.04) | −5.83 (−8.76 to −2.82) |
-| Cramped Room | 0.25 | −5.71 (−10.13 to −1.25) | +5.75 (+2.48 to +8.92) | −4.36 (−7.60 to −1.41) |
-| Cramped Room | 0.50 | −1.17 (−5.62 to +3.16) | +10.29 (+6.22 to +14.52) | −1.46 (−5.13 to +2.44) |
-| Coordination Ring | 0.00 | −7.02 (−7.87 to −6.22) | +6.92 (+6.32 to +7.47) | −2.81 (−3.39 to −2.27) |
-| Coordination Ring | 0.10 | −5.99 (−6.84 to −5.17) | +7.95 (+7.29 to +8.64) | −2.63 (−3.31 to −1.98) |
-| Coordination Ring | 0.25 | −5.25 (−6.12 to −4.40) | +8.69 (+8.00 to +9.39) | −2.55 (−3.24 to −1.86) |
-| Coordination Ring | 0.50 | −4.60 (−5.42 to −3.74) | +9.34 (+8.62 to +10.08) | −3.10 (−3.81 to −2.35) |
+| Cramped Room | 0.00 | −6.98 (−11.82 to −1.96) | +4.48 (+3.38 to +5.71) | −2.88 (−5.96 to +0.56) |
+| Cramped Room | 0.10 | −8.82 (−13.25 to −4.36) | +2.64 (+0.19 to +5.04) | −6.06 (−9.05 to −3.01) |
+| Cramped Room | 0.25 | −5.71 (−10.13 to −1.25) | +5.75 (+2.48 to +8.92) | −4.37 (−7.62 to −1.39) |
+| Cramped Room | 0.50 | −1.17 (−5.62 to +3.16) | +10.29 (+6.22 to +14.52) | −1.43 (−5.11 to +2.44) |
+| Coordination Ring | 0.00 | −7.02 (−7.87 to −6.22) | +6.92 (+6.32 to +7.47) | −2.47 (−3.08 to −1.92) |
+| Coordination Ring | 0.10 | −5.99 (−6.84 to −5.17) | +7.95 (+7.29 to +8.64) | −2.49 (−3.16 to −1.86) |
+| Coordination Ring | 0.25 | −5.25 (−6.12 to −4.40) | +8.69 (+8.00 to +9.39) | −2.45 (−3.14 to −1.77) |
+| Coordination Ring | 0.50 | −4.60 (−5.42 to −3.74) | +9.34 (+8.62 to +10.08) | −2.89 (−3.62 to −2.15) |
 
 On Cramped Room, the heuristic cut both blocked moves (−9.80) and duplicate
 commitments (−11.46). On Coordination Ring, it cut duplicate commitments
@@ -545,7 +546,7 @@ Room it had fewer blocked moves than silence at every cost and fewer
 duplicate commitments at every cost but 0.50. On Coordination Ring it had
 fewer duplicate commitments than silence at every cost, and more blocked
 moves. Against its matched random gate, it had fewer duplicate commitments
-on Coordination Ring at every cost (−2.55 to −3.10) and on Cramped Room at
+on Coordination Ring at every cost (−2.45 to −2.89) and on Cramped Room at
 0.10 and 0.25, and fewer blocked moves on Cramped Room at costs up to 0.25.
 On Coordination Ring it had more blocked moves than the random gate at three
 of the four costs. Fewer duplicate commitments is consistent with its
@@ -596,8 +597,8 @@ silence, which is the best a gate can do on these layouts. It came within
 1.50 of silence on Asymmetric Advantages. On Cramped Corridor it was within
 noise of silence at costs 0 and 0.10 and trailed it by 3.23 and 4.95 at 0.25
 and 0.50. On Asymmetric Advantages its matched random gate did as well
-(within 0.17), so there it learned to send less, not which conflicts to
-message. On Cramped Corridor it beat the matched random gate by 5.00 to 6.99
+(within 0.03), so there it learned to send less, not which conflicts to
+message. On Cramped Corridor it beat the matched random gate by 4.61 to 7.09
 at costs up to 0.25.
 
 ### Why sending lowers reward here
@@ -739,34 +740,34 @@ comparisons above. Every other comparison in this README is exploratory.
 
 | Gate | Layout | Cost | Gate − matched random | 95% interval | Holm p |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Table | Cramped Room | 0.00 | +2.09 | +0.49 to +3.62 | 0.170 |
-| Table | Cramped Room | 0.10 | +2.93 | +1.20 to +4.53 | 0.009 ✓ |
-| Table | Cramped Room | 0.25 | +3.56 | +1.82 to +5.30 | 0.008 ✓ |
-| Table | Cramped Room | 0.50 | +2.92 | +1.19 to +4.53 | 0.009 ✓ |
-| Table | Coordination Ring | 0.00 | +3.33 | +1.52 to +5.11 | 0.009 ✓ |
-| Table | Coordination Ring | 0.10 | +3.72 | +1.90 to +5.56 | 0.008 ✓ |
-| Table | Coordination Ring | 0.25 | +4.81 | +2.94 to +6.63 | 0.008 ✓ |
-| Table | Coordination Ring | 0.50 | +4.69 | +2.85 to +6.56 | 0.008 ✓ |
+| Table | Cramped Room | 0.00 | +2.12 | +0.56 to +3.65 | 0.189 |
+| Table | Cramped Room | 0.10 | +3.09 | +1.37 to +4.74 | 0.008 ✓ |
+| Table | Cramped Room | 0.25 | +3.52 | +1.77 to +5.26 | 0.008 ✓ |
+| Table | Cramped Room | 0.50 | +2.90 | +1.16 to +4.50 | 0.010 ✓ |
+| Table | Coordination Ring | 0.00 | +3.19 | +1.38 to +4.95 | 0.014 ✓ |
+| Table | Coordination Ring | 0.10 | +3.56 | +1.73 to +5.45 | 0.008 ✓ |
+| Table | Coordination Ring | 0.25 | +4.51 | +2.70 to +6.28 | 0.008 ✓ |
+| Table | Coordination Ring | 0.50 | +4.79 | +2.96 to +6.61 | 0.008 ✓ |
 | Table | Forced Coordination | 0.00 | +0.00 | +0.00 to +0.00 | 1.000 |
 | Table | Forced Coordination | 0.10 | +0.00 | +0.00 to +0.00 | 1.000 |
 | Table | Forced Coordination | 0.25 | +0.00 | +0.00 to +0.00 | 1.000 |
 | Table | Forced Coordination | 0.50 | +0.00 | +0.00 to +0.00 | 1.000 |
 | Table | Asymmetric Advantages | 0.00 | +0.00 | +0.00 to +0.00 | 1.000 |
-| Table | Asymmetric Advantages | 0.10 | +0.03 | +0.03 to +0.04 | 0.008 ✓ |
-| Table | Asymmetric Advantages | 0.25 | +0.08 | +0.07 to +0.10 | 0.008 ✓ |
-| Table | Asymmetric Advantages | 0.50 | +0.17 | +0.14 to +0.20 | 0.008 ✓ |
-| Table | Cramped Corridor | 0.00 | +6.99 | +3.18 to +9.10 | 0.008 ✓ |
-| Table | Cramped Corridor | 0.10 | +6.99 | +3.29 to +9.13 | 0.008 ✓ |
-| Table | Cramped Corridor | 0.25 | +5.00 | +1.41 to +7.45 | 0.151 |
-| Table | Cramped Corridor | 0.50 | +2.76 | -0.86 to +5.42 | 1.000 |
-| Linear | Cramped Room | 0.00 | +0.68 | -0.08 to +1.50 | 1.000 |
-| Linear | Cramped Room | 0.10 | +1.50 | +0.14 to +2.87 | 0.477 |
-| Linear | Cramped Room | 0.25 | +3.16 | +1.37 to +4.89 | 0.019 ✓ |
-| Linear | Cramped Room | 0.50 | +4.41 | +2.75 to +6.10 | 0.008 ✓ |
-| Linear | Coordination Ring | 0.00 | +3.51 | +1.97 to +5.09 | 0.008 ✓ |
-| Linear | Coordination Ring | 0.10 | +4.42 | +2.90 to +6.09 | 0.008 ✓ |
-| Linear | Coordination Ring | 0.25 | +7.64 | +5.84 to +9.59 | 0.008 ✓ |
-| Linear | Coordination Ring | 0.50 | +5.61 | +3.85 to +7.54 | 0.008 ✓ |
+| Table | Asymmetric Advantages | 0.10 | -0.00 | -0.01 to +0.01 | 1.000 |
+| Table | Asymmetric Advantages | 0.25 | -0.00 | -0.02 to +0.01 | 1.000 |
+| Table | Asymmetric Advantages | 0.50 | -0.00 | -0.03 to +0.03 | 1.000 |
+| Table | Cramped Corridor | 0.00 | +7.09 | +3.28 to +9.13 | 0.008 ✓ |
+| Table | Cramped Corridor | 0.10 | +5.91 | +2.14 to +8.00 | 0.032 ✓ |
+| Table | Cramped Corridor | 0.25 | +4.61 | +0.88 to +7.07 | 0.312 |
+| Table | Cramped Corridor | 0.50 | +3.45 | -0.25 to +6.14 | 1.000 |
+| Linear | Cramped Room | 0.00 | +0.93 | +0.10 to +1.86 | 0.803 |
+| Linear | Cramped Room | 0.10 | +1.48 | +0.09 to +2.88 | 0.673 |
+| Linear | Cramped Room | 0.25 | +3.09 | +1.28 to +4.86 | 0.035 ✓ |
+| Linear | Cramped Room | 0.50 | +4.45 | +2.79 to +6.12 | 0.008 ✓ |
+| Linear | Coordination Ring | 0.00 | +3.16 | +1.65 to +4.72 | 0.008 ✓ |
+| Linear | Coordination Ring | 0.10 | +4.12 | +2.59 to +5.71 | 0.008 ✓ |
+| Linear | Coordination Ring | 0.25 | +7.49 | +5.67 to +9.44 | 0.008 ✓ |
+| Linear | Coordination Ring | 0.50 | +5.54 | +3.77 to +7.45 | 0.008 ✓ |
 | Linear | Forced Coordination | 0.00 | +0.00 | +0.00 to +0.00 | 1.000 |
 | Linear | Forced Coordination | 0.10 | +0.00 | +0.00 to +0.00 | 1.000 |
 | Linear | Forced Coordination | 0.25 | +0.00 | +0.00 to +0.00 | 1.000 |
@@ -775,10 +776,10 @@ comparisons above. Every other comparison in this README is exploratory.
 | Linear | Asymmetric Advantages | 0.10 | +0.00 | +0.00 to +0.00 | 1.000 |
 | Linear | Asymmetric Advantages | 0.25 | +0.00 | +0.00 to +0.00 | 1.000 |
 | Linear | Asymmetric Advantages | 0.50 | +0.00 | +0.00 to +0.00 | 1.000 |
-| Linear | Cramped Corridor | 0.00 | +11.03 | +8.54 to +13.45 | 0.008 ✓ |
-| Linear | Cramped Corridor | 0.10 | +9.02 | +6.61 to +10.94 | 0.008 ✓ |
-| Linear | Cramped Corridor | 0.25 | +7.09 | +5.17 to +8.87 | 0.008 ✓ |
-| Linear | Cramped Corridor | 0.50 | +5.55 | +3.80 to +7.24 | 0.008 ✓ |
+| Linear | Cramped Corridor | 0.00 | +10.52 | +7.97 to +12.76 | 0.008 ✓ |
+| Linear | Cramped Corridor | 0.10 | +7.95 | +5.70 to +9.97 | 0.008 ✓ |
+| Linear | Cramped Corridor | 0.25 | +5.50 | +3.71 to +7.15 | 0.008 ✓ |
+| Linear | Cramped Corridor | 0.50 | +4.89 | +3.35 to +6.51 | 0.008 ✓ |
 
 ✓ marks a Holm-corrected p-value below 0.05 across all 40 tests. The table
 gate passes on Cramped Room from cost 0.10, on Coordination Ring at every
@@ -786,9 +787,11 @@ cost, and on Cramped Corridor at costs 0 and 0.10. The linear gate passes on
 Coordination Ring and Cramped Corridor at every cost and on Cramped Room
 from cost 0.25. Forced Coordination is 0 throughout because neither gate
 ever has an eligible conflict there. On Asymmetric Advantages the linear
-gate and its random gate both send nothing, and the table gate's small
-passing differences (+0.03 to +0.17) come from sending 0.34 fewer messages
-per episode than its random gate, not from better timing.
+gate and its random gate both send nothing, and the table gate is within
+noise of its random gate (−0.00 at every cost). An earlier version passed
+there with small differences (+0.03 to +0.17); those came from its random
+gate sending 0.34 more messages per episode, and they went away once the
+random gate was matched to the gate's held-out message count.
 
 ## Two-recipe kitchen (go/no-go)
 
@@ -920,21 +923,21 @@ IQM adjusted reward per episode:
 
 | Kitchen | Cost | Silent | Always send | Heuristic | Learned | Matched random | Learned messages |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| One recipe | 0.00 | 272.40 | 302.32 | 302.32 | 304.56 | 288.75 | 23.72 |
-| One recipe | 0.10 | 272.40 | 262.32 | 292.69 | 300.39 | 285.32 | 21.38 |
+| One recipe | 0.00 | 272.40 | 302.32 | 302.32 | 304.56 | 288.87 | 23.72 |
+| One recipe | 0.10 | 272.40 | 262.32 | 292.69 | 300.39 | 285.35 | 21.38 |
 | One recipe | 0.25 | 272.40 | 202.32 | 278.25 | 296.52 | 281.21 | 18.36 |
-| One recipe | 0.50 | 272.40 | 102.32 | 254.12 | 291.45 | 275.50 | 13.85 |
-| One recipe | 0.75 | 272.40 | 2.32 | 229.91 | 285.12 | 271.99 | 11.88 |
+| One recipe | 0.50 | 272.40 | 102.32 | 254.12 | 291.45 | 275.74 | 13.85 |
+| One recipe | 0.75 | 272.40 | 2.32 | 229.91 | 285.12 | 272.21 | 11.88 |
 | One recipe | 1.00 | 272.40 | −97.68 | 205.74 | 283.03 | 269.52 | 10.10 |
-| One recipe | 1.50 | 272.40 | −297.68 | 157.46 | 279.32 | 265.39 | 8.59 |
-| One recipe | 2.00 | 272.40 | −497.68 | 109.45 | 275.71 | 262.15 | 7.89 |
-| Two recipes | 0.00 | 251.44 | 280.80 | 280.80 | 270.32 | 271.47 | 31.89 |
-| Two recipes | 0.10 | 251.44 | 240.80 | 271.70 | 267.87 | 266.32 | 27.89 |
-| Two recipes | 0.25 | 251.44 | 180.80 | 258.06 | 263.58 | 261.02 | 23.96 |
-| Two recipes | 0.50 | 251.44 | 80.80 | 235.27 | 257.20 | 254.42 | 19.18 |
-| Two recipes | 0.75 | 251.44 | −19.20 | 212.45 | 252.81 | 249.34 | 15.04 |
-| Two recipes | 1.00 | 251.44 | −119.20 | 189.68 | 250.86 | 247.30 | 11.14 |
-| Two recipes | 1.50 | 251.44 | −319.20 | 143.83 | 249.79 | 244.40 | 7.78 |
+| One recipe | 1.50 | 272.40 | −297.68 | 157.46 | 279.32 | 265.30 | 8.59 |
+| One recipe | 2.00 | 272.40 | −497.68 | 109.45 | 275.71 | 261.89 | 7.89 |
+| Two recipes | 0.00 | 251.44 | 280.80 | 280.80 | 270.32 | 271.61 | 31.89 |
+| Two recipes | 0.10 | 251.44 | 240.80 | 271.70 | 267.87 | 266.30 | 27.89 |
+| Two recipes | 0.25 | 251.44 | 180.80 | 258.06 | 263.58 | 261.41 | 23.96 |
+| Two recipes | 0.50 | 251.44 | 80.80 | 235.27 | 257.20 | 254.22 | 19.18 |
+| Two recipes | 0.75 | 251.44 | −19.20 | 212.45 | 252.81 | 249.28 | 15.04 |
+| Two recipes | 1.00 | 251.44 | −119.20 | 189.68 | 250.86 | 247.33 | 11.14 |
+| Two recipes | 1.50 | 251.44 | −319.20 | 143.83 | 249.79 | 244.39 | 7.78 |
 | Two recipes | 2.00 | 251.44 | −519.20 | 97.26 | 249.49 | 243.71 | 5.73 |
 
 **Always-send helps about as much in both kitchens:** +29.36 (+26.88 to
@@ -961,29 +964,29 @@ information a watching agent already has.
 **Primary comparison: orders, learned minus its matched random gate.** In the
 two-recipe kitchen the learned gate is no better than random sending at
 cost 0 (−0.06 orders) and only slightly better at higher costs (+0.08 to
-+0.28 by IQM, +0.00 to +0.18 by mean). In the one-recipe control it beats
-random at every cost by +0.60 to +0.82 orders. Paired differences in
++0.28 by IQM, −0.02 to +0.18 by mean). In the one-recipe control it beats
+random at every cost by +0.59 to +0.79 orders. Paired differences in
 completed orders per episode, IQM with bootstrap 95% intervals, and the
 mean difference:
 
 | Kitchen | Cost | Learned − random | Mean | Learned − heuristic | Mean | Learned − silent | Mean |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Two recipes | 0.00 | −0.06 (−0.15 to +0.04) | −0.09 | −0.52 (−0.63 to −0.42) | −0.71 | +0.94 (+0.81 to +1.06) | +0.81 |
-| Two recipes | 0.10 | +0.08 (−0.00 to +0.17) | +0.00 | −0.50 (−0.61 to −0.40) | −0.73 | +0.97 (+0.83 to +1.08) | +0.79 |
-| Two recipes | 0.25 | +0.14 (+0.04 to +0.23) | +0.04 | −0.54 (−0.66 to −0.44) | −0.79 | +0.93 (+0.79 to +1.05) | +0.73 |
-| Two recipes | 0.50 | +0.15 (+0.01 to +0.28) | +0.03 | −0.65 (−0.81 to −0.50) | −0.90 | +0.82 (+0.65 to +0.98) | +0.62 |
+| Two recipes | 0.00 | −0.06 (−0.15 to +0.03) | −0.10 | −0.52 (−0.63 to −0.42) | −0.71 | +0.94 (+0.81 to +1.06) | +0.81 |
+| Two recipes | 0.10 | +0.08 (−0.01 to +0.17) | −0.02 | −0.50 (−0.61 to −0.40) | −0.73 | +0.97 (+0.83 to +1.08) | +0.79 |
+| Two recipes | 0.25 | +0.11 (+0.01 to +0.20) | +0.02 | −0.54 (−0.66 to −0.44) | −0.79 | +0.93 (+0.79 to +1.05) | +0.73 |
+| Two recipes | 0.50 | +0.17 (+0.03 to +0.31) | +0.06 | −0.65 (−0.81 to −0.50) | −0.90 | +0.82 (+0.65 to +0.98) | +0.62 |
 | Two recipes | 0.75 | +0.20 (+0.06 to +0.34) | +0.06 | −0.78 (−0.94 to −0.63) | −1.06 | +0.69 (+0.52 to +0.84) | +0.47 |
 | Two recipes | 1.00 | +0.19 (+0.03 to +0.33) | +0.11 | −0.90 (−1.06 to −0.74) | −1.12 | +0.57 (+0.39 to +0.73) | +0.40 |
-| Two recipes | 1.50 | +0.25 (+0.11 to +0.39) | +0.14 | −0.96 (−1.11 to −0.80) | −1.20 | +0.51 (+0.34 to +0.68) | +0.32 |
+| Two recipes | 1.50 | +0.24 (+0.11 to +0.39) | +0.14 | −0.96 (−1.11 to −0.80) | −1.20 | +0.51 (+0.34 to +0.68) | +0.32 |
 | Two recipes | 2.00 | +0.28 (+0.14 to +0.41) | +0.18 | −0.98 (−1.13 to −0.83) | −1.22 | +0.49 (+0.33 to +0.64) | +0.30 |
-| One recipe | 0.00 | +0.79 (+0.64 to +0.94) | +0.63 | +0.11 (−0.08 to +0.30) | +0.03 | +1.61 (+1.43 to +1.78) | +1.62 |
-| One recipe | 0.10 | +0.76 (+0.60 to +0.91) | +0.62 | +0.02 (−0.17 to +0.21) | −0.03 | +1.52 (+1.34 to +1.69) | +1.56 |
+| One recipe | 0.00 | +0.78 (+0.64 to +0.93) | +0.62 | +0.11 (−0.08 to +0.30) | +0.03 | +1.61 (+1.43 to +1.78) | +1.62 |
+| One recipe | 0.10 | +0.75 (+0.60 to +0.91) | +0.62 | +0.02 (−0.17 to +0.21) | −0.03 | +1.52 (+1.34 to +1.69) | +1.56 |
 | One recipe | 0.25 | +0.77 (+0.62 to +0.92) | +0.67 | −0.03 (−0.20 to +0.15) | −0.04 | +1.46 (+1.29 to +1.64) | +1.55 |
-| One recipe | 0.50 | +0.82 (+0.65 to +0.98) | +0.79 | −0.17 (−0.38 to +0.03) | −0.10 | +1.33 (+1.15 to +1.51) | +1.49 |
-| One recipe | 0.75 | +0.62 (+0.46 to +0.77) | +0.72 | −0.42 (−0.63 to −0.22) | −0.23 | +1.08 (+0.91 to +1.24) | +1.36 |
+| One recipe | 0.50 | +0.79 (+0.63 to +0.96) | +0.77 | −0.17 (−0.38 to +0.03) | −0.10 | +1.33 (+1.15 to +1.51) | +1.49 |
+| One recipe | 0.75 | +0.62 (+0.47 to +0.78) | +0.73 | −0.42 (−0.63 to −0.22) | −0.23 | +1.08 (+0.91 to +1.24) | +1.36 |
 | One recipe | 1.00 | +0.63 (+0.49 to +0.77) | +0.77 | −0.49 (−0.68 to −0.31) | −0.28 | +1.00 (+0.85 to +1.17) | +1.31 |
-| One recipe | 1.50 | +0.63 (+0.49 to +0.78) | +0.78 | −0.55 (−0.74 to −0.35) | −0.33 | +0.95 (+0.78 to +1.11) | +1.26 |
-| One recipe | 2.00 | +0.60 (+0.46 to +0.74) | +0.76 | −0.60 (−0.79 to −0.40) | −0.37 | +0.90 (+0.74 to +1.06) | +1.22 |
+| One recipe | 1.50 | +0.63 (+0.49 to +0.77) | +0.77 | −0.55 (−0.74 to −0.35) | −0.33 | +0.95 (+0.78 to +1.11) | +1.26 |
+| One recipe | 2.00 | +0.59 (+0.45 to +0.74) | +0.75 | −0.60 (−0.79 to −0.40) | −0.37 | +0.90 (+0.74 to +1.06) | +1.22 |
 
 In the two-recipe kitchen the learned gate completes fewer orders than the
 heuristic at every cost. In the control it is within noise of the heuristic
@@ -995,22 +998,22 @@ differences, IQM with bootstrap 95% intervals:
 
 | Kitchen | Cost | Learned − random | Learned − heuristic | Learned − silent | Always send − silent |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Two recipes | 0.00 | −1.15 (−2.94 to +0.76) | −10.48 (−12.64 to −8.48) | +18.88 (+16.24 to +21.20) | +29.36 (+26.88 to +31.60) |
-| Two recipes | 0.10 | +1.55 (−0.28 to +3.34) | −3.83 (−5.99 to −1.95) | +16.43 (+13.69 to +18.72) | −10.64 (−13.12 to −8.40) |
-| Two recipes | 0.25 | +2.56 (+0.41 to +4.40) | +5.53 (+3.04 to +7.52) | +12.14 (+9.18 to +14.48) | −70.64 (−73.12 to −68.40) |
-| Two recipes | 0.50 | +2.78 (+0.13 to +5.34) | +21.92 (+18.67 to +24.83) | +5.76 (+2.44 to +8.82) | −170.64 (−173.12 to −168.40) |
-| Two recipes | 0.75 | +3.47 (+1.11 to +5.83) | +40.36 (+37.44 to +43.28) | +1.37 (−1.61 to +4.16) | −270.64 (−273.12 to −268.40) |
-| Two recipes | 1.00 | +3.56 (+0.71 to +6.08) | +61.18 (+57.89 to +64.54) | −0.58 (−3.98 to +2.26) | −370.64 (−373.12 to −368.40) |
-| Two recipes | 1.50 | +5.39 (+2.88 to +7.96) | +105.96 (+102.68 to +109.50) | −1.65 (−4.76 to +1.35) | −570.64 (−573.12 to −568.40) |
+| Two recipes | 0.00 | −1.29 (−3.07 to +0.61) | −10.48 (−12.64 to −8.48) | +18.88 (+16.24 to +21.20) | +29.36 (+26.88 to +31.60) |
+| Two recipes | 0.10 | +1.57 (−0.29 to +3.40) | −3.83 (−5.99 to −1.95) | +16.43 (+13.69 to +18.72) | −10.64 (−13.12 to −8.40) |
+| Two recipes | 0.25 | +2.17 (+0.09 to +4.02) | +5.53 (+3.04 to +7.52) | +12.14 (+9.18 to +14.48) | −70.64 (−73.12 to −68.40) |
+| Two recipes | 0.50 | +2.98 (+0.39 to +5.54) | +21.92 (+18.67 to +24.83) | +5.76 (+2.44 to +8.82) | −170.64 (−173.12 to −168.40) |
+| Two recipes | 0.75 | +3.53 (+1.20 to +5.91) | +40.36 (+37.44 to +43.28) | +1.37 (−1.61 to +4.16) | −270.64 (−273.12 to −268.40) |
+| Two recipes | 1.00 | +3.54 (+0.69 to +6.06) | +61.18 (+57.89 to +64.54) | −0.58 (−3.98 to +2.26) | −370.64 (−373.12 to −368.40) |
+| Two recipes | 1.50 | +5.40 (+2.90 to +7.98) | +105.96 (+102.68 to +109.50) | −1.65 (−4.76 to +1.35) | −570.64 (−573.12 to −568.40) |
 | Two recipes | 2.00 | +5.78 (+3.31 to +8.15) | +152.23 (+148.46 to +155.92) | −1.95 (−4.83 to +0.78) | −770.64 (−773.12 to −768.40) |
-| One recipe | 0.00 | +15.81 (+12.83 to +18.77) | +2.24 (−1.60 to +5.92) | +32.16 (+28.56 to +35.52) | +29.92 (+26.64 to +33.36) |
-| One recipe | 0.10 | +15.08 (+12.02 to +18.01) | +7.70 (+3.97 to +11.20) | +27.99 (+24.40 to +31.30) | −10.08 (−13.36 to −6.64) |
+| One recipe | 0.00 | +15.69 (+12.71 to +18.60) | +2.24 (−1.60 to +5.92) | +32.16 (+28.56 to +35.52) | +29.92 (+26.64 to +33.36) |
+| One recipe | 0.10 | +15.04 (+11.99 to +17.96) | +7.70 (+3.97 to +11.20) | +27.99 (+24.40 to +31.30) | −10.08 (−13.36 to −6.64) |
 | One recipe | 0.25 | +15.31 (+12.34 to +18.21) | +18.27 (+15.12 to +21.43) | +24.12 (+20.82 to +27.53) | −70.08 (−73.36 to −66.64) |
-| One recipe | 0.50 | +15.95 (+12.89 to +18.88) | +37.33 (+33.94 to +40.64) | +19.05 (+15.73 to +22.40) | −170.08 (−173.36 to −166.64) |
-| One recipe | 0.75 | +13.13 (+10.48 to +15.91) | +55.22 (+51.98 to +58.49) | +12.72 (+9.70 to +15.71) | −270.08 (−273.36 to −266.64) |
-| One recipe | 1.00 | +13.51 (+11.10 to +15.97) | +77.29 (+74.21 to +80.31) | +10.63 (+7.82 to +13.55) | −370.08 (−373.36 to −366.64) |
-| One recipe | 1.50 | +13.93 (+11.50 to +16.42) | +121.86 (+118.49 to +125.43) | +6.92 (+4.04 to +9.85) | −570.08 (−573.36 to −566.64) |
-| One recipe | 2.00 | +13.56 (+11.19 to +15.87) | +166.26 (+162.46 to +170.02) | +3.31 (+0.62 to +6.04) | −770.08 (−773.36 to −766.64) |
+| One recipe | 0.50 | +15.71 (+12.73 to +18.66) | +37.33 (+33.94 to +40.64) | +19.05 (+15.73 to +22.40) | −170.08 (−173.36 to −166.64) |
+| One recipe | 0.75 | +12.92 (+10.26 to +15.70) | +55.22 (+51.98 to +58.49) | +12.72 (+9.70 to +15.71) | −270.08 (−273.36 to −266.64) |
+| One recipe | 1.00 | +13.51 (+11.12 to +15.97) | +77.29 (+74.21 to +80.31) | +10.63 (+7.82 to +13.55) | −370.08 (−373.36 to −366.64) |
+| One recipe | 1.50 | +14.01 (+11.58 to +16.47) | +121.86 (+118.49 to +125.43) | +6.92 (+4.04 to +9.85) | −570.08 (−573.36 to −566.64) |
+| One recipe | 2.00 | +13.82 (+11.46 to +16.15) | +166.26 (+162.46 to +170.02) | +3.31 (+0.62 to +6.04) | −770.08 (−773.36 to −766.64) |
 
 The cost-0 check (learned − heuristic ≥ 0) fails in the two-recipe kitchen
 (−10.48) and passes in the control. The held-out message budgets match
@@ -1018,7 +1021,7 @@ within 5% at every cost in both kitchens.
 
 **The learned gate mixes more soups than silence.** In the two-recipe
 kitchen silence ruins 0.51 soups per episode (mean) and the matched random
-gate 0.42 to 0.76, but the learned gate ruins 1.07 to 1.21 at every cost.
+gate 0.41 to 0.77, but the learned gate ruins 1.07 to 1.21 at every cost.
 We traced seeds 2000–2099 with the cost-0 gate refit from the same training
 data. Every one of its 113 ruined soups came from a race in which no message
 was sent on that tick or the one before. It sends at only 33% of its
@@ -1050,7 +1053,7 @@ against the heuristic's 93.13 (means), and 0.50 (+0.41 to +0.62) more than gate 
 Its largest fitted gap between sending and silence is on path overlap
 (+1.63 per 10 shared tiles), then the sender's steps (−0.78) and lead
 (−0.67), then the mixing-race flag (+0.53). Through cost 1.0 it beats its
-matched random gate on orders (+0.12 to +0.81).
+matched random gate on orders (+0.09 to +0.80).
 
 **From cost 0.5 it sends almost nothing, and in the control that costs
 orders.** In the one-recipe control Gate E sends 2.21 messages per episode
@@ -1068,19 +1071,19 @@ interval, and the mean difference.
 
 | Kitchen | Cost | Gate E − its random | Mean | Gate E − gate D | Mean | Gate E − heuristic | Mean | Gate E messages | Gate D messages |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Two recipes | 0.00 | +0.12 (+0.07 to +0.19) | +0.27 | +0.50 (+0.41 to +0.62) | +0.71 | −0.02 (−0.07 to +0.04) | +0.00 | 57.80 | 32.92 |
-| Two recipes | 0.10 | +0.26 (+0.23 to +0.33) | +0.40 | +0.46 (+0.38 to +0.57) | +0.68 | −0.04 (−0.10 to +0.02) | −0.05 | 42.14 | 28.79 |
-| Two recipes | 0.25 | +0.81 (+0.73 to +0.87) | +0.60 | +0.47 (+0.36 to +0.58) | +0.38 | −0.06 (−0.17 to +0.00) | −0.42 | 18.87 | 24.80 |
-| Two recipes | 0.50 | +0.31 (+0.17 to +0.45) | +0.30 | −0.36 (−0.55 to −0.15) | −0.26 | −1.00 (−1.17 to −0.85) | −1.16 | 4.17 | 19.96 |
-| Two recipes | 0.75 | +0.36 (+0.22 to +0.49) | +0.34 | −0.19 (−0.38 to +0.02) | −0.08 | −0.97 (−1.13 to −0.82) | −1.13 | 3.50 | 15.64 |
-| Two recipes | 1.00 | +0.38 (+0.24 to +0.51) | +0.35 | −0.08 (−0.29 to +0.12) | −0.02 | −0.98 (−1.15 to −0.82) | −1.15 | 1.99 | 11.51 |
-| Two recipes | 1.50 | +0.02 (+0.00 to +0.05) | +0.03 | −0.49 (−0.66 to −0.32) | −0.30 | −1.44 (−1.56 to −1.31) | −1.50 | 0.08 | 7.99 |
+| Two recipes | 0.00 | +0.09 (+0.04 to +0.16) | +0.24 | +0.50 (+0.41 to +0.62) | +0.71 | −0.02 (−0.07 to +0.04) | +0.00 | 57.80 | 32.92 |
+| Two recipes | 0.10 | +0.24 (+0.21 to +0.31) | +0.37 | +0.46 (+0.38 to +0.57) | +0.68 | −0.04 (−0.10 to +0.02) | −0.05 | 42.14 | 28.79 |
+| Two recipes | 0.25 | +0.80 (+0.72 to +0.86) | +0.58 | +0.47 (+0.36 to +0.58) | +0.38 | −0.06 (−0.17 to +0.00) | −0.42 | 18.87 | 24.80 |
+| Two recipes | 0.50 | +0.30 (+0.16 to +0.44) | +0.30 | −0.36 (−0.55 to −0.15) | −0.26 | −1.00 (−1.17 to −0.85) | −1.16 | 4.17 | 19.96 |
+| Two recipes | 0.75 | +0.35 (+0.21 to +0.49) | +0.33 | −0.19 (−0.38 to +0.02) | −0.08 | −0.97 (−1.13 to −0.82) | −1.13 | 3.50 | 15.64 |
+| Two recipes | 1.00 | +0.38 (+0.25 to +0.51) | +0.35 | −0.08 (−0.29 to +0.12) | −0.02 | −0.98 (−1.15 to −0.82) | −1.15 | 1.99 | 11.51 |
+| Two recipes | 1.50 | +0.01 (−0.01 to +0.04) | +0.03 | −0.49 (−0.66 to −0.32) | −0.30 | −1.44 (−1.56 to −1.31) | −1.50 | 0.08 | 7.99 |
 | Two recipes | 2.00 | +0.00 (+0.00 to +0.00) | +0.00 | −0.49 (−0.64 to −0.33) | −0.30 | −1.47 (−1.58 to −1.34) | −1.52 | 0.00 | 5.86 |
 | One recipe | 0.00 | +0.37 (+0.21 to +0.51) | +0.25 | −0.04 (−0.22 to +0.13) | −0.01 | +0.07 (−0.12 to +0.25) | +0.02 | 53.86 | 25.26 |
-| One recipe | 0.10 | +0.50 (+0.34 to +0.64) | +0.46 | −0.13 (−0.32 to +0.05) | −0.03 | −0.11 (−0.30 to +0.08) | −0.06 | 27.77 | 22.95 |
-| One recipe | 0.25 | +0.50 (+0.40 to +0.65) | +0.69 | −0.56 (−0.74 to −0.36) | −0.29 | −0.60 (−0.76 to −0.38) | −0.33 | 10.85 | 19.88 |
-| One recipe | 0.50 | −0.01 (−0.08 to +0.07) | −0.10 | −1.30 (−1.48 to −1.13) | −1.46 | −1.47 (−1.65 to −1.30) | −1.56 | 2.21 | 14.55 |
-| One recipe | 0.75 | +0.01 (−0.03 to +0.05) | −0.03 | −1.06 (−1.24 to −0.89) | −1.36 | −1.48 (−1.66 to −1.32) | −1.59 | 0.32 | 12.17 |
+| One recipe | 0.10 | +0.50 (+0.35 to +0.65) | +0.46 | −0.13 (−0.32 to +0.05) | −0.03 | −0.11 (−0.30 to +0.08) | −0.06 | 27.77 | 22.95 |
+| One recipe | 0.25 | +0.49 (+0.39 to +0.64) | +0.68 | −0.56 (−0.74 to −0.36) | −0.29 | −0.60 (−0.76 to −0.38) | −0.33 | 10.85 | 19.88 |
+| One recipe | 0.50 | −0.02 (−0.10 to +0.05) | −0.12 | −1.30 (−1.48 to −1.13) | −1.46 | −1.47 (−1.65 to −1.30) | −1.56 | 2.21 | 14.55 |
+| One recipe | 0.75 | +0.02 (−0.03 to +0.06) | −0.02 | −1.06 (−1.24 to −0.89) | −1.36 | −1.48 (−1.66 to −1.32) | −1.59 | 0.32 | 12.17 |
 | One recipe | 1.00 | +0.00 (+0.00 to +0.00) | +0.00 | −1.00 (−1.17 to −0.85) | −1.31 | −1.50 (−1.67 to −1.33) | −1.59 | 0.00 | 10.15 |
 | One recipe | 1.50 | +0.00 (+0.00 to +0.00) | +0.00 | −0.95 (−1.11 to −0.78) | −1.26 | −1.50 (−1.67 to −1.33) | −1.59 | 0.00 | 8.59 |
 | One recipe | 2.00 | +0.00 (+0.00 to +0.00) | +0.00 | −0.90 (−1.06 to −0.74) | −1.22 | −1.50 (−1.67 to −1.33) | −1.59 | 0.00 | 7.93 |
@@ -1089,30 +1092,32 @@ Adjusted reward, paired IQM differences with bootstrap 95% intervals:
 
 | Kitchen | Cost | Gate E − its random | Gate E − gate D | Gate E − heuristic | Gate E − silent |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Two recipes | 0.00 | +2.34 (+1.43 to +3.76) | +10.08 (+8.24 to +12.32) | −0.40 (−1.44 to +0.72) | +28.96 (+26.80 to +31.12) |
-| Two recipes | 0.10 | +5.43 (+4.77 to +6.66) | +8.18 (+6.48 to +10.29) | +4.35 (+3.17 to +5.56) | +24.62 (+22.58 to +26.68) |
-| Two recipes | 0.25 | +15.70 (+14.20 to +16.82) | +10.64 (+8.48 to +12.90) | +16.16 (+14.25 to +17.51) | +22.78 (+20.29 to +24.78) |
-| Two recipes | 0.50 | +5.99 (+3.26 to +8.73) | +1.43 (−2.25 to +5.39) | +23.36 (+20.20 to +26.48) | +7.19 (+4.26 to +9.99) |
-| Two recipes | 0.75 | +7.07 (+4.42 to +9.69) | +5.98 (+2.51 to +9.56) | +46.34 (+43.10 to +49.44) | +7.35 (+4.43 to +10.07) |
-| Two recipes | 1.00 | +7.33 (+4.76 to +9.86) | +8.28 (+4.46 to +11.99) | +69.46 (+65.83 to +73.01) | +7.70 (+5.00 to +10.20) |
-| Two recipes | 1.50 | +0.41 (+0.03 to +0.87) | +2.06 (−0.90 to +5.16) | +108.02 (+104.98 to +111.54) | +0.41 (+0.03 to +0.87) |
+| Two recipes | 0.00 | +1.73 (+0.79 to +3.18) | +10.08 (+8.24 to +12.32) | −0.40 (−1.44 to +0.72) | +28.96 (+26.80 to +31.12) |
+| Two recipes | 0.10 | +5.09 (+4.36 to +6.40) | +8.18 (+6.48 to +10.29) | +4.35 (+3.17 to +5.56) | +24.62 (+22.58 to +26.68) |
+| Two recipes | 0.25 | +15.53 (+14.05 to +16.67) | +10.64 (+8.48 to +12.90) | +16.16 (+14.25 to +17.51) | +22.78 (+20.29 to +24.78) |
+| Two recipes | 0.50 | +6.02 (+3.34 to +8.76) | +1.43 (−2.25 to +5.39) | +23.36 (+20.20 to +26.48) | +7.19 (+4.26 to +9.99) |
+| Two recipes | 0.75 | +7.11 (+4.43 to +9.79) | +5.98 (+2.51 to +9.56) | +46.34 (+43.10 to +49.44) | +7.35 (+4.43 to +10.07) |
+| Two recipes | 1.00 | +7.58 (+5.08 to +10.06) | +8.28 (+4.46 to +11.99) | +69.46 (+65.83 to +73.01) | +7.70 (+5.00 to +10.20) |
+| Two recipes | 1.50 | +0.32 (−0.13 to +0.86) | +2.06 (−0.90 to +5.16) | +108.02 (+104.98 to +111.54) | +0.41 (+0.03 to +0.87) |
 | Two recipes | 2.00 | +0.00 (+0.00 to +0.00) | +1.95 (−0.78 to +4.83) | +154.18 (+150.70 to +157.88) | +0.00 (+0.00 to +0.00) |
-| One recipe | 0.00 | +7.38 (+4.28 to +10.23) | −0.88 (−4.40 to +2.64) | +1.36 (−2.32 to +5.04) | +31.28 (+27.84 to +34.80) |
-| One recipe | 0.10 | +10.03 (+7.03 to +12.79) | −2.99 (−6.57 to +0.60) | +4.71 (+1.01 to +8.36) | +25.00 (+21.65 to +28.26) |
-| One recipe | 0.25 | +10.36 (+8.35 to +13.23) | −8.53 (−11.98 to −4.55) | +9.74 (+6.66 to +13.61) | +15.60 (+13.05 to +18.71) |
-| One recipe | 0.50 | −0.29 (−1.80 to +1.25) | −19.75 (−22.95 to −16.51) | +17.58 (+14.72 to +20.39) | −0.70 (−2.25 to +0.87) |
-| One recipe | 0.75 | +0.25 (−0.59 to +1.13) | −12.76 (−15.88 to −9.65) | +42.45 (+39.61 to +45.31) | −0.04 (−0.89 to +0.81) |
+| One recipe | 0.00 | +7.37 (+4.25 to +10.18) | −0.88 (−4.40 to +2.64) | +1.36 (−2.32 to +5.04) | +31.28 (+27.84 to +34.80) |
+| One recipe | 0.10 | +10.14 (+7.16 to +12.92) | −2.99 (−6.57 to +0.60) | +4.71 (+1.01 to +8.36) | +25.00 (+21.65 to +28.26) |
+| One recipe | 0.25 | +10.23 (+8.24 to +13.07) | −8.53 (−11.98 to −4.55) | +9.74 (+6.66 to +13.61) | +15.60 (+13.05 to +18.71) |
+| One recipe | 0.50 | −0.44 (−1.97 to +1.07) | −19.75 (−22.95 to −16.51) | +17.58 (+14.72 to +20.39) | −0.70 (−2.25 to +0.87) |
+| One recipe | 0.75 | +0.34 (−0.52 to +1.23) | −12.76 (−15.88 to −9.65) | +42.45 (+39.61 to +45.31) | −0.04 (−0.89 to +0.81) |
 | One recipe | 1.00 | +0.00 (+0.00 to +0.00) | −10.63 (−13.55 to −7.82) | +66.66 (+63.88 to +69.42) | +0.00 (+0.00 to +0.00) |
 | One recipe | 1.50 | +0.00 (+0.00 to +0.00) | −6.92 (−9.85 to −4.04) | +114.94 (+111.76 to +118.12) | +0.00 (+0.00 to +0.00) |
 | One recipe | 2.00 | +0.00 (+0.00 to +0.00) | −3.31 (−6.04 to −0.62) | +162.95 (+159.32 to +166.74) | +0.00 (+0.00 to +0.00) |
 
 Messages are means per held-out episode. The cost-0 check (Gate E −
 heuristic ≥ 0 in adjusted reward) passes in the control (+1.36) and fails
-narrowly in the two-recipe kitchen (−0.40, −1.44 to +0.72). Gate E's held-out
-message budget misses the 5% match at several costs where it sends few
-messages: two recipes at 0, 0.5, 1.0 and 1.5 (7%, 11%, 6%, and 0.08 against 0
-messages), and the control at 0.5 and 0.75 (13% and 26%, at 2.21 and 0.32
-messages). Its comparisons with random at those costs are less exact.
+narrowly in the two-recipe kitchen (−0.40, −1.44 to +0.72). Every matched
+random gate sends within 5% of its gate's held-out messages except Gate E's
+in the two-recipe kitchen at costs 1.0 and 1.5, where Gate E sends almost
+nothing: 2.11 against 1.99 messages (6%) and 0.09 against 0.08 (14%). Both
+gaps are 0.12 messages or less. The random rate is measured on the
+calibration seeds, so what remains is the random gate sending slightly
+differently on the held-out seeds at the same rate.
 
 ## Hidden intent (go/no-go)
 
@@ -1386,7 +1391,7 @@ the public nearest-task script, the primary script and a watching receiver
 1, blind). It was fit at every message cost on training seeds 1000–1999,
 and evaluated on held-out seeds 2000–2499 against watching (the silent
 gate), always-send, the heuristic and a random gate. The random gate has
-the learned gate's eligibility and its calibration budget. Gate E is fit
+the learned gate's eligibility and its message budget. Gate E is fit
 on the same probes with its own matched random gate; see [Gate E at each
 observation level](#gate-e-at-each-observation-level). Adding it left every
 gate D number in the results file unchanged.
@@ -1431,16 +1436,16 @@ exactly, since a blind watcher plays like silence.
 
 | Cost | Learned − random, orders | Mean | Learned − random, adjusted reward | Mean | Learned messages (IQM) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | +0.02 (−0.11 to +0.15) | −0.03 | +0.47 (−2.25 to +2.94) | −0.67 | 21.89 |
-| 0.10 | +0.11 (−0.03 to +0.23) | +0.03 | +1.95 (−0.76 to +4.41) | +0.53 | 19.60 |
-| 0.25 | +0.05 (−0.08 to +0.19) | +0.03 | +0.79 (−1.81 to +3.51) | +0.47 | 17.20 |
-| 0.50 | +0.24 (+0.11 to +0.35) | +0.18 | +4.21 (+1.70 to +6.50) | +3.32 | 14.13 |
-| 0.75 | +0.20 (+0.06 to +0.35) | +0.13 | +3.77 (+1.09 to +6.50) | +2.70 | 11.72 |
-| 1.00 | +0.27 (+0.13 to +0.41) | +0.21 | +5.09 (+2.45 to +7.83) | +3.77 | 10.24 |
-| 1.50 | +0.34 (+0.20 to +0.47) | +0.25 | +6.96 (+4.37 to +9.41) | +5.08 | 8.03 |
-| 2.00 | +0.22 (+0.09 to +0.36) | +0.14 | +4.67 (+2.19 to +7.21) | +3.02 | 6.53 |
+| 0.00 | +0.02 (−0.12 to +0.14) | −0.04 | +0.33 (−2.37 to +2.77) | −0.82 | 21.89 |
+| 0.10 | +0.09 (−0.04 to +0.21) | +0.02 | +1.75 (−0.94 to +4.17) | +0.34 | 19.60 |
+| 0.25 | +0.04 (−0.10 to +0.18) | +0.02 | +0.64 (−2.01 to +3.34) | +0.45 | 17.20 |
+| 0.50 | +0.22 (+0.09 to +0.33) | +0.16 | +3.96 (+1.48 to +6.26) | +3.17 | 14.13 |
+| 0.75 | +0.21 (+0.07 to +0.35) | +0.13 | +3.77 (+1.10 to +6.50) | +2.63 | 11.72 |
+| 1.00 | +0.26 (+0.13 to +0.40) | +0.20 | +5.30 (+2.67 to +7.99) | +3.98 | 10.24 |
+| 1.50 | +0.34 (+0.20 to +0.47) | +0.25 | +6.87 (+4.22 to +9.36) | +5.05 | 8.03 |
+| 2.00 | +0.22 (+0.08 to +0.36) | +0.14 | +4.62 (+2.13 to +7.17) | +2.97 | 6.53 |
 
-The learned gate beats random sending from cost 0.50 on (+0.20 to +0.34
+The learned gate beats random sending from cost 0.50 on (+0.21 to +0.34
 orders, intervals above zero) and is within noise of it at costs 0 to
 0.25.
 
@@ -1449,14 +1454,14 @@ orders, intervals above zero) and is within noise of it at costs 0 to
 
 | Cost | Full: learned / no visibility / random | Item hidden: learned / no visibility / random | View range 1: learned / no visibility / random | Blind: learned / no visibility / random |
 | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | 0.00 / 0.00 / 0.00 | 14.01 / 14.01 / 14.46 | 21.89 / 26.32 / 22.67 | 31.89 / 31.89 / 33.04 |
-| 0.10 | 0.00 / 0.00 / 0.00 | 12.78 / 12.78 / 13.76 | 19.60 / 22.29 / 20.05 | 27.89 / 27.89 / 27.92 |
-| 0.25 | 0.00 / 0.00 / 0.00 | 10.01 / 10.01 / 10.49 | 17.20 / 18.65 / 17.93 | 23.96 / 23.96 / 24.73 |
-| 0.50 | 0.00 / 0.00 / 0.00 | 8.02 / 8.02 / 7.96 | 14.13 / 14.21 / 14.42 | 19.18 / 19.18 / 20.78 |
-| 0.75 | 0.00 / 0.00 / 0.00 | 6.58 / 6.58 / 6.85 | 11.72 / 11.63 / 12.35 | 15.04 / 15.04 / 15.69 |
-| 1.00 | 0.00 / 0.00 / 0.00 | 5.90 / 5.90 / 5.39 | 10.24 / 10.29 / 10.15 | 11.14 / 11.14 / 11.78 |
-| 1.50 | 0.00 / 0.00 / 0.00 | 5.00 / 5.00 / 4.68 | 8.03 / 7.86 / 8.22 | 7.78 / 7.78 / 8.13 |
-| 2.00 | 0.00 / 0.00 / 0.00 | 4.11 / 4.11 / 3.96 | 6.53 / 6.48 / 6.78 | 5.73 / 5.73 / 5.89 |
+| 0.00 | 0.00 / 0.00 / 0.00 | 14.01 / 14.01 / 15.24 | 21.89 / 26.32 / 22.99 | 31.89 / 31.89 / 33.37 |
+| 0.10 | 0.00 / 0.00 / 0.00 | 12.78 / 12.78 / 14.22 | 19.60 / 22.29 / 20.46 | 27.89 / 27.89 / 29.05 |
+| 0.25 | 0.00 / 0.00 / 0.00 | 10.01 / 10.01 / 11.36 | 17.20 / 18.65 / 18.19 | 23.96 / 23.96 / 25.18 |
+| 0.50 | 0.00 / 0.00 / 0.00 | 8.02 / 8.02 / 8.77 | 14.13 / 14.21 / 14.70 | 19.18 / 19.18 / 20.21 |
+| 0.75 | 0.00 / 0.00 / 0.00 | 6.58 / 6.58 / 7.08 | 11.72 / 11.63 / 12.22 | 15.04 / 15.04 / 15.73 |
+| 1.00 | 0.00 / 0.00 / 0.00 | 5.90 / 5.90 / 6.10 | 10.24 / 10.29 / 10.56 | 11.14 / 11.14 / 11.73 |
+| 1.50 | 0.00 / 0.00 / 0.00 | 5.00 / 5.00 / 5.17 | 8.03 / 7.86 / 8.12 | 7.78 / 7.78 / 8.15 |
+| 2.00 | 0.00 / 0.00 / 0.00 | 4.11 / 4.11 / 4.27 | 6.53 / 6.48 / 6.76 | 5.73 / 5.73 / 5.89 |
 
 The learned gate sends nothing at full observation at every cost, with or
 without visibility features. There a message never changes what the
@@ -1468,17 +1473,17 @@ the item hidden, 19.60 at view range 1 and 27.89 blind.
 
 | Cost | Full | Item hidden | View range 1 | Blind |
 | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | +0.00 (+0.00 to +0.00) | +0.43 (+0.38 to +0.50) | +0.02 (−0.11 to +0.15) | −0.06 (−0.15 to +0.04) |
-| 0.10 | +0.00 (+0.00 to +0.00) | +0.45 (+0.40 to +0.52) | +0.11 (−0.03 to +0.23) | +0.08 (−0.00 to +0.17) |
-| 0.25 | +0.00 (+0.00 to +0.00) | +0.50 (+0.42 to +0.55) | +0.05 (−0.08 to +0.19) | +0.14 (+0.04 to +0.23) |
-| 0.50 | +0.00 (+0.00 to +0.00) | +0.60 (+0.54 to +0.66) | +0.24 (+0.11 to +0.35) | +0.15 (+0.01 to +0.28) |
-| 0.75 | +0.00 (+0.00 to +0.00) | +0.64 (+0.57 to +0.70) | +0.20 (+0.06 to +0.35) | +0.20 (+0.06 to +0.34) |
-| 1.00 | +0.00 (+0.00 to +0.00) | +0.68 (+0.60 to +0.74) | +0.27 (+0.13 to +0.41) | +0.19 (+0.03 to +0.33) |
-| 1.50 | +0.00 (+0.00 to +0.00) | +0.61 (+0.52 to +0.70) | +0.34 (+0.20 to +0.47) | +0.25 (+0.11 to +0.39) |
-| 2.00 | +0.00 (+0.00 to +0.00) | +0.57 (+0.47 to +0.67) | +0.22 (+0.09 to +0.36) | +0.28 (+0.14 to +0.41) |
+| 0.00 | +0.00 (+0.00 to +0.00) | +0.41 (+0.36 to +0.48) | +0.02 (−0.12 to +0.14) | −0.06 (−0.15 to +0.03) |
+| 0.10 | +0.00 (+0.00 to +0.00) | +0.44 (+0.39 to +0.51) | +0.09 (−0.04 to +0.21) | +0.08 (−0.01 to +0.17) |
+| 0.25 | +0.00 (+0.00 to +0.00) | +0.48 (+0.40 to +0.53) | +0.04 (−0.10 to +0.18) | +0.11 (+0.01 to +0.20) |
+| 0.50 | +0.00 (+0.00 to +0.00) | +0.58 (+0.52 to +0.63) | +0.22 (+0.09 to +0.33) | +0.17 (+0.03 to +0.31) |
+| 0.75 | +0.00 (+0.00 to +0.00) | +0.64 (+0.57 to +0.70) | +0.21 (+0.07 to +0.35) | +0.20 (+0.06 to +0.34) |
+| 1.00 | +0.00 (+0.00 to +0.00) | +0.64 (+0.57 to +0.71) | +0.26 (+0.13 to +0.40) | +0.19 (+0.03 to +0.33) |
+| 1.50 | +0.00 (+0.00 to +0.00) | +0.59 (+0.50 to +0.69) | +0.34 (+0.20 to +0.47) | +0.24 (+0.11 to +0.39) |
+| 2.00 | +0.00 (+0.00 to +0.00) | +0.56 (+0.47 to +0.66) | +0.22 (+0.08 to +0.36) | +0.28 (+0.14 to +0.41) |
 
-With the item hidden the learned gate beats random sending by +0.43 to
-+0.68 orders at every cost. Up to cost 1 its orders are within noise of
+With the item hidden the learned gate beats random sending by +0.41 to
++0.64 orders at every cost. Up to cost 1 its orders are within noise of
 the heuristic's (IQM differences −0.02 to −0.03, intervals reaching zero;
 the mean differences grow from −0.05 to −0.25) with 4 to 14 messages
 instead of about 91. At view range 1 and blind it beats random only from
@@ -1514,14 +1519,14 @@ already sends at only some eligible conflicts.
 
 | Cost | Watching | Always send | Heuristic | Learned | Learned, no visibility | Matched random | Learned − heuristic |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | 252.96 | 280.80 | 280.24 | 267.12 | 267.52 | 266.65 | −13.12 (−16.00 to −10.72) |
-| 0.10 | 252.96 | 240.80 | 271.27 | 265.51 | 265.57 | 263.56 | −5.76 (−8.62 to −3.47) |
-| 0.25 | 252.96 | 180.80 | 257.81 | 260.51 | 259.37 | 259.72 | +2.70 (−0.01 to +5.34) |
-| 0.50 | 252.96 | 80.80 | 235.19 | 258.77 | 258.35 | 254.55 | +23.58 (+20.80 to +26.03) |
-| 0.75 | 252.96 | −19.20 | 212.72 | 255.03 | 255.20 | 251.25 | +42.30 (+39.16 to +45.46) |
-| 1.00 | 252.96 | −119.20 | 190.27 | 253.57 | 253.83 | 248.48 | +63.30 (+60.04 to +66.45) |
-| 1.50 | 252.96 | −319.20 | 144.72 | 252.26 | 252.22 | 245.30 | +107.55 (+104.01 to +111.00) |
-| 2.00 | 252.96 | −519.20 | 98.50 | 248.52 | 248.14 | 243.85 | +150.02 (+146.14 to +153.90) |
+| 0.00 | 252.96 | 280.80 | 280.24 | 267.12 | 267.52 | 266.79 | −13.12 (−16.00 to −10.72) |
+| 0.10 | 252.96 | 240.80 | 271.27 | 265.51 | 265.57 | 263.76 | −5.76 (−8.62 to −3.47) |
+| 0.25 | 252.96 | 180.80 | 257.81 | 260.51 | 259.37 | 259.87 | +2.70 (−0.01 to +5.34) |
+| 0.50 | 252.96 | 80.80 | 235.19 | 258.77 | 258.35 | 254.81 | +23.58 (+20.80 to +26.03) |
+| 0.75 | 252.96 | −19.20 | 212.72 | 255.03 | 255.20 | 251.26 | +42.30 (+39.16 to +45.46) |
+| 1.00 | 252.96 | −119.20 | 190.27 | 253.57 | 253.83 | 248.27 | +63.30 (+60.04 to +66.45) |
+| 1.50 | 252.96 | −319.20 | 144.72 | 252.26 | 252.22 | 245.39 | +107.55 (+104.01 to +111.00) |
+| 2.00 | 252.96 | −519.20 | 98.50 | 248.52 | 248.14 | 243.90 | +150.02 (+146.14 to +153.90) |
 
 **Recommendation.** The learned gate does what this design asks of it. It
 is silent when the receiver can see everything, sends more as the receiver
@@ -1557,7 +1562,7 @@ mean −0.09). It sends
 60.23 messages per episode at cost 0 and 8.94 at cost 0.50, against the
 heuristic's 92.48. It ruins no soups, against 0.63 for watching and 1.23 to
 1.39 for gate D, and completes 0.67 to 0.77 more orders than gate D. It beats
-its matched random gate at every cost up to 1.0 (+0.14 to +1.08). From cost
+its matched random gate at every cost up to 1.0 (+0.11 to +1.09). From cost
 0.75 it sends under 2 messages and falls behind the heuristic.
 
 **Item hidden: as good as the heuristic at cost 0, then silent too early.**
@@ -1574,17 +1579,17 @@ held-out episode:
 
 | Level | Cost | Gate E − its random | Gate E − gate D | Mean | Gate E − heuristic | Mean | Gate E messages | Gate D messages | Gate E ruined | Gate D ruined |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| View range 1 | 0.00 | +0.14 (+0.07 to +0.22) | +0.75 (+0.61 to +0.90) | +0.97 | +0.09 (+0.01 to +0.15) | +0.10 | 60.23 | 22.93 | 0.00 | 1.23 |
-| View range 1 | 0.10 | +0.43 (+0.36 to +0.51) | +0.69 (+0.55 to +0.84) | +0.97 | +0.06 (−0.01 to +0.12) | +0.10 | 36.13 | 20.50 | 0.00 | 1.28 |
-| View range 1 | 0.25 | +0.66 (+0.61 to +0.74) | +0.77 (+0.63 to +0.91) | +0.95 | +0.02 (−0.06 to +0.08) | +0.02 | 24.66 | 18.03 | 0.00 | 1.37 |
-| View range 1 | 0.50 | +1.08 (+1.02 to +1.14) | +0.67 (+0.56 to +0.80) | +0.83 | −0.01 (−0.09 to +0.00) | −0.09 | 8.94 | 14.85 | 0.00 | 1.39 |
-| View range 1 | 0.75 | +0.49 (+0.35 to +0.63) | +0.01 (−0.19 to +0.22) | −0.02 | −0.78 (−0.94 to −0.64) | −1.04 | 1.63 | 12.20 | 0.00 | 1.45 |
-| View range 1 | 1.00 | +0.26 (+0.16 to +0.35) | −0.27 (−0.47 to −0.08) | −0.22 | −1.08 (−1.24 to −0.94) | −1.24 | 0.57 | 10.51 | 0.26 | 1.45 |
+| View range 1 | 0.00 | +0.11 (+0.04 to +0.19) | +0.75 (+0.61 to +0.90) | +0.97 | +0.09 (+0.01 to +0.15) | +0.10 | 60.23 | 22.93 | 0.00 | 1.23 |
+| View range 1 | 0.10 | +0.40 (+0.33 to +0.48) | +0.69 (+0.55 to +0.84) | +0.97 | +0.06 (−0.01 to +0.12) | +0.10 | 36.13 | 20.50 | 0.00 | 1.28 |
+| View range 1 | 0.25 | +0.63 (+0.57 to +0.71) | +0.77 (+0.63 to +0.91) | +0.95 | +0.02 (−0.06 to +0.08) | +0.02 | 24.66 | 18.03 | 0.00 | 1.37 |
+| View range 1 | 0.50 | +1.09 (+1.03 to +1.15) | +0.67 (+0.56 to +0.80) | +0.83 | −0.01 (−0.09 to +0.00) | −0.09 | 8.94 | 14.85 | 0.00 | 1.39 |
+| View range 1 | 0.75 | +0.51 (+0.37 to +0.64) | +0.01 (−0.19 to +0.22) | −0.02 | −0.78 (−0.94 to −0.64) | −1.04 | 1.63 | 12.20 | 0.00 | 1.45 |
+| View range 1 | 1.00 | +0.25 (+0.15 to +0.35) | −0.27 (−0.47 to −0.08) | −0.22 | −1.08 (−1.24 to −0.94) | −1.24 | 0.57 | 10.51 | 0.26 | 1.45 |
 | View range 1 | 1.50 | +0.00 (+0.00 to +0.00) | −0.58 (−0.74 to −0.39) | −0.43 | −1.36 (−1.50 to −1.23) | −1.46 | 0.00 | 8.11 | 0.63 | 1.42 |
 | View range 1 | 2.00 | +0.00 (+0.00 to +0.00) | −0.45 (−0.63 to −0.27) | −0.30 | −1.36 (−1.50 to −1.23) | −1.46 | 0.00 | 6.66 | 0.63 | 1.38 |
-| Item hidden | 0.00 | +0.02 (−0.02 to +0.08) | +0.02 (−0.02 to +0.07) | +0.05 | −0.00 (−0.02 to +0.01) | −0.01 | 63.17 | 14.89 | 0.00 | 0.00 |
-| Item hidden | 0.10 | +0.44 (+0.36 to +0.48) | +0.00 (−0.09 to +0.00) | −0.08 | −0.02 (−0.11 to +0.00) | −0.13 | 14.42 | 13.83 | 0.00 | 0.00 |
-| Item hidden | 0.25 | +0.56 (+0.46 to +0.66) | −0.16 (−0.23 to −0.06) | −0.30 | −0.19 (−0.30 to −0.10) | −0.44 | 4.11 | 11.07 | 0.00 | 0.00 |
+| Item hidden | 0.00 | +0.02 (−0.03 to +0.08) | +0.02 (−0.02 to +0.07) | +0.05 | −0.00 (−0.02 to +0.01) | −0.01 | 63.17 | 14.89 | 0.00 | 0.00 |
+| Item hidden | 0.10 | +0.41 (+0.34 to +0.46) | +0.00 (−0.09 to +0.00) | −0.08 | −0.02 (−0.11 to +0.00) | −0.13 | 14.42 | 13.83 | 0.00 | 0.00 |
+| Item hidden | 0.25 | +0.55 (+0.45 to +0.65) | −0.16 (−0.23 to −0.06) | −0.30 | −0.19 (−0.30 to −0.10) | −0.44 | 4.11 | 11.07 | 0.00 | 0.00 |
 | Item hidden | 0.50 | +0.00 (+0.00 to +0.00) | −0.84 (−0.98 to −0.69) | −0.87 | −0.86 (−1.01 to −0.71) | −1.00 | 0.00 | 8.66 | 0.00 | 0.00 |
 | Item hidden | 0.75 | +0.00 (+0.00 to +0.00) | −0.84 (−0.98 to −0.69) | −0.81 | −0.86 (−1.01 to −0.71) | −1.00 | 0.00 | 6.95 | 0.00 | 0.00 |
 | Item hidden | 1.00 | +0.00 (+0.00 to +0.00) | −0.84 (−0.97 to −0.68) | −0.74 | −0.86 (−1.01 to −0.71) | −1.00 | 0.00 | 6.05 | 0.00 | 0.00 |
@@ -1604,7 +1609,7 @@ heuristic at view range 1 and blind because its features cannot tell a
 mixing race from other conflicts. We tested that guess. Same design as
 that section: the two-recipe kitchen with the primary script, a watching
 receiver at each observation level, training seeds 1000–1999, the random
-gate's budget calibrated on seeds 100–199, and evaluation on held-out seeds
+gate's rate calibrated on seeds 100–199, and evaluation on held-out seeds
 2000–2499. Gate E (approximate Q) was not run on this design.
 
 **Recipe features** (`send_features(..., recipe=True)`, off by default).
@@ -1673,18 +1678,19 @@ interval, mean in brackets):
 
 | Cost | Full | Item hidden | View range 1 | Blind |
 | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.43 (+0.38 to +0.50) [+0.51] | +0.14 (+0.04 to +0.23) [+0.13] | −0.05 (−0.15 to +0.04) [−0.07] |
-| 0.10 | +0.00 (+0.00 to +0.00) [+0.00] | +0.45 (+0.40 to +0.52) [+0.53] | +0.20 (+0.10 to +0.29) [+0.16] | +0.05 (−0.03 to +0.15) [+0.02] |
-| 0.25 | +0.00 (+0.00 to +0.00) [+0.00] | +0.50 (+0.42 to +0.56) [+0.51] | +0.25 (+0.13 to +0.34) [+0.15] | +0.21 (+0.12 to +0.30) [+0.12] |
-| 0.50 | +0.00 (+0.00 to +0.00) [+0.00] | +0.60 (+0.54 to +0.66) [+0.60] | +0.43 (+0.33 to +0.52) [+0.37] | +0.26 (+0.15 to +0.36) [+0.15] |
-| 0.75 | +0.00 (+0.00 to +0.00) [+0.00] | +0.64 (+0.57 to +0.70) [+0.58] | +0.46 (+0.36 to +0.56) [+0.42] | +0.28 (+0.14 to +0.41) [+0.17] |
-| 1.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.68 (+0.60 to +0.74) [+0.56] | +0.51 (+0.37 to +0.61) [+0.44] | +0.15 (+0.02 to +0.30) [+0.10] |
-| 1.50 | +0.00 (+0.00 to +0.00) [+0.00] | +0.61 (+0.52 to +0.70) [+0.49] | +0.63 (+0.53 to +0.73) [+0.47] | +0.19 (+0.06 to +0.34) [+0.14] |
-| 2.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.57 (+0.47 to +0.67) [+0.46] | +0.55 (+0.42 to +0.65) [+0.40] | +0.25 (+0.10 to +0.39) [+0.18] |
+| 0.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.41 (+0.36 to +0.48) [+0.49] | +0.09 (−0.00 to +0.19) [+0.09] | −0.03 (−0.13 to +0.06) [−0.06] |
+| 0.10 | +0.00 (+0.00 to +0.00) [+0.00] | +0.44 (+0.39 to +0.51) [+0.52] | +0.17 (+0.07 to +0.26) [+0.13] | +0.05 (−0.03 to +0.15) [+0.02] |
+| 0.25 | +0.00 (+0.00 to +0.00) [+0.00] | +0.49 (+0.41 to +0.53) [+0.50] | +0.23 (+0.11 to +0.32) [+0.14] | +0.23 (+0.13 to +0.32) [+0.13] |
+| 0.50 | +0.00 (+0.00 to +0.00) [+0.00] | +0.58 (+0.52 to +0.63) [+0.58] | +0.38 (+0.29 to +0.48) [+0.33] | +0.29 (+0.18 to +0.38) [+0.18] |
+| 0.75 | +0.00 (+0.00 to +0.00) [+0.00] | +0.64 (+0.57 to +0.70) [+0.57] | +0.44 (+0.34 to +0.54) [+0.40] | +0.27 (+0.13 to +0.40) [+0.16] |
+| 1.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.64 (+0.57 to +0.71) [+0.53] | +0.50 (+0.36 to +0.60) [+0.43] | +0.15 (+0.01 to +0.29) [+0.09] |
+| 1.50 | +0.00 (+0.00 to +0.00) [+0.00] | +0.59 (+0.50 to +0.69) [+0.47] | +0.63 (+0.52 to +0.72) [+0.46] | +0.17 (+0.04 to +0.33) [+0.13] |
+| 2.00 | +0.00 (+0.00 to +0.00) [+0.00] | +0.56 (+0.47 to +0.66) [+0.45] | +0.57 (+0.43 to +0.66) [+0.41] | +0.25 (+0.11 to +0.38) [+0.18] |
 
-The recipe gate beats budget-matched random sending at view range 1 at
-every cost (+0.14 to +0.63), at blind from cost 0.25 on (+0.15 to +0.28),
-and with the item hidden at every cost (+0.43 to +0.68). At full it sends
+The recipe gate beats budget-matched random sending at view range 1 from
+cost 0.10 on (+0.17 to +0.63; at cost 0 the interval just reaches zero,
++0.09, −0.00 to +0.19), at blind from cost 0.25 on (+0.15 to +0.29), and
+with the item hidden at every cost (+0.41 to +0.64). At full it sends
 nothing, like every other gate, so the difference is zero.
 
 **Secondary: recipe gate minus original gate D, orders:**
@@ -1720,38 +1726,38 @@ View range 1, messages:
 
 | Cost | Recipe | Original | Vis.+recipe | Heuristic | Random |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | 24.94 (25.88) | 26.32 (27.12) | 20.39 (21.46) | 92.28 (92.48) | 24.77 (24.75) |
-| 0.10 | 21.22 (22.33) | 22.29 (23.09) | 18.74 (19.68) | 92.28 (92.48) | 21.19 (21.11) |
-| 0.25 | 18.06 (19.09) | 18.65 (19.41) | 16.75 (17.83) | 92.28 (92.48) | 18.96 (18.92) |
-| 0.50 | 14.21 (14.85) | 14.21 (14.95) | 13.49 (14.09) | 92.28 (92.48) | 13.43 (13.41) |
-| 0.75 | 11.62 (11.92) | 11.63 (12.04) | 11.68 (12.25) | 92.28 (92.48) | 11.60 (11.56) |
-| 1.00 | 10.44 (10.55) | 10.29 (10.53) | 9.60 (9.91) | 92.28 (92.48) | 10.15 (10.11) |
-| 1.50 | 7.94 (7.99) | 7.86 (7.86) | 8.10 (8.07) | 92.28 (92.48) | 7.83 (7.85) |
-| 2.00 | 6.36 (6.46) | 6.48 (6.66) | 6.84 (6.88) | 92.28 (92.48) | 6.78 (6.76) |
+| 0.00 | 24.94 (25.88) | 26.32 (27.12) | 20.39 (21.46) | 92.28 (92.48) | 26.09 (26.00) |
+| 0.10 | 21.22 (22.33) | 22.29 (23.09) | 18.74 (19.68) | 92.28 (92.48) | 22.58 (22.46) |
+| 0.25 | 18.06 (19.09) | 18.65 (19.41) | 16.75 (17.83) | 92.28 (92.48) | 19.14 (19.08) |
+| 0.50 | 14.21 (14.85) | 14.21 (14.95) | 13.49 (14.09) | 92.28 (92.48) | 14.70 (14.72) |
+| 0.75 | 11.62 (11.92) | 11.63 (12.04) | 11.68 (12.25) | 92.28 (92.48) | 11.98 (11.95) |
+| 1.00 | 10.44 (10.55) | 10.29 (10.53) | 9.60 (9.91) | 92.28 (92.48) | 10.61 (10.54) |
+| 1.50 | 7.94 (7.99) | 7.86 (7.86) | 8.10 (8.07) | 92.28 (92.48) | 8.02 (8.03) |
+| 2.00 | 6.36 (6.46) | 6.48 (6.66) | 6.84 (6.88) | 92.28 (92.48) | 6.56 (6.54) |
 
 View range 1, orders:
 
 | Cost | Recipe | Original | Vis.+recipe | Heuristic | Random |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | 13.53 (13.51) | 13.38 (13.34) | 13.38 (13.32) | 14.01 (14.15) | 13.39 (13.38) |
-| 0.10 | 13.50 (13.44) | 13.40 (13.31) | 13.37 (13.29) | 14.01 (14.15) | 13.30 (13.28) |
-| 0.25 | 13.48 (13.36) | 13.22 (13.16) | 13.36 (13.27) | 14.01 (14.15) | 13.23 (13.21) |
-| 0.50 | 13.49 (13.40) | 13.30 (13.19) | 13.37 (13.28) | 14.01 (14.15) | 13.06 (13.03) |
-| 0.75 | 13.45 (13.39) | 13.22 (13.14) | 13.35 (13.25) | 14.01 (14.15) | 12.99 (12.97) |
-| 1.00 | 13.45 (13.36) | 13.22 (13.14) | 13.33 (13.23) | 14.01 (14.15) | 12.94 (12.92) |
-| 1.50 | 13.51 (13.33) | 13.21 (13.11) | 13.30 (13.19) | 14.01 (14.15) | 12.87 (12.86) |
-| 2.00 | 13.43 (13.26) | 13.07 (12.98) | 13.35 (13.19) | 14.01 (14.15) | 12.88 (12.85) |
+| 0.00 | 13.53 (13.51) | 13.38 (13.34) | 13.38 (13.32) | 14.01 (14.15) | 13.44 (13.42) |
+| 0.10 | 13.50 (13.44) | 13.40 (13.31) | 13.37 (13.29) | 14.01 (14.15) | 13.33 (13.31) |
+| 0.25 | 13.48 (13.36) | 13.22 (13.16) | 13.36 (13.27) | 14.01 (14.15) | 13.24 (13.22) |
+| 0.50 | 13.49 (13.40) | 13.30 (13.19) | 13.37 (13.28) | 14.01 (14.15) | 13.11 (13.07) |
+| 0.75 | 13.45 (13.39) | 13.22 (13.14) | 13.35 (13.25) | 14.01 (14.15) | 13.01 (12.99) |
+| 1.00 | 13.45 (13.36) | 13.22 (13.14) | 13.33 (13.23) | 14.01 (14.15) | 12.95 (12.93) |
+| 1.50 | 13.51 (13.33) | 13.21 (13.11) | 13.30 (13.19) | 14.01 (14.15) | 12.88 (12.86) |
+| 2.00 | 13.43 (13.26) | 13.07 (12.98) | 13.35 (13.19) | 14.01 (14.15) | 12.86 (12.84) |
 
 View range 1, ruined soups:
 
 | Cost | Recipe | Original | Vis.+recipe | Heuristic | Random |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | 0.76 (0.99) | 1.12 (1.23) | 1.05 (1.15) | 0.00 (0.00) | 0.59 (0.64) |
-| 0.10 | 0.72 (0.96) | 1.16 (1.28) | 1.04 (1.17) | 0.00 (0.00) | 0.64 (0.69) |
+| 0.00 | 0.76 (0.99) | 1.12 (1.23) | 1.05 (1.15) | 0.00 (0.00) | 0.57 (0.61) |
+| 0.10 | 0.72 (0.96) | 1.16 (1.28) | 1.04 (1.17) | 0.00 (0.00) | 0.64 (0.68) |
 | 0.25 | 0.78 (0.99) | 1.36 (1.42) | 1.04 (1.18) | 0.00 (0.00) | 0.69 (0.73) |
-| 0.50 | 0.94 (1.13) | 1.34 (1.41) | 1.16 (1.27) | 0.00 (0.00) | 0.75 (0.80) |
-| 0.75 | 0.95 (1.11) | 1.36 (1.46) | 1.21 (1.30) | 0.00 (0.00) | 0.77 (0.83) |
-| 1.00 | 1.00 (1.14) | 1.34 (1.45) | 1.28 (1.33) | 0.00 (0.00) | 0.78 (0.84) |
+| 0.50 | 0.94 (1.13) | 1.34 (1.41) | 1.16 (1.27) | 0.00 (0.00) | 0.74 (0.80) |
+| 0.75 | 0.95 (1.11) | 1.36 (1.46) | 1.21 (1.30) | 0.00 (0.00) | 0.76 (0.82) |
+| 1.00 | 1.00 (1.14) | 1.34 (1.45) | 1.28 (1.33) | 0.00 (0.00) | 0.78 (0.85) |
 | 1.50 | 0.86 (1.08) | 1.26 (1.38) | 1.21 (1.31) | 0.00 (0.00) | 0.78 (0.86) |
 | 2.00 | 0.79 (1.01) | 1.23 (1.37) | 1.05 (1.20) | 0.00 (0.00) | 0.75 (0.84) |
 
@@ -1759,27 +1765,27 @@ Blind, messages:
 
 | Cost | Recipe | Original | Vis.+recipe | Heuristic | Random |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | 30.48 (31.49) | 31.89 (32.92) | 30.48 (31.49) | 92.85 (93.13) | 32.29 (32.23) |
-| 0.10 | 26.19 (27.36) | 27.89 (28.79) | 26.19 (27.36) | 92.85 (93.13) | 27.58 (27.48) |
-| 0.25 | 22.04 (22.78) | 23.96 (24.80) | 22.04 (22.78) | 92.85 (93.13) | 23.61 (23.52) |
-| 0.50 | 17.74 (18.52) | 19.18 (19.96) | 17.74 (18.52) | 92.85 (93.13) | 19.37 (19.33) |
-| 0.75 | 13.75 (14.18) | 15.04 (15.64) | 13.75 (14.18) | 92.85 (93.13) | 13.90 (13.87) |
-| 1.00 | 11.01 (11.24) | 11.14 (11.51) | 11.01 (11.24) | 92.85 (93.13) | 11.46 (11.42) |
-| 1.50 | 7.94 (8.11) | 7.78 (7.99) | 7.94 (8.11) | 92.85 (93.13) | 8.13 (8.14) |
-| 2.00 | 6.00 (6.09) | 5.73 (5.86) | 6.00 (6.09) | 92.85 (93.13) | 5.89 (5.92) |
+| 0.00 | 30.48 (31.49) | 31.89 (32.92) | 30.48 (31.49) | 92.85 (93.13) | 31.96 (31.89) |
+| 0.10 | 26.19 (27.36) | 27.89 (28.79) | 26.19 (27.36) | 92.85 (93.13) | 27.67 (27.58) |
+| 0.25 | 22.04 (22.78) | 23.96 (24.80) | 22.04 (22.78) | 92.85 (93.13) | 23.10 (23.00) |
+| 0.50 | 17.74 (18.52) | 19.18 (19.96) | 17.74 (18.52) | 92.85 (93.13) | 18.70 (18.72) |
+| 0.75 | 13.75 (14.18) | 15.04 (15.64) | 13.75 (14.18) | 92.85 (93.13) | 14.32 (14.30) |
+| 1.00 | 11.01 (11.24) | 11.14 (11.51) | 11.01 (11.24) | 92.85 (93.13) | 11.49 (11.45) |
+| 1.50 | 7.94 (8.11) | 7.78 (7.99) | 7.94 (8.11) | 92.85 (93.13) | 8.24 (8.26) |
+| 2.00 | 6.00 (6.09) | 5.73 (5.86) | 6.00 (6.09) | 92.85 (93.13) | 6.11 (6.14) |
 
 Blind, orders:
 
 | Cost | Recipe | Original | Vis.+recipe | Heuristic | Random |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | 13.52 (13.46) | 13.52 (13.46) | 13.52 (13.46) | 14.04 (14.17) | 13.56 (13.53) |
+| 0.00 | 13.52 (13.46) | 13.52 (13.46) | 13.52 (13.46) | 14.04 (14.17) | 13.55 (13.52) |
 | 0.10 | 13.50 (13.45) | 13.54 (13.43) | 13.50 (13.45) | 14.04 (14.17) | 13.45 (13.43) |
-| 0.25 | 13.52 (13.42) | 13.50 (13.37) | 13.52 (13.42) | 14.04 (14.17) | 13.31 (13.30) |
-| 0.50 | 13.46 (13.34) | 13.39 (13.27) | 13.46 (13.34) | 14.04 (14.17) | 13.19 (13.18) |
-| 0.75 | 13.28 (13.16) | 13.26 (13.11) | 13.28 (13.16) | 14.04 (14.17) | 13.00 (12.99) |
+| 0.25 | 13.52 (13.42) | 13.50 (13.37) | 13.52 (13.42) | 14.04 (14.17) | 13.29 (13.29) |
+| 0.50 | 13.46 (13.34) | 13.39 (13.27) | 13.46 (13.34) | 14.04 (14.17) | 13.17 (13.15) |
+| 0.75 | 13.28 (13.16) | 13.26 (13.11) | 13.28 (13.16) | 14.04 (14.17) | 13.01 (13.00) |
 | 1.00 | 13.08 (13.01) | 13.14 (13.04) | 13.08 (13.01) | 14.04 (14.17) | 12.93 (12.91) |
-| 1.50 | 13.03 (12.97) | 13.08 (12.97) | 13.03 (12.97) | 14.04 (14.17) | 12.84 (12.83) |
-| 2.00 | 13.04 (12.95) | 13.06 (12.95) | 13.04 (12.95) | 14.04 (14.17) | 12.78 (12.76) |
+| 1.50 | 13.03 (12.97) | 13.08 (12.97) | 13.03 (12.97) | 14.04 (14.17) | 12.85 (12.84) |
+| 2.00 | 13.04 (12.95) | 13.06 (12.95) | 13.04 (12.95) | 14.04 (14.17) | 12.79 (12.77) |
 
 Blind, ruined soups:
 
@@ -1788,10 +1794,10 @@ Blind, ruined soups:
 | 0.00 | 0.90 (1.07) | 0.89 (1.11) | 0.90 (1.07) | 0.00 (0.00) | 0.40 (0.43) |
 | 0.10 | 0.84 (1.03) | 0.96 (1.14) | 0.84 (1.03) | 0.00 (0.00) | 0.47 (0.51) |
 | 0.25 | 0.77 (1.00) | 0.90 (1.13) | 0.77 (1.00) | 0.00 (0.00) | 0.54 (0.58) |
-| 0.50 | 0.77 (0.99) | 0.93 (1.11) | 0.77 (0.99) | 0.00 (0.00) | 0.61 (0.66) |
-| 0.75 | 1.09 (1.18) | 1.04 (1.20) | 1.09 (1.18) | 0.00 (0.00) | 0.70 (0.74) |
-| 1.00 | 1.21 (1.27) | 1.10 (1.21) | 1.21 (1.27) | 0.00 (0.00) | 0.72 (0.76) |
-| 1.50 | 1.06 (1.19) | 1.00 (1.15) | 1.06 (1.19) | 0.00 (0.00) | 0.71 (0.76) |
+| 0.50 | 0.77 (0.99) | 0.93 (1.11) | 0.77 (0.99) | 0.00 (0.00) | 0.64 (0.67) |
+| 0.75 | 1.09 (1.18) | 1.04 (1.20) | 1.09 (1.18) | 0.00 (0.00) | 0.69 (0.73) |
+| 1.00 | 1.21 (1.27) | 1.10 (1.21) | 1.21 (1.27) | 0.00 (0.00) | 0.71 (0.76) |
+| 1.50 | 1.06 (1.19) | 1.00 (1.15) | 1.06 (1.19) | 0.00 (0.00) | 0.70 (0.76) |
 | 2.00 | 0.80 (1.02) | 0.88 (1.07) | 0.80 (1.02) | 0.00 (0.00) | 0.65 (0.73) |
 
 **Why the gap remains.** Most of it is ruined soups. The heuristic ruins
@@ -1926,7 +1932,8 @@ pair of message cost and leak rate `p`. The features and the backward
 induction are the ones in [Q update](#q-update). The episodes run in the
 2v2 kitchen at leak rate `p`, and the reward the fit sees is team A's own
 reward. Training uses seeds 1000–1999 (about 20,000 paired decisions per
-`p`), the matched random gate is calibrated on seeds 100–199, and every
+`p`), the matched random gate's rate is calibrated on seeds 100–199 (its
+target is the gate's held-out message count; see [Checks](#checks)), and every
 condition is scored on the held-out seeds 2000–2499. Gate E is fit on the
 same replays at every cost and leak rate, with its own matched random gate
 (see [Gate E under eavesdropping](#gate-e-under-eavesdropping)). Adding it
@@ -2007,9 +2014,9 @@ messages at `p = 0` and 57.75 at `p = 1`. Under the per-tick fit the gate
 sent more at `p = 1` at costs 0 and 0.10.
 
 Against its matched random gate, the per-announcement gate gains own
-orders at five of the twelve cells with `p` below 1, for example +0.30
-(+0.12 to +0.44) at `p = 0` and cost 0, and own adjusted reward at five,
-up to +6.01 (+2.31 to +8.89). The per-tick gate beat its random gate
+orders at five of the twelve cells with `p` below 1, for example +0.26
+(+0.07 to +0.40) at `p = 0` and cost 0, and own adjusted reward at five,
+up to +5.71 (+2.19 to +9.57). The per-tick gate beat its random gate
 nowhere. At `p = 1` no learned − random interval excludes zero. At
 `p = 1` the opponent steals an IQM of 1.37 to 1.98 soups per episode from
 the learned gate, depending on the cost, against 2.24 from the heuristic
@@ -2056,8 +2063,8 @@ cost 0.10 Gate E beats the heuristic on orders at `p = 1` (+0.24, +0.01 to
 +0.45), the only cost where a learned gate does.
 
 **Against its matched random gate** Gate E gains own orders at six of the
-twelve cells with `p` below 1 under either decision scope, against five
-for the per-announcement gate D and none for the per-tick gate D. Against
+twelve cells with `p` below 1 per announcement and five per tick, against
+five for the per-announcement gate D and none for the per-tick gate D. Against
 gate D directly it is within noise at most cells. Per announcement it is
 ahead on orders at two cells and behind at one (`p = 0.25`, cost 0.50:
 −0.48, −0.72 to −0.25). Per tick it is ahead at five and never behind.
